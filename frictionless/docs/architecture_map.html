@@ -1,0 +1,140 @@
+<title>System Architecture — Where Each Piece Fits</title>
+<style>
+:root{--bg:#fbfcfe;--fg:#16202e;--mut:#6b7787;--line:#dfe5ec;--card:#fff;--good:#0f9d58;--bad:#d93025;--acc:#1677ff;--warn:#e37400;--adv:#8250df}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1219;--fg:#e6edf5;--mut:#93a1b1;--line:#243040;--card:#141c26}}
+:root[data-theme="dark"]{--bg:#0d1219;--fg:#e6edf5;--mut:#93a1b1;--line:#243040;--card:#141c26}
+body{background:var(--bg);color:var(--fg);font:15px/1.62 -apple-system,system-ui,sans-serif;margin:0;padding:32px 20px 90px}
+.w{max-width:1140px;margin:0 auto} h1{font-size:29px;margin:0 0 6px;letter-spacing:-.4px}
+h2{font-size:20px;margin:42px 0 8px;padding-top:22px;border-top:1px solid var(--line)}
+h3{font-size:14px;margin:22px 0 6px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px}
+.lede{color:var(--mut);max-width:84ch}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin:14px 0;font-size:12.5px}
+.legend span{display:flex;align-items:center;gap:6px}
+.dot{width:11px;height:11px;border-radius:3px;display:inline-block}
+.b-built{background:var(--good)} .b-new{background:var(--acc)} .b-plan{background:var(--warn)} .b-adv{background:var(--adv)}
+.stage{display:grid;grid-template-columns:44px 1fr 210px;gap:14px;background:var(--card);border:1px solid var(--line);
+       border-left:4px solid var(--mut);border-radius:10px;padding:12px 15px;margin:9px 0;align-items:center}
+.stage.built{border-left-color:var(--good)} .stage.new{border-left-color:var(--acc)}
+.stage.plan{border-left-color:var(--warn);border-style:dashed} .stage.adv{border-left-color:var(--adv)}
+.num{font-family:ui-monospace,Menlo,monospace;font-size:17px;color:var(--mut);font-weight:700;text-align:center}
+.stage b{display:block;font-size:15px} .stage .d{font-size:12.5px;color:var(--mut)}
+.tech{font-size:11px;font-family:ui-monospace,Menlo,monospace;color:var(--mut);text-align:right;line-height:1.5}
+.pill{display:inline-block;font-size:9.5px;font-weight:800;letter-spacing:.7px;padding:2px 7px;border-radius:20px;margin-left:6px;vertical-align:middle}
+.p-new{background:rgba(22,119,255,.16);color:var(--acc)} .p-plan{background:rgba(227,116,0,.17);color:var(--warn)}
+.p-adv{background:rgba(130,80,223,.16);color:var(--adv)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:12px 0;font-size:13.5px}
+th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--mut);padding:9px;border-bottom:2px solid var(--line)}
+td{padding:9px;border-bottom:1px solid var(--line)} code{font-family:ui-monospace,Menlo,monospace;font-size:12px}
+.yes{color:var(--good);font-weight:700} .no{color:var(--bad);font-weight:700} .part{color:var(--warn);font-weight:700}
+.key{background:rgba(22,119,255,.09);border:1px solid rgba(22,119,255,.3);border-radius:11px;padding:15px 18px;margin:16px 0}
+.warn{background:rgba(227,116,0,.10);border:1px solid rgba(227,116,0,.35);border-radius:11px;padding:15px 18px;margin:16px 0}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:860px){.cols{grid-template-columns:1fr}.stage{grid-template-columns:36px 1fr}.tech{display:none}}
+</style>
+<div class="w">
+<h1>Where each piece fits</h1>
+<p class="lede">The pipeline was already ten stages. Three things were added on top: a <b>relevance gate</b>
+so a severity model is never asked about a barcode, <b>document understanding</b> so the eighteen dispute
+types that have no photograph stop being invisible, and <b>real rule retrieval</b> so citations come from
+published rulebooks instead of eight sentences somebody typed.</p>
+
+<div class="legend">
+  <span><i class="dot b-built"></i> already existed</span>
+  <span><i class="dot b-new"></i> built today</span>
+  <span><i class="dot b-adv"></i> advisory — never touches the score</span>
+  <span><i class="dot b-plan"></i> planned</span>
+</div>
+
+<h2>The resolution pipeline</h2>
+
+<div class="stage built"><div class="num">01</div><div><b>Classification</b>
+  <div class="d">Free text &rarr; one of 36 internal types. Swapped to a stronger model and a calibrated gate: category accuracy 15/18 &rarr; <b>18/18</b> on unseen wording.</div></div>
+  <div class="tech">deberta-v3-large<br>zero-shot + margin</div></div>
+
+<div class="stage built"><div class="num">02</div><div><b>Network mapping</b>
+  <div class="d">Internal type &rarr; Amex reason code. Retrieval over the real rulebook found five of our codes were wrong.</div></div>
+  <div class="tech">network_mapping.yaml</div></div>
+
+<div class="stage built"><div class="num">03</div><div><b>Evidence requirements</b>
+  <div class="d">What must exist for this dispute type. Now matches on alias families, so renaming the same artefact no longer fabricates a &ldquo;missing critical&rdquo; item.</div></div>
+  <div class="tech">evidence_rules.yaml</div></div>
+
+<div class="stage built"><div class="num">04</div><div><b>Evidence collection</b>
+  <div class="d">Gather what exists; track what does not.</div></div>
+  <div class="tech">evidence_engine.py</div></div>
+
+<div class="stage new"><div class="num">05</div><div><b>Image analysis <span class="pill p-new">REBUILT</span></b>
+  <div class="d"><b>A</b> product category &middot; <b>A2</b> relevance gate &mdash; is this a condition photo at all? &middot; <b>B</b> severity, only on photos that pass. Identity comes from the SKU record, never from similarity.</div></div>
+  <div class="tech">CLIP ViT-L/14<br>gate 9/10, 0 false-accepts</div></div>
+
+<div class="stage new"><div class="num">05b</div><div><b>Evidence quality <span class="pill p-new">NEW</span></b>
+  <div class="d">Unusable photographs are reported to the card member <b>immediately</b>, not at stage 10. Does not short-circuit the pipeline; the case still processes and still routes to a human.</div></div>
+  <div class="tech">SSE stage + audit row</div></div>
+
+<div class="stage new"><div class="num">05c</div><div><b>Document understanding <span class="pill p-new">NEW</span></b>
+  <div class="d">PDF text layer &rarr; SVG text &rarr; OCR, cheapest first. Then extracted fields are <b>cross-checked against the transaction record</b>: amount, authorisation code, SKU, tracking. Rahul&rsquo;s invoice corroborates on all three.</div></div>
+  <div class="tech">pypdf &middot; RapidOCR<br>Apache-2.0</div></div>
+
+<div class="stage adv"><div class="num">05d</div><div><b>Reference retrieval <span class="pill p-adv">ADVISORY</span></b>
+  <div class="d">The five most similar labelled reference images, shown beside the evidence so a reviewer can check the machine&rsquo;s reasoning. <b>Never influences severity</b> &mdash; the library has no &ldquo;intact&rdquo; class, so it can identify damage but not its absence.</div></div>
+  <div class="tech">480 images<br>384 indexed</div></div>
+
+<div class="stage built"><div class="num">06</div><div><b>Evidence scoring</b>
+  <div class="d">Each item scored independently on relevance and reliability.</div></div><div class="tech">scoring.py</div></div>
+
+<div class="stage built"><div class="num">07</div><div><b>Dispute integrity <span class="pill p-adv">ADVISORY</span></b>
+  <div class="d">Behavioural signals. Can force human review; can <b>never</b> deny. Enforced by a test.</div></div><div class="tech">integrity.py</div></div>
+
+<div class="stage built"><div class="num">08</div><div><b>Decision</b>
+  <div class="d">Deterministic weighted score &rarr; threshold band &rarr; action. No model output reaches this stage unmediated.</div></div>
+  <div class="tech">decision.yaml</div></div>
+
+<div class="stage new"><div class="num">09</div><div><b>Explanation <span class="pill p-new">NOW REALLY RAG</span></b>
+  <div class="d">Citations retrieved from <b>494 passages</b> of the actual Amex Merchant Regulations, Merchant Operating Guide and RBI Master Direction &mdash; quoted, with a section, a page, a source URL and a SHA-256 of the file. Filtered to the edition in force <b>on the transaction date</b>.</div></div>
+  <div class="tech">BM25 + dense, RRF<br>point-in-time</div></div>
+
+<div class="stage built"><div class="num">10</div><div><b>Action</b>
+  <div class="d">Approve / deny / represent / request evidence / escalate. Confidence decides <b>whether</b>; facts decide <b>how much</b> &mdash; the score never multiplies the refund.</div></div>
+  <div class="tech">actions.py</div></div>
+
+<h2>Coverage: which dispute types each capability reaches</h2>
+<table>
+<tr><th>capability</th><th>types reached</th><th>of 23</th><th>status</th></tr>
+<tr><td>Classification + rule citation</td><td>all categories</td><td><span class="yes">23</span></td><td class="yes">built</td></tr>
+<tr><td><b>Document understanding</b></td><td>BA, AR, NR, SP, QD &mdash; invoices, refunds, bookings, delivery receipts</td><td><span class="yes">18</span></td><td class="part">core built, not yet wired to the decision</td></tr>
+<tr><td>Vision (gate + severity)</td><td>QD-01/02/03/04, NR-01</td><td><span class="part">5</span></td><td class="yes">built</td></tr>
+<tr><td>Reference retrieval</td><td>QD only, advisory</td><td><span class="part">4</span></td><td class="yes">built</td></tr>
+<tr><td>Fraud behavioural modelling</td><td>FR, AR</td><td><span class="no">0</span></td><td class="no">hand-written weights only</td></tr>
+<tr><td>Document forgery detection</td><td>all with uploads</td><td><span class="no">0</span></td><td class="no">would be bought, not built</td></tr>
+</table>
+<div class="key"><b>The vision work reaches five dispute types. Document understanding reaches eighteen.</b>
+That is the single most useful number on this page, and it is why OCR was the right thing to build next.</div>
+
+<h2>Build vs buy — the production plan</h2>
+<div class="cols">
+<div><h3>What we build</h3>
+<table><tr><th>piece</th><th>tool</th><th>licence</th></tr>
+<tr><td>Text classification</td><td>DeBERTa-v3 zero-shot</td><td class="yes">MIT</td></tr>
+<tr><td>Image gate + severity</td><td>CLIP ViT-L/14</td><td class="yes">MIT</td></tr>
+<tr><td>Text extraction</td><td>pypdf, RapidOCR</td><td class="yes">BSD / Apache-2.0</td></tr>
+<tr><td>Rule retrieval</td><td>BM25 + dense, RRF</td><td class="yes">permissive</td></tr>
+<tr><td>Decision engine</td><td>ours, deterministic</td><td class="yes">ours</td></tr></table></div>
+<div><h3>What a bank would buy</h3>
+<table><tr><th>need</th><th>vendor</th><th>why</th></tr>
+<tr><td>Invoice / receipt extraction at scale</td><td>Google Document AI, AWS Textract, Azure DI</td><td>accuracy on messy real receipts, plus the compliance story</td></tr>
+<tr><td>Specialist document capture</td><td>Rossum, Mindee, Klippa</td><td>higher accuracy than general OCR</td></tr>
+<tr><td><b>Forged receipt detection</b></td><td>Resistant AI, Inscribe</td><td>needs a fraud corpus we cannot assemble</td></tr>
+<tr><td>Indian document formats / KYC</td><td>Signzy, IDfy, Karza</td><td>local formats and regulatory fit</td></tr>
+<tr><td>Model governance</td><td>MLflow, W&amp;B, Arize</td><td>drift, calibration, audit for regulated ML</td></tr></table></div>
+</div>
+<div class="warn"><b>Say the build-vs-buy split out loud.</b> Claiming everything was built in-house reads as naive.
+&ldquo;We prototype extraction with permissively-licensed open source; in production we would buy Document AI for
+extraction and Resistant AI for forgery detection, because detecting an edited receipt needs a fraud corpus we
+cannot assemble&rdquo; reads as someone who has thought about shipping this.</div>
+
+<h2>Two licence traps already found</h2>
+<table><tr><th>artefact</th><th>licence</th><th>consequence</th></tr>
+<tr><td>Trained damage head + its corpus</td><td class="no">CC BY-NC-SA 4.0</td><td>non-commercial, via MVTec AD. A bank cannot ship it. Rebuild excluding <code>wood_*</code>, <code>bent_lead</code>, <code>cut_lead</code>, <code>damaged_case</code>, <code>misplaced</code> &mdash; the other three sources are Apache-2.0 / CC BY 4.0.</td></tr>
+<tr><td>LayoutLMv3 (document understanding)</td><td class="no">CC BY-NC-SA</td><td>same trap. Donut (MIT) or RapidOCR (Apache-2.0) instead.</td></tr>
+</table>
+</div>

@@ -1,0 +1,114 @@
+"""Cross-check a document's contents against the transaction record.
+
+This is the point of reading documents at all. Extracting text is not evidence;
+extracted text that **agrees or disagrees with the record** is. An invoice
+quoting an authorisation code that matches the transaction corroborates the
+claim. One quoting a different amount contradicts it, and that is worth more
+than any similarity score.
+
+Every check is an exact comparison a human can repeat, and every result carries
+the two values compared, so an analyst never has to trust a verdict - they can
+see the pair.
+
+Advisory by design: this returns findings, not decisions. The decision engine
+owns outcomes, as everywhere else in this system.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+MATCH, MISMATCH, ABSENT = "match", "mismatch", "not_present"
+
+
+@dataclass
+class Check:
+    name: str
+    result: str
+    document_value: object = None
+    record_value: object = None
+    detail: str = ""
+
+
+@dataclass
+class Verification:
+    checks: list = field(default_factory=list)
+    matched: int = 0
+    mismatched: int = 0
+    corroboration: float = 0.0     # -1 contradicts .. +1 corroborates
+    summary: str = ""
+
+
+def verify(fields, transaction: dict | None, product: dict | None = None,
+           shipment: dict | None = None) -> Verification:
+    v = Verification()
+    txn = transaction or {}
+    prod = product or {}
+    ship = shipment or {}
+
+    def add(name, result, dv=None, rv=None, detail=""):
+        v.checks.append(Check(name, result, dv, rv, detail))
+
+    # --- amount --------------------------------------------------------------
+    amount = txn.get("amount_inr")
+    if amount and fields.amounts:
+        if any(abs(a - float(amount)) < 0.01 for a in fields.amounts):
+            add("amount", MATCH, fields.amounts[0], amount,
+                "document total equals the transaction amount")
+        else:
+            add("amount", MISMATCH, fields.amounts[0], amount,
+                f"document shows {fields.amounts[0]:,.2f}, the transaction was {float(amount):,.2f}")
+    else:
+        add("amount", ABSENT, None, amount)
+
+    # --- authorisation code --------------------------------------------------
+    auth = (txn.get("auth_code") or "").upper()
+    if auth and fields.auth_codes:
+        add("auth_code", MATCH if auth in fields.auth_codes else MISMATCH,
+            fields.auth_codes[0], auth,
+            "authorisation code on the document matches the transaction"
+            if auth in fields.auth_codes else "authorisation code does not match")
+    else:
+        add("auth_code", ABSENT, None, auth or None)
+
+    # --- SKU -----------------------------------------------------------------
+    sku = (prod.get("sku") or "").upper()
+    if sku and fields.skus:
+        add("sku", MATCH if sku in fields.skus else MISMATCH, fields.skus, sku,
+            "the SKU on the document is the one that was ordered" if sku in fields.skus
+            else f"document lists {', '.join(fields.skus)}; the order was {sku}")
+    else:
+        add("sku", ABSENT, None, sku or None)
+
+    # --- tracking number -----------------------------------------------------
+    track = (ship.get("tracking_no") or "").upper()
+    if track and fields.tracking:
+        add("tracking_no", MATCH if track in [t.upper() for t in fields.tracking] else MISMATCH,
+            fields.tracking, track)
+    else:
+        add("tracking_no", ABSENT, None, track or None)
+
+    # --- refund settlement ---------------------------------------------------
+    # This one derives a decision-relevant fact from the merchant's OWN document
+    # rather than from a flag somebody set by hand in the database.
+    if fields.refund_status:
+        pending = "pending" in fields.refund_status or "initiated" in fields.refund_status
+        add("refund_settlement", MISMATCH if pending else MATCH,
+            fields.refund_status, None,
+            "the merchant's own confirmation says the refund was initiated but not "
+            "settled - the credit-not-processed standard is not met"
+            if pending else "the document states the credit was posted")
+
+    v.matched = sum(1 for c in v.checks if c.result == MATCH)
+    v.mismatched = sum(1 for c in v.checks if c.result == MISMATCH)
+    decided = v.matched + v.mismatched
+    v.corroboration = round((v.matched - v.mismatched) / decided, 2) if decided else 0.0
+
+    if not decided:
+        v.summary = "no checkable field appeared in both the document and the record"
+    elif v.mismatched:
+        v.summary = (f"{v.mismatched} field(s) contradict the record "
+                     f"({', '.join(c.name for c in v.checks if c.result == MISMATCH)})")
+    else:
+        v.summary = (f"{v.matched} field(s) corroborate the record "
+                     f"({', '.join(c.name for c in v.checks if c.result == MATCH)})")
+    return v
