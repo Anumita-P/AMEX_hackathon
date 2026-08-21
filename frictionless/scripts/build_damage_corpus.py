@@ -46,7 +46,13 @@ def main() -> int:
             except Exception as exc:
                 print(f"     skip {remote}: {exc}")
                 continue
-            rid = f"REF-{cat[:6].upper()}-{i:04d}"
+            # Full category in the id. Truncating to 6 characters collapsed
+            # damaged_phone_screen / damaged_electronics / damaged_product onto
+            # the same "REF-DAMAGE-nnnn", so later downloads silently
+            # overwrote earlier ones and 80 manifest rows ended up pointing at
+            # an image from a different category - mislabelled reference data,
+            # which is worse than none.
+            rid = f"REF-{cat.upper()}-{i:04d}"
             dest = OUT / "images" / f"{rid}.jpg"
             try:
                 from PIL import Image
@@ -85,8 +91,16 @@ def main() -> int:
         vecs = []
         for i in range(0, len(idx), 16):
             imgs = [Image.open(OUT / r["file"]).convert("RGB") for r in idx[i:i + 16]]
+            # Full forward rather than get_image_features(): across transformers
+            # versions the latter returns either a tensor or a
+            # BaseModelOutputWithPooling whose pooled size does not match the
+            # visual projection. `image_embeds` off the full forward is stable
+            # on every version this repo runs on, and is the same call
+            # models/vision/clip_model.py already uses.
             with torch.no_grad():
-                e = mdl.get_image_features(**proc(images=imgs, return_tensors="pt").to(dev))
+                inp = proc(text=[" "], images=imgs, return_tensors="pt",
+                           padding=True).to(dev)
+                e = mdl(**inp).image_embeds
             vecs.append(torch.nn.functional.normalize(e, dim=-1).cpu().numpy())
             print(f"    {min(i + 16, len(idx))}/{len(idx)}", end="\r")
         np.save(OUT / "embeddings.npy", np.vstack(vecs))

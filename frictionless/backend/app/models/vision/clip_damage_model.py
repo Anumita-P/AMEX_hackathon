@@ -79,6 +79,30 @@ class CLIPZeroShotDamageModel(DamageAssessmentModel):
         self.model = CLIPModel.from_pretrained(CHECKPOINT).to(self.device)
         self.proc = CLIPProcessor.from_pretrained(CHECKPOINT)
 
+    def embed_image(self, image_path: str):  # pragma: no cover
+        """L2-normalised CLIP image vector, for reference-library retrieval.
+
+        Reuses the model already loaded for Stage B rather than loading a second
+        copy. Uses the full forward's `image_embeds`: across transformers
+        versions `get_image_features` returns either a tensor or a pooled output
+        whose size does not match the visual projection, whereas this call is
+        stable everywhere this repo runs.
+        """
+        from PIL import Image
+
+        from ... import config
+
+        fs = config.asset_fs_path(image_path)
+        if fs is None:
+            return None
+        img = Image.open(fs).convert("RGB")
+        inputs = self.proc(text=[" "], images=[img], return_tensors="pt",
+                           padding=True).to(self.device)
+        with self.torch.no_grad():
+            emb = self.model(**inputs).image_embeds
+        emb = self.torch.nn.functional.normalize(emb, dim=-1)
+        return emb.cpu().numpy().ravel()
+
     def assess(self, image_path: str, product_type: str) -> DamageAssessment:  # pragma: no cover
         from PIL import Image
 

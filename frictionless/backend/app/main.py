@@ -47,6 +47,14 @@ app.mount("/assets/evidence_images",
 app.mount("/assets/evidence_documents",
           StaticFiles(directory=str(config.DEMO_ASSETS_DIR / "evidence_documents")), name="documents")
 
+# Reference-library thumbnails (read-only). Mounted so the evidence viewer can
+# display the labelled images a photo was matched against - a citation a human
+# can look at, rather than a similarity score they have to take on trust.
+# Guarded: the library is an optional build artefact, absent on a fresh clone.
+_REFERENCE_DIR = config.ROOT / "corpus" / "damage_reference" / "images"
+if _REFERENCE_DIR.is_dir():
+    app.mount("/reference", StaticFiles(directory=str(_REFERENCE_DIR)), name="reference")
+
 
 @app.on_event("startup")
 def startup() -> None:
