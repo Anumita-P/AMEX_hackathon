@@ -1,0 +1,400 @@
+_notice: DERIVED, NOT APPLIED. Extracted from the published Merchant Regulations by scripts/derive_evidence_rules.py.
+  Requirements decide whether a case can auto-resolve, so this is a proposal for human review, not runtime
+  config. Promote reviewed entries into evidence_rules.yaml, keeping the citation.
+source: Merchant Regulations - International, April 2026
+source_url: https://www.americanexpress.com/content/dam/amex/us/merchant/new-merchant-regulations/Regs_EN.pdf
+version_sha256: 9cbd0d84012f1d58bb08eb396d5028e6374c79935a60e3c12837c38dbd190e21
+status: staging
+reason_codes:
+- reason_code: C02
+  iso: '4513'
+  title: Credit not processed
+  card_member_must_provide:
+  - T ransaction Data
+  - Copy of the Credit Record or details showing that you were to provide Credit to the Cardmember.
+  merchant_must_provide:
+  - If no Credit (or only partial Credit) is due, a written explanation of why credit is not due with
+    appropriate documents to support your position
+  - Proof that a Credit which directly offsets the Disputed T ransaction has already been processed
+  - Proof that the Merchant refunded the Cardmember through an alternate method, along with Issuer validation
+    that the Merchant attempted an Authorisation on a Credit T ransaction that was declined.
+  citation: Merchant Regulations - International, April 2026, Table 5-6 (p. 45)
+  source_url: https://www.americanexpress.com/content/dam/amex/us/merchant/new-merchant-regulations/Regs_EN.pdf
+  version_sha256: 9cbd0d84012f1d58bb08eb396d5028e6374c79935a60e3c12837c38dbd190e21
+  effective_from: '2026-04-01'
+  internal_types:
+  - BA-04
+- reason_code: C08
+  iso: '4554'
+  title: Goods/Services not received or only partially received
+  card_member_must_provide:
+  - T ransaction Data
+  - Written description of the Goods/Services the Cardmember purchased
+  - Documentation showing return, or attempt to return, the partially received Goods (e.g., pickup/delivery
+    confirmation)
+  merchant_must_provide:
+  - Proof that the Goods or Services were received in their entirety by the Cardmember or the Cardmember's
+    authorised representative
+  - Proof that the Goods or Services were delivered to the address specified by the Cardmember
+  - Completion of work order approved in writing by the Cardmember showing the Cardmember received the
+    Services and dates that the Services were used/provided
+  - Proof refuting Cardmember's claim that Services were cancelled or that the Goods were returned to
+    the Merchant
+  - Proof that a Credit which directly offsets the Disputed T ransaction has already been processed
+  - For Instalment Payment T ransactions and Bill Payment Provider T ransactions, provide a copy of your
+    terms and conditions agreed to by the Cardmember and details explaining how the Cardmember did not
+    comply with the terms and conditions
+  - 'Compelling Evidence as defined in Subsection 5.7 .1, "Compelling Evidence for Goods/Services not
+    received or only partially received (ISO 4554/C08)" – International :: Chargeback Reasons'
+  citation: Merchant Regulations - International, April 2026, Table 5-10 (p. 47)
+  source_url: https://www.americanexpress.com/content/dam/amex/us/merchant/new-merchant-regulations/Regs_EN.pdf
+  version_sha256: 9cbd0d84012f1d58bb08eb396d5028e6374c79935a60e3c12837c38dbd190e21
+  effective_from: '2026-04-01'
+  internal_types:
+  - NR-02
+  - SP-04
+- reason_code: C14
+  iso: '4515'
+  title: Paid by other means
+  card_member_must_provide:
+  - T ransaction Data
+  - Documentation or written explanation describing how the Cardmember paid with another form of payment
+  merchant_must_provide:
+  - Documentation showing that the Cardmember's other form of payment was not related to the Disputed
+    T ransaction
+  - Proof that the Cardmember provided consent to use the Card as a valid form of payment for the Disputed
+    T ransaction
+  - Proof or an explanation that the other form of payment is not valid or that the Merchant did not receive
+    payment from a third party for the same Goods or Services
+  - Proof that a Credit which directly offsets the Disputed T ransaction has already been processed
+  citation: Merchant Regulations - International, April 2026, Table 5-11 (p. 48)
+  source_url: https://www.americanexpress.com/content/dam/amex/us/merchant/new-merchant-regulations/Regs_EN.pdf
+  version_sha256: 9cbd0d84012f1d58bb08eb396d5028e6374c79935a60e3c12837c38dbd190e21
+  effective_from: '2026-04-01'
+  internal_types:
+  - BA-05
+  - AR-05
+  - SP-05
+- reason_code: C28
+  iso: '4544'
+  title: Cancelled recurring billing
+  card_member_must_provide:
+  - T ransaction Data
+  - Cancellation or attempted cancellation details (e.g., cancellation number, cancellation date, email
+    notification, written documentation requesting cancellation, acknowledgement that cancellation request
+    was received)
+  merchant_must_provide:
+  - Proof that a Credit which directly offsets the Disputed T ransaction has already been processed
+  citation: Merchant Regulations - International, April 2026, Table 5-12 (p. 48)
+  source_url: https://www.americanexpress.com/content/dam/amex/us/merchant/new-merchant-regulations/Regs_EN.pdf
+  version_sha256: 9cbd0d84012f1d58bb08eb396d5028e6374c79935a60e3c12837c38dbd190e21
+  effective_from: '2026-04-01'
+  internal_types:
+  - BA-06
+  - AR-04
+  - SP-01
+  - SP-02
+- reason_code: C31
+  iso: '4553'
+  title: Goods/Services not as described
+  card_member_must_provide:
+  - T ransaction Data
+  - A description of the Cardmember's claim that the Goods/Services received differ from your written
+    description provided at the time of T ransaction
+  - 'In the case of Goods: written description of the Cardmember''s attempt to return the Goods'
+  merchant_must_provide:
+  - Proof refuting the Cardmember's claim that the written description differs from the Goods/Services
+    received
+  - Proof that the Cardmember agreed to accept the Goods/Services as provided
+  - Proof that a Credit which directly offsets the Disputed T ransaction has already been processed
+  - Proof that Goods and Services matched what was described at time of purchase (e.g., photographs, e-mails)
+  - Show that an attempt was made by the Merchant to repair or replace damaged or defective Goods or to
+    provide replacement Services
+  - If returned, state how the Cardmember did not comply with the Merchant's clearly documented cancellation,
+    return policy or applicable law and regulations
+  - Show that the Cardmember agreed to accept the Goods or Services "as is"
+  citation: Merchant Regulations - International, April 2026, Table 5-13 (p. 48)
+  source_url: https://www.americanexpress.com/content/dam/amex/us/merchant/new-merchant-regulations/Regs_EN.pdf
+  version_sha256: 9cbd0d84012f1d58bb08eb396d5028e6374c79935a60e3c12837c38dbd190e21
+  effective_from: '2026-04-01'
+  internal_types:
+  - QD-02
+- reason_code: C32
+  iso: '4553'
+  title: Goods/Services damaged or defective
+  card_member_must_provide:
+  - T ransaction Data
+  - Description of the damage or defective Goods/Services, date of receipt of the Goods/Services, extent
+    of the damage to the Goods or how the Service was defective
+  - Details of how you were notified or how the Cardmember attempted to notify you of the issue
+  - 'If returned: Details of how the Cardmember returned, or attempted to return, the Goods to you'
+  merchant_must_provide: []
+  citation: Merchant Regulations - International, April 2026, Table 5-14 (p. 49)
+  source_url: https://www.americanexpress.com/content/dam/amex/us/merchant/new-merchant-regulations/Regs_EN.pdf
+  version_sha256: 9cbd0d84012f1d58bb08eb396d5028e6374c79935a60e3c12837c38dbd190e21
+  effective_from: '2026-04-01'
+  internal_types:
+  - QD-01
+  - QD-04
+  - QD-08
+- reason_code: F10
+  iso: '4527'
+  title: Missing imprint
+  card_member_must_provide:
+  - T ransaction Data
+  merchant_must_provide:
+  - Proof that this was a Card Not Present T ransaction
+  - Proof that a Credit which directly offsets the Disputed T ransaction has already been processed
+  - Proof that the Card was present by providing an imprinted T ransaction Receipt Record or showing capture
+    of the Magnetic Stripe
+  citation: Merchant Regulations - International, April 2026, Table 5-17 (p. 51)
+  source_url: https://www.americanexpress.com/content/dam/amex/us/merchant/new-merchant-regulations/Regs_EN.pdf
+  version_sha256: 9cbd0d84012f1d58bb08eb396d5028e6374c79935a60e3c12837c38dbd190e21
+  effective_from: '2026-04-01'
+  internal_types:
+  - NR-01
+  - QD-05
+- reason_code: F14
+  iso: '4534'
+  title: Multiple ROCs
+  card_member_must_provide:
+  - T ransaction Data for each T ransaction
+  merchant_must_provide:
+  - Proof that each of the T ransactions are valid T ransactions
+  - 'Proof that a Credit which directly offsets the Disputed T ransaction has already been processed –
+    International :: Chargeback Reasons'
+  citation: Merchant Regulations - International, April 2026, Table 5-18 (p. 51)
+  source_url: https://www.americanexpress.com/content/dam/amex/us/merchant/new-merchant-regulations/Regs_EN.pdf
+  version_sha256: 9cbd0d84012f1d58bb08eb396d5028e6374c79935a60e3c12837c38dbd190e21
+  effective_from: '2026-04-01'
+  internal_types: []
+- reason_code: F29
+  iso: '4540'
+  title: Card Not Present
+  card_member_must_provide:
+  - T ransaction Data
+  merchant_must_provide:
+  - Proof of Delivery to the Cardmember's billing address
+  - 'Proof that a valid authorisation Approval was obtained, and that you attempted to validate the CID,
+    and the response received was:  a "no match,"  an "unchecked,"'
+  - Proof that you validated the address via Authorisation and shipped Goods to the validated address
+  - Proof that a Credit which directly offsets the Disputed T ransaction has already been processed
+  - 'Compelling Evidence as defined in Subsection 5.7 .2, "Compelling Evidence for Card Not Present Fraud
+    (ISO 4540/F29)" – International :: Chargeback Reasons'
+  citation: Merchant Regulations - International, April 2026, Table 5-20 (p. 52)
+  source_url: https://www.americanexpress.com/content/dam/amex/us/merchant/new-merchant-regulations/Regs_EN.pdf
+  version_sha256: 9cbd0d84012f1d58bb08eb396d5028e6374c79935a60e3c12837c38dbd190e21
+  effective_from: '2026-04-01'
+  internal_types:
+  - FR-01
+  - FR-04
+- reason_code: P01
+  iso: '4523'
+  title: Unassigned Card Account
+  card_member_must_provide:
+  - T ransaction Data
+  merchant_must_provide:
+  - Copy of the imprint that confirms Card Account
+  - Proof that you obtained an Authorisation Approval for such Card Account
+  - Copy of the Clearing Record from the terminal that electronically read the Card Account
+  - 'Proof that a Credit which directly offsets the Disputed T ransaction has already been processed –
+    International :: Chargeback Reasons'
+  citation: Merchant Regulations - International, April 2026, Table 5-25 (p. 54)
+  source_url: https://www.americanexpress.com/content/dam/amex/us/merchant/new-merchant-regulations/Regs_EN.pdf
+  version_sha256: 9cbd0d84012f1d58bb08eb396d5028e6374c79935a60e3c12837c38dbd190e21
+  effective_from: '2026-04-01'
+  internal_types:
+  - FR-05
+- reason_code: P22
+  iso: '4507'
+  title: Non-Matching Card Number
+  card_member_must_provide:
+  - T ransaction Data
+  - Supporting documentation showing the Card Account on the Clearing Record is different than on the
+    Submission
+  merchant_must_provide:
+  - Copy of the Card imprint confirming the Card Account
+  - Copy of the T ransaction Receipt Record from the terminal that electronically read the Card Account
+  - Proof that a Credit which directly offsets the Disputed T ransaction has already been processed
+  citation: Merchant Regulations - International, April 2026, Table 5-31 (p. 56)
+  source_url: https://www.americanexpress.com/content/dam/amex/us/merchant/new-merchant-regulations/Regs_EN.pdf
+  version_sha256: 9cbd0d84012f1d58bb08eb396d5028e6374c79935a60e3c12837c38dbd190e21
+  effective_from: '2026-04-01'
+  internal_types: []
+- reason_code: P23
+  iso: '4530'
+  title: Currency discrepancy
+  card_member_must_provide:
+  - T ransaction Data
+  merchant_must_provide:
+  - Proof that you had not been placed in the Fraud Full Recourse Programme at the time of the Chargeback
+  - Evidence that the Cardmember or designated passenger participated in the flight or transportation
+    (e.g., scanned boarding pass or passenger manifest)
+  - Credits of frequent flyer miles or loyalty point programme rewards for the flight or travel in question,
+    showing a direct connection to the Cardmember
+  - Proof flight in question was available during airline bankruptcy proceedings
+  - Evidence of additional T ransactions related to the original T ransaction, such as seat upgrades,
+    baggage payment, or purchases made on board the aircraft or passenger transport
+  - 'Itemised invoice for associated T ransactions, or Or, 3 For Card Not Present T ransactions where
+    the Goods are picked up at the Merchant''s location:'
+  - Proof that the Cardmember's IP address at the time of purchase matches the IP address where the digital
+    goods were downloaded
+  - Proof the Cardmember's email address provided at the time of purchase matches the email address used
+    to deliver the digital goods
+  citation: Merchant Regulations - International, April 2026, Table 5-32 (p. 57)
+  source_url: https://www.americanexpress.com/content/dam/amex/us/merchant/new-merchant-regulations/Regs_EN.pdf
+  version_sha256: 9cbd0d84012f1d58bb08eb396d5028e6374c79935a60e3c12837c38dbd190e21
+  effective_from: '2026-04-01'
+  internal_types:
+  - BA-03
+- reason_code: R03
+  iso: '4517'
+  title: Insufficient reply
+  card_member_must_provide:
+  - T ransaction Data
+  merchant_must_provide:
+  - Proof that a Credit which directly offsets the Disputed T ransaction has already been processed
+  - Documentation requested with Chargeback
+  citation: Merchant Regulations - International, April 2026, Table 5-23 (p. 54)
+  source_url: https://www.americanexpress.com/content/dam/amex/us/merchant/new-merchant-regulations/Regs_EN.pdf
+  version_sha256: 9cbd0d84012f1d58bb08eb396d5028e6374c79935a60e3c12837c38dbd190e21
+  effective_from: '2026-04-01'
+  internal_types: []
+- reason_code: R13
+  iso: '4516'
+  title: No reply
+  card_member_must_provide:
+  - T ransaction Data
+  merchant_must_provide:
+  - Proof you responded to the original Inquiry within the specified timeframe
+  - Proof that a Credit which directly offsets the Disputed T ransaction has already been processed
+  citation: Merchant Regulations - International, April 2026, Table 5-24 (p. 54)
+  source_url: https://www.americanexpress.com/content/dam/amex/us/merchant/new-merchant-regulations/Regs_EN.pdf
+  version_sha256: 9cbd0d84012f1d58bb08eb396d5028e6374c79935a60e3c12837c38dbd190e21
+  effective_from: '2026-04-01'
+  internal_types: []
+_mapping_notice: network_mapping.yaml maps internal types to ISO numeric codes, where 17 types share 4553.
+  Amex letter codes are finer-grained (C31 not-as-described and C32 damaged are both ISO 4553) and are
+  the correct key for an evidence standard. These proposals are word-overlap matches for human review,
+  not a replacement.
+proposed_internal_mapping:
+- internal: FR-01
+  label: Card-present fraudulent use
+  proposed_code: F29
+  matched_words: 1
+  code_title: Card Not Present
+  confidence: review
+- internal: FR-04
+  label: Card-not-present fraud (online)
+  proposed_code: F29
+  matched_words: 1
+  code_title: Card Not Present
+  confidence: review
+- internal: FR-05
+  label: Identity theft / account takeover
+  proposed_code: P01
+  matched_words: 1
+  code_title: Unassigned Card Account
+  confidence: review
+- internal: NR-01
+  label: Item not received
+  proposed_code: F10
+  matched_words: 1
+  code_title: Missing imprint
+  confidence: review
+- internal: NR-02
+  label: Partial shipment not received
+  proposed_code: C08
+  matched_words: 1
+  code_title: Goods/Services not received or only partially received
+  confidence: review
+- internal: QD-01
+  label: Damaged goods received
+  proposed_code: C32
+  matched_words: 1
+  code_title: Goods/Services damaged or defective
+  confidence: review
+- internal: QD-02
+  label: Merchandise not as described
+  proposed_code: C31
+  matched_words: 1
+  code_title: Goods/Services not as described
+  confidence: review
+- internal: QD-04
+  label: Defective / does not work
+  proposed_code: C32
+  matched_words: 1
+  code_title: Goods/Services damaged or defective
+  confidence: review
+- internal: QD-05
+  label: Missing parts or accessories
+  proposed_code: F10
+  matched_words: 1
+  code_title: Missing imprint
+  confidence: review
+- internal: QD-08
+  label: Expired / spoiled goods received
+  proposed_code: C32
+  matched_words: 1
+  code_title: Goods/Services damaged or defective
+  confidence: review
+- internal: BA-03
+  label: Incorrect currency / DCC error
+  proposed_code: P23
+  matched_words: 1
+  code_title: Currency discrepancy
+  confidence: review
+- internal: BA-04
+  label: Credit / refund not processed
+  proposed_code: C02
+  matched_words: 2
+  code_title: Credit not processed
+  confidence: likely
+- internal: BA-05
+  label: Paid by alternate means, still charged
+  proposed_code: C14
+  matched_words: 2
+  code_title: Paid by other means
+  confidence: likely
+- internal: BA-06
+  label: Recurring charge after cancellation
+  proposed_code: C28
+  matched_words: 2
+  code_title: Cancelled recurring billing
+  confidence: likely
+- internal: AR-04
+  label: Recurring transaction not cancelled per agreement
+  proposed_code: C28
+  matched_words: 2
+  code_title: Cancelled recurring billing
+  confidence: likely
+- internal: AR-05
+  label: Trial conversion without consent
+  proposed_code: C14
+  matched_words: 1
+  code_title: Paid by other means
+  confidence: review
+- internal: SP-01
+  label: Service not provided
+  proposed_code: C28
+  matched_words: 1
+  code_title: Cancelled recurring billing
+  confidence: review
+- internal: SP-02
+  label: Event cancelled / postponed
+  proposed_code: C28
+  matched_words: 1
+  code_title: Cancelled recurring billing
+  confidence: review
+- internal: SP-04
+  label: Service materially below contracted standard
+  proposed_code: C08
+  matched_words: 1
+  code_title: Goods/Services not received or only partially received
+  confidence: review
+- internal: SP-05
+  label: Membership / subscription access dispute
+  proposed_code: C14
+  matched_words: 1
+  code_title: Paid by other means
+  confidence: review
