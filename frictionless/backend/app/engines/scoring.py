@@ -59,14 +59,46 @@ def band_for(strength: float) -> str:
     return "WEAK"
 
 
+# Uplift applied to image-evidence strength when the Stage B assessment came
+# from a model GROUNDED in real damage imagery rather than a zero-shot or
+# precomputed one. A grounded "severe crack" is backed by thousands of real
+# labelled photographs; an ungrounded one is a generic prior. That difference
+# is worth something, but deliberately not much - the model still only raises
+# one evidence item's strength, and the rule engine still decides.
+GROUNDED_STRENGTH_UPLIFT = 0.05
+GROUNDED_STRENGTH_CAP = 0.75
+
+
+def grounding_mode(ai: dict | None) -> str:
+    """GROUNDED_* / ZERO_SHOT / DEMO for this image's Stage B assessment."""
+    dmg = (ai or {}).get("damage") or {}
+    return str((dmg.get("provenance") or {}).get("mode", "")).upper()
+
+
+def is_grounded(ai: dict | None) -> bool:
+    return grounding_mode(ai).startswith("GROUNDED")
+
+
 def strength_for_image(ai: dict | None, claim: str = "damage") -> float:
     """Image evidence strength derived from vision outputs.
 
     claim='damage'  : match + damage severity support the card member.
     claim='mismatch': visual/SKU MISMATCH is the supporting signal.
+
+    A grounded Stage B assessment earns a small uplift (see
+    GROUNDED_STRENGTH_UPLIFT); an ungrounded one is scored exactly as before,
+    so nothing about existing behaviour changes until grounding is real.
     """
     if not ai:
         return 0.40
+    base = _strength_for_image_raw(ai, claim)
+    if is_grounded(ai):
+        base = min(GROUNDED_STRENGTH_CAP, round(base + GROUNDED_STRENGTH_UPLIFT, 2)) \
+            if base < GROUNDED_STRENGTH_CAP else base
+    return base
+
+
+def _strength_for_image_raw(ai: dict, claim: str) -> float:
     ver = ai.get("verification") or {}
     dmg = ai.get("damage") or {}
     sim = float(ver.get("similarity", 0.5))
@@ -105,13 +137,21 @@ def score_item(ev: dict, corroborating: int = 0) -> dict:
 
     relevance = 1.0 if ev.get("critical") else 0.75
     strength = round(base, 2)
-    return {
+    out = {
         "relevance": round(relevance, 2),
         "reliability": round(base, 2),
         "strength": strength,
         "band": band_for(strength),
         "verified": verified,
     }
+    # Carry the Stage B provenance onto the scored row so the evidence viewer
+    # can label WHY an image scored what it did, rather than asserting it.
+    if kind == "image" and ev.get("ai"):
+        mode = grounding_mode(ev["ai"])
+        if mode:
+            out["grounding_mode"] = mode
+            out["grounded"] = mode.startswith("GROUNDED")
+    return out
 
 
 def score_all(evidence_rows: list[dict]) -> list[dict]:

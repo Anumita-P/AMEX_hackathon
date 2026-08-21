@@ -1,0 +1,93 @@
+[
+  {
+    "rule_id": "AMEX-C32-EV",
+    "network": "AMEX",
+    "categories": ["QD-01", "QD-02", "QD-04"],
+    "title": "Goods Damaged or Defective on Arrival - Evidence Standard",
+    "text": "Where a Card Member disputes a charge on the basis that goods arrived damaged or defective, the merchant bears the burden of demonstrating that the goods were free of damage at the time of shipment. Acceptable evidence includes pre-shipment inspection records, quality-control documentation, and packaging condition photographs. Delivery confirmation alone does not address the condition of goods on arrival. [SYNTHETIC DEMO RULE - modeled on Amex chargeback code guidance]"
+  },
+  {
+    "rule_id": "AMEX-C32-IMG",
+    "network": "AMEX",
+    "categories": ["QD-01", "QD-04"],
+    "title": "Photographic Evidence of Damage",
+    "text": "Photographic evidence submitted by the Card Member is admissible where the image is verified to depict the disputed product. Verification requires visual correspondence between the submitted image and the merchant's product listing. An image that fails product verification is supplementary only and must not by itself establish the condition of the goods. Severity of visible damage is a factor in, but is not solely determinative of, the outcome. [SYNTHETIC DEMO RULE]"
+  },
+  {
+    "rule_id": "AMEX-C33-DESC",
+    "network": "AMEX",
+    "categories": ["QD-02", "QD-03"],
+    "title": "Merchandise Not as Described - Comparison Standard",
+    "text": "Where goods delivered are alleged to differ materially from the listing, the comparison is made against the merchant's published description, model and SKU at the time of order. A SKU or model mismatch corroborated by packaging labelling is strong evidence for the Card Member. The merchant may rebut by producing order records showing the item shipped matched the item ordered. [SYNTHETIC DEMO RULE]"
+  },
+  {
+    "rule_id": "AMEX-D11-POD",
+    "network": "AMEX",
+    "categories": ["NR-01", "NR-02", "NR-03"],
+    "title": "Merchandise Not Received - Evidence Standard",
+    "text": "For non-receipt disputes, the merchant must provide shipping tracking and delivery confirmation to the Card Member's verified address. Signed proof of delivery with address match constitutes strong rebuttal evidence. Absence of tracking defaults the dispute in favour of the Card Member. [SYNTHETIC DEMO RULE]"
+  },
+  {
+    "rule_id": "AMEX-RESP-20D",
+    "network": "AMEX",
+    "categories": ["*"],
+    "title": "Merchant Response Window",
+    "text": "The merchant must respond to a dispute inquiry within 20 days of notification. Failure to respond within the window resolves the dispute in favour of the Card Member regardless of other evidence. [SYNTHETIC DEMO RULE]"
+  },
+  {
+    "rule_id": "AMEX-TL-120D",
+    "network": "AMEX",
+    "categories": ["*"],
+    "title": "Chargeback Time Limit",
+    "text": "Disputes must be filed within 120 days of the transaction date or expected delivery date. Disputes filed outside the limit are not eligible for chargeback. [SYNTHETIC DEMO RULE]"
+  },
+  {
+    "rule_id": "AMEX-D24-DUP",
+    "network": "AMEX",
+    "categories": ["BA-01"],
+    "title": "Duplicate Processing",
+    "text": "A charge is presumed duplicate where two authorizations of identical amount to the same merchant occur within a short interval and the merchant cannot produce distinct invoices or order records for each. The merchant bears the burden of showing each charge was a separate valid purchase. [SYNTHETIC DEMO RULE]"
+  },
+  {
+    "rule_id": "AMEX-C08-REF",
+    "network": "AMEX",
+    "categories": ["BA-04"],
+    "title": "Credit Not Processed",
+    "text": "Where the merchant has confirmed a refund in writing, the refund must settle within the network settlement window. A confirmed but unsettled refund past the window resolves in favour of the Card Member for the confirmed amount. [SYNTHETIC DEMO RULE]"
+  },
+  {
+    "rule_id": "AMEX-F10-AUTH",
+    "network": "AMEX",
+    "categories": ["FR-01", "FR-02", "FR-04", "FR-05", "FR-06"],
+    "title": "No Card Member Authorization - Assessment Basis",
+    "text": "Unauthorized-use claims are assessed on authentication status, device fingerprint and transaction location context. Successful strong customer authentication is rebuttal evidence for the merchant. Behavioural and historical signals are advisory context only and are never sufficient on their own to deny a Card Member claim. [SYNTHETIC DEMO RULE]"
+  },
+  {
+    "rule_id": "AMEX-S21-SVC",
+    "network": "AMEX",
+    "categories": ["SP-01", "SP-02", "SP-03"],
+    "title": "Services Not Provided as Described",
+    "text": "For services, the merchant must demonstrate the service was rendered as booked through check-in, usage or attendance records. Absent such records the claim defaults toward the Card Member unless conflicting evidence exists. Cancellation within the published policy window entitles the Card Member to a remedy. [SYNTHETIC DEMO RULE]"
+  },
+  {
+    "rule_id": "AMEX-AR-RECUR",
+    "network": "AMEX",
+    "categories": ["AR-01", "AR-02", "AR-04", "AR-05"],
+    "title": "Recurring Billing After Cancellation",
+    "text": "Where a Card Member has cancelled a recurring authorization, charges dated after the cancellation acknowledgement are not valid. The merchant must produce the cancellation record or evidence that notice was never received. [SYNTHETIC DEMO RULE]"
+  },
+  {
+    "rule_id": "AMEX-INTEG-ADV",
+    "network": "AMEX",
+    "categories": ["*"],
+    "title": "Integrity Signals Are Advisory",
+    "text": "Dispute integrity and behavioural risk signals are advisory. They may route a case to human review but must never, on their own, deny a Card Member claim or establish that a claim is illegitimate. Any adverse decision must rest on evidence relating to the transaction itself. [SYNTHETIC DEMO RULE]"
+  },
+  {
+    "rule_id": "AMEX-BURDEN-GEN",
+    "network": "AMEX",
+    "categories": ["*"],
+    "title": "Allocation of the Burden of Proof",
+    "text": "The party asserting a fact bears the burden of evidencing it. Where the merchant holds the records that would resolve a factual question - shipment condition, delivery, settlement, authorization - and does not produce them, the question is resolved against the merchant. Silence by the party holding the evidence is not neutral. [SYNTHETIC DEMO RULE]"
+  }
+]

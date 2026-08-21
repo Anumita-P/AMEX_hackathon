@@ -57,6 +57,17 @@ def _module_available(mod: str) -> bool:
         return False
 
 
+def _retrieval_info() -> dict:
+    """RAG availability. Reported, never assumed: an explanation without
+    retrieval is still correct, just less richly cited."""
+    try:
+        from .rag.retriever import get_retriever
+
+        return get_retriever().info()
+    except Exception as exc:
+        return {"available": False, "reason": f"{type(exc).__name__}: {exc}"}
+
+
 def resolve_ai_mode() -> dict:
     """Resolve the *effective* AI mode per model family."""
     torch_ok = _module_available("torch")
@@ -73,7 +84,9 @@ def resolve_ai_mode() -> dict:
         "requested_mode": requested,
         "effective_mode": effective,
         "classification_backend": "BART-large-MNLI (zero-shot)" if effective == "real" else "DeterministicClassifier (DEMO)",
-        "vision_backend": "CLIP ViT-L/14 + BLIP-2" if effective == "real" else "MockVisionModel (DEMO inference)",
+        "vision_backend": "CLIP ViT-L/14 + BLIP VQA Base" if effective == "real" else "MockVisionModel (DEMO inference)",
+        "vision_vram_estimate_gb": {"clip_vit_l14": 1.7, "blip_vqa_base": 1.5} if effective == "real" else {},
+        "retrieval_backend": _retrieval_info(),
         "torch_installed": torch_ok,
         "transformers_installed": transformers_ok,
         "gpu": gpu_info(),

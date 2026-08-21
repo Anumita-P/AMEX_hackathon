@@ -113,3 +113,107 @@ Cycle time (weeks → <1h for clear cases), cost per dispute ($25-40 → $3-5),
 auto-resolution rate with **direction precision ≥ 97%** (our synthetic result),
 escalation quality, override rate trend, and parity of satisfaction across card
 members and merchants — with fairness dashboards watching every metric.
+
+---
+
+**21. What does "grounding" actually mean here, and did you really do it?**
+
+Two things, and we distinguish them because they are not equally impressive.
+
+*Grounding in data*: `blip-vqa-base` out of the box is zero-shot — it answers
+"is this damaged?" from generic internet pretraining and has never specifically
+studied a cracked laptop screen. We fine-tune it on ~1,600 real photographs of
+damaged products with human labels (`finetune_blip_vqa.py`), so "severe crack"
+becomes a judgment backed by real damaged-device imagery rather than a generic
+prior. The images are real photographs; only the question/answer *text* is
+templated from each image's existing label, which is the standard way to build
+VQA supervision from a labelled classification set.
+
+*Grounding in schema*: the model's free text is constrained into the fixed
+`{none, minor, moderate, severe}` vocabulary the rule engine consumes
+(`vqa_questions.parse_severity`). This one is always on.
+
+And whether it happened is not something we assert — the adapter reports
+`GROUNDED_CALIBRATED` / `GROUNDED_VQA` / `ZERO_SHOT` / `DEMO` in
+`DamageAssessment.provenance.mode`, and the UI renders that field. If the
+checkpoint is missing, the screen says ZERO SHOT.
+
+**22. What did you ground on, and can you use it commercially?**
+
+Two public sources of real photographs: **Mobile Damage Diagnosis**
+(Apache-2.0; real phone/laptop screens labelled crack / scratch / dead pixel /
+line defect) and **MVTec AD** `wood` + `transistor` (CC BY-NC-SA 4.0; real
+industrial images supplying timber surfaces and — critically — *intact*
+negatives). Full provenance in `dataset_grounding/MANIFEST.json`.
+
+The MVTec licence is **non-commercial**, and we say so in `LIMITATIONS.md`
+rather than hoping nobody asks. A commercial deployment would need licensed or
+first-party damage imagery. We deliberately did **not** ground on AI-generated
+e-commerce imagery: a model trained on diffusion output learns the generator's
+idea of a crack, not what a dropped laptop looks like.
+
+**23. Why do you need intact images? Isn't more damage data better?**
+
+No, and this is the failure mode we designed against. The phone dataset
+contains *zero* undamaged images. Train only on that and you get a model that
+answers "yes, damaged" to almost anything — and in this pipeline that failure
+lands directly on the **auto-refund path**. MVTec's `good` folders supply the
+negatives; `download_grounding_data.py` warns if intact images fall below 25%
+of the corpus. Class balance here is a safety property, not a metric.
+
+**24. Your UI shows "82% confidence" — what does that number mean?**
+
+It comes from the **calibrated CLIP head**, not from the generative model. A
+logistic classifier on frozen CLIP embeddings, calibrated on a held-out split,
+so 82% is a measured frequency: across the validation set, predictions in that
+bucket were right about that often. The reliability curve and Brier score are
+in `evaluation/damage_head_report.json`.
+
+We split the jobs deliberately: the calibrated head produces the *number*, the
+fine-tuned BLIP produces the *description*, and the rule engine makes the
+*decision*. Asking a generative model how confident it is gives you a
+plausible-sounding number that means nothing.
+
+Without a val split, an "82%" on screen would be decoration — which is why
+`prepare_vqa_dataset.py` refuses to proceed if the val split is empty.
+
+**25. Does the grounded model decide refunds?**
+
+No. A grounded assessment raises **one evidence item's strength by 0.05**
+(`scoring.GROUNDED_STRENGTH_UPLIFT`) and does nothing else. The rule engine
+still decides. "ML for understanding, rules for deciding" is still true after
+grounding — that was the constraint the whole design is built around.
+
+**26. Your RAG retrieves rules — can it retrieve the wrong one and change the outcome?**
+
+It cannot change the outcome, by construction. Two protections:
+
+1. The **governing** rule is chosen deterministically by
+   `reasoning.rule_citation()` from configuration. Retrieval only ever adds
+   *supporting* references beside it. An embedding cannot decide which rule
+   governs a dispute.
+2. Eligibility (network + dispute type) is a **hard config filter applied
+   before** the dense rerank. A semantically similar but inapplicable rule
+   never reaches the ranking. A document scoped to `QD-06` will not surface on
+   a `QD-01` case even though both are quality disputes — there is a test for
+   exactly that.
+
+And no model generates explanation text. Retrieval fetches stored rule text,
+templates state the facts, citations bind the two.
+
+**27. Are those real Amex rules?**
+
+No, and they are labelled `[SYNTHETIC DEMO RULE]` in the corpus itself — there
+is a test asserting that every rule text carries the marker. They are modelled
+on published chargeback guidance to demonstrate the citation mechanism. In
+production the corpus would be the actual versioned network rulebooks; nothing
+about the retrieval design changes when you swap the corpus.
+
+**28. What happens if FAISS or the fine-tuned checkpoint isn't there?**
+
+Everything still works, one notch less capable, and says so. No index →
+`retrieval.available: false` with a reason, and the explanation keeps its
+deterministic citation. No checkpoint → `ZERO_SHOT` provenance and no 0.05
+strength uplift. No torch at all → DEMO mode. The 83-test suite passes in every
+one of those configurations, because the tests assert the *honesty invariants*
+rather than the presence of any artefact.

@@ -20,6 +20,7 @@ import uuid
 from .. import config, db
 from ..engines import (classifier, network_mapping, evidence_engine, scoring,
                        integrity, decision, burden, reasoning, vision_engine)
+from ..observability import metrics
 from . import audit
 
 STAGE_TITLES = [
@@ -47,9 +48,11 @@ def run_pipeline_sync(conn, case_id: str, emit=None):
     wrapper). `emit(stage_event)` is called after each stage."""
     delay = config.STAGE_DELAY
     events: list[dict] = []
+    run_started = time.perf_counter()
 
     def push(stage: str, title: str, detail: str, result: dict, t0: float):
         ms = round((time.perf_counter() - t0) * 1000, 1)
+        metrics.record_stage(stage, ms)
         ev = _evt(len(events) + 1, stage, title, detail, result, ms)
         events.append(ev)
         if emit:
@@ -74,6 +77,7 @@ def run_pipeline_sync(conn, case_id: str, emit=None):
     conn.commit()
     audit.log(conn, "pipeline", "classification_completed", "dispute", case_id,
               after={"type": cls["type_code"], "confidence": cls["confidence"]})
+    metrics.record_classification(cls, cls.get("confidence_gate", 0.65))
     push("classification", "Classification",
          f"{cls['type_code']} - {cls['label']}",
          cls, t0)
@@ -144,10 +148,16 @@ def run_pipeline_sync(conn, case_id: str, emit=None):
                          "match": ai["verification"]["match"],
                          "similarity": ai["verification"]["similarity"],
                          "mode": ai["models"]["mode"]})
+        metrics.record_image_analysis(ai)
         image_results.append({"evidence_id": r["id"], "title": r["title"], **ai})
+    if image_results:
+        st = image_results[0]["models"]["stages"]
+        mode_txt = (f"Stage A · {st['A']['name']} — {st['A']['mode'].upper()} · {st['A']['model']} | "
+                    f"Stage B · {st['B']['name']} — {st['B']['mode'].upper()} · {st['B']['model']}")
+    else:
+        mode_txt = "no image evidence"
     push("image_analysis", "Image Analysis",
-         f"{len(image_results)} image(s) reviewed — product verification & damage assessment"
-         if image_results else "no image evidence",
+         f"{len(image_results)} image(s) analysed - {mode_txt}",
          {"images": image_results}, t0)
     if delay:
         time.sleep(delay)
@@ -161,6 +171,7 @@ def run_pipeline_sync(conn, case_id: str, emit=None):
                      (s["relevance"], s["reliability"], s["strength"], s["band"], s["id"]))
         bands[s["band"]] += 1
     conn.commit()
+    metrics.record_evidence(collection, scored)
     audit.log(conn, "pipeline", "evidence_scoring_completed", "dispute", case_id, after=bands)
     push("evidence_scoring", "Evidence Scoring",
          f"{bands['STRONG']} strong, {bands['MODERATE']} moderate, {bands['WEAK']} weak, "
@@ -191,6 +202,7 @@ def run_pipeline_sync(conn, case_id: str, emit=None):
     dec_ctx = dict(ctx)
     dec_ctx.setdefault("amount_at_risk", bundle_row["amount_at_risk"])
     dec = decision.run(cls["category"], scored, collection, integ, cls, dec_ctx)
+    metrics.record_decision(dec, cls, integ)
     audit.log(conn, "pipeline", "decision_calculated", "dispute", case_id,
               after={"score": dec["score"], "action": dec["action"], "confidence": dec["confidence"]})
     push("decision", "Fair-Weighted Decision",
@@ -201,7 +213,11 @@ def run_pipeline_sync(conn, case_id: str, emit=None):
 
     # ---------------- 09 EXPLANATION -----------------------------------------
     t0 = time.perf_counter()
+    expl_t0 = time.perf_counter()
     expl = reasoning.explain(dec, cls, integ, burd, collection, cls["category"], dec_ctx)
+    metrics.record_retrieval(bool((expl.get("retrieval") or {}).get("available")),
+                             time.perf_counter() - expl_t0,
+                             len(expl.get("cited_rules") or []))
     audit.log(conn, "pipeline", "explanation_generated", "dispute", case_id,
               after={"rule": expl["rule_citation"]["id"], "constrained": True})
     push("explanation", "Explanation",
@@ -233,6 +249,8 @@ def run_pipeline_sync(conn, case_id: str, emit=None):
          {"action": dec["action"], "refund_amount": dec["refund_amount"], "status": status,
           "decision_id": did}, t0)
 
+    metrics.record_pipeline_run(config.AI_MODE, dec["action"],
+                                time.perf_counter() - run_started)
     audit.log(conn, "pipeline", "resolution_completed", "dispute", case_id,
               after={"action": dec["action"], "confidence": dec["confidence"]})
     return {"events": events, "decision": dec, "explanation": expl,

@@ -1,6 +1,75 @@
 # Frictionless — Changelog (Part 8)
 
-## 1.2.0 — BLIP VQA Base replaces BLIP-2 (current)
+## 1.3.0 — Grounding + RAG (current)
+
+Both additions are **additive**. No decision logic, threshold, taxonomy, weight
+or synthetic dataset changed. Both degrade to the previous behaviour when their
+artefacts are absent, and both report which state they are in rather than
+letting the UI assume.
+
+### Added — grounding (Stage B)
+- `backend/app/models/vision/download_grounding_data.py` — fetches and buckets a
+  real damage-image corpus into `dataset_grounding/train|val|holdout/<class>/`,
+  re-encoding to 384 px JPEG and discarding the raw download. Sources:
+  Mobile Damage Diagnosis (Apache-2.0) and MVTec AD `wood` + `transistor`
+  (CC BY-NC-SA 4.0, non-commercial — recorded in LIMITATIONS.md). Selective
+  per-file download via MVTec's own manifest rather than pulling 5.3 GB.
+  Warns when intact images fall below 25% of the corpus.
+- `prepare_vqa_dataset.py` — real image labels → VQA triplets (train/val JSONL).
+  Refuses to proceed with an empty val split.
+- `finetune_blip_vqa.py` — fine-tunes `blip-vqa-base` (fp16, frozen vision
+  encoder, grad accumulation; sized for 4–6 GB VRAM, CPU fallback).
+- `train_damage_head.py` — calibrated logistic head on frozen CLIP embeddings;
+  writes `evaluation/damage_head_report.json` with accuracy, Brier score and a
+  reliability curve.
+- `grounded_damage_model.py` — composes calibrated CLIP score + BLIP description.
+- `vqa_questions.py` — the four VQA questions defined **once** and imported by
+  both the dataset builder and the runtime adapter, so training and inference
+  phrasing cannot drift (the integration guide flagged this as a hazard).
+- `asset_paths.py` — resolves stored `/assets/...` URL paths to real files.
+
+### Added — RAG (Layer 7)
+- `backend/app/rag/{build_rule_index,retriever,reasoning_integration}.py` —
+  offline FAISS index over `all-MiniLM-L6-v2` embeddings; 81 documents from
+  `data/rules_corpus/network_rules.json` plus this repo's own `rules_kb.yaml`,
+  `evidence_rules.yaml` and `taxonomy.yaml`.
+- `data/rules_corpus/network_rules.json` — 13 supplementary rules, every one
+  labelled `[SYNTHETIC DEMO RULE]` (asserted by a test).
+- `scripts/setup_grounding.sh` — idempotent one-shot setup.
+
+### Changed
+- `blip_vqa_model.py` — auto-loads the fine-tuned checkpoint when present and
+  reports `GROUNDED_VQA` vs `ZERO_SHOT`; constrains severity to the fixed
+  `{none,minor,moderate,severe}` schema; warns on question-set version drift.
+- `models/vision/base.py` — `DamageAssessment.provenance` field.
+- `models/vision/factory.py` — Stage B resolution order (grounded → BLIP →
+  mock); `vision_info()` gains a `grounding` block.
+- `models/vision/mock.py` — DEMO results now carry explicit `DEMO` provenance.
+- `engines/scoring.py` — a grounded assessment raises image-evidence strength by
+  `GROUNDED_STRENGTH_UPLIFT` (0.05) and nothing else; scored rows carry
+  `grounding_mode`.
+- `engines/reasoning.py` — attaches retrieved supporting citations beside the
+  **deterministic** primary citation; adds `cited_rules` and `retrieval`.
+- `system_info.py` — corrected the stale `BLIP-2` backend string, added VRAM
+  estimates and `retrieval_backend` availability.
+- `clip_model.py` — resolves URL asset paths (previously crashed in real mode).
+- Frontend: evidence viewer shows grounding provenance; case workspace lists
+  retrieved supporting rules.
+
+### Fixed
+- Real-mode Stage A/B crashed on `FileNotFoundError` because evidence
+  `asset_path` values are URL paths (`/assets/...`), which only the DEMO
+  adapters handled (via `basename`). All real adapters now resolve centrally.
+- RAG eligibility: a document scoped to a specific type (`QD-06`) no longer
+  matches sibling types in the same category (`QD-01`) — a damaged-goods case
+  was citing "counterfeit product received".
+
+### Tests
+- `tests/test_grounding_and_rag.py` — 13 tests. 71 → **83 passing**. They assert
+  honesty invariants (never claim grounding that did not happen; retrieval never
+  outranks configuration), so they pass with or without the artefacts present.
+
+## 1.2.0 — BLIP VQA Base replaces BLIP-2
 
 ### Changed
 - `backend/app/models/vision/blip_vqa_model.py` (NEW adapter `BLIPVQADamageAssessmentModel`)

@@ -105,3 +105,129 @@ reports `{cuda_available, gpu_name, vram_gb}` — nothing hardcoded.
 
 No stage requires internet at demo time once models are cached; in DEMO mode nothing is
 downloaded. No OpenAI/Amex/Visa/cloud APIs are ever used.
+
+---
+
+# Grounding Stage B on real damage imagery
+
+Out of the box `blip-vqa-base` is **zero-shot**: it answers "is this damaged?"
+from generic internet pretraining, having never specifically studied cracked
+screens or dented parcels. Its answers are plausible but unanchored.
+*Grounding* means anchoring those judgments in real domain evidence — here, by
+fine-tuning on real photographs of damaged products with human labels.
+
+There is a second, complementary sense of grounding that is always on:
+constraining the model's free text into the fixed `{none, minor, moderate,
+severe}` schema the rule engine consumes. That lives in
+`backend/app/models/vision/vqa_questions.py::parse_severity`.
+
+## The pipeline
+
+```
+real datasets
+  -> download_grounding_data.py   dataset_grounding/train|val|holdout/<class>/
+  -> prepare_vqa_dataset.py       data/vqa_damage/{train,val}.jsonl
+  -> finetune_blip_vqa.py         artifacts/blip_vqa_damage/   (description)
+  -> train_damage_head.py         artifacts/damage_head.joblib (calibrated score)
+  -> the adapters load whatever exists and report which
+```
+
+## Commands
+
+```bash
+# 1. fetch + bucket the corpus (~975 MB transient, ~95 MB kept)
+python backend/app/models/vision/download_grounding_data.py --cap-per-class 250
+
+# 2. build VQA supervision from the real labels
+python backend/app/models/vision/prepare_vqa_dataset.py
+
+# 3. ground the models (one-time; re-run only when the data changes)
+python backend/app/models/vision/finetune_blip_vqa.py --epochs 3
+python backend/app/models/vision/train_damage_head.py
+```
+
+Step 3 needs `torch` + `transformers`; the fine-tune takes roughly 20–60 min on
+a 4–6 GB laptop GPU and falls back to CPU (slow, but it completes). It is sized
+for small VRAM: fp16 autocast, frozen vision encoder, batch 4 × grad-accum 4.
+
+## Division of labour, and why
+
+| Output | Produced by | Why |
+|---|---|---|
+| confidence / score | calibrated CLIP head | a logistic model calibrated on held-out data; its 0.82 is a measured frequency, not decoration |
+| damage description | fine-tuned BLIP VQA | generative text is good at describing, and a bad place to source a number from |
+| **the decision** | **the rule engine** | unchanged — neither model decides anything |
+
+## Train and val — you need both
+
+- **train** — the model learns from these. Without it there is no grounding.
+- **val** — never trained on. It selects the best checkpoint (val loss) and
+  produces the calibration numbers in `evaluation/damage_head_report.json`.
+  Without a val split, an "82% confidence" on screen is decoration.
+
+`download_grounding_data.py` also withholds ~30 images into
+`dataset_grounding/holdout/`, seen by neither split. Demo from those and
+"it works on images it has never seen" is a claim you can actually make.
+
+## Class balance is a safety property
+
+The script warns when intact images fall below 25% of the corpus. Take it
+seriously: a damage-heavy training set produces a model that answers
+"yes, damaged" to almost anything, and in this pipeline that failure lands
+directly on the auto-refund path. The `good` class (MVTec `train/good`
+folders) is what prevents it.
+
+## Honest provenance
+
+`DamageAssessment.provenance.mode` is the source of truth, and the factory
+mirrors it at `vision_info().grounding`:
+
+| Mode | Meaning |
+|---|---|
+| `GROUNDED_CALIBRATED` | calibrated CLIP head + BLIP describer both loaded |
+| `GROUNDED_VQA` | fine-tuned BLIP checkpoint loaded, no calibrated head |
+| `ZERO_SHOT` | base `blip-vqa-base`, **not** fine-tuned |
+| `DEMO` | precomputed deterministic fixtures; no neural model ran |
+
+Never surface "grounded" in the UI without reading this field.
+
+A grounded assessment raises that evidence item's strength by
+`scoring.GROUNDED_STRENGTH_UPLIFT` (0.05) and nothing else.
+
+## Keeping training and inference in sync
+
+Fine-tuned behaviour only transfers when inference asks the questions using the
+training phrasing. Both `prepare_vqa_dataset.py` and the runtime adapter import
+the strings from `vqa_questions.py`, so they cannot drift. If you change a
+question, bump `QUESTION_SET_VERSION` — the adapter records it in provenance
+and downgrades confidence when a checkpoint was trained against a different set.
+
+---
+
+# RAG — rule retrieval for the reasoning engine
+
+Fully offline: `all-MiniLM-L6-v2` embeddings (~80 MB, CPU) in a FAISS flat
+index. No cloud, no API keys.
+
+```bash
+pip install sentence-transformers faiss-cpu
+python backend/app/rag/build_rule_index.py
+```
+
+Indexed corpus (81 documents): the synthetic rule corpus
+(`data/rules_corpus/network_rules.json`), plus this repo's own
+`configuration/rules_kb.yaml`, `evidence_rules.yaml` and `taxonomy.yaml`.
+Folding the existing config in means retrieval can only ever surface rules the
+system already ships.
+
+Retrieval order — and the order is the point:
+
+1. **Hard config filter** — network + dispute-type eligibility. An embedding is
+   never permitted to decide that a rule *governs* a case; it may only rank
+   rules the configuration already says are eligible.
+2. **Dense rerank** — FAISS cosine similarity over the structured decision facts.
+
+The **primary** citation still comes from `reasoning.rule_citation()`, a
+deterministic config lookup. Retrieval only adds *supporting* references beside
+it, exposed as `explanation.cited_rules` with `explanation.retrieval`
+provenance. With no index, the explanation is identical minus those references.

@@ -72,6 +72,45 @@ flowchart TD
 
 ---
 
+### 3.4 Grounding and retrieval (added in 1.3)
+
+Two additive subsystems. Neither changes the decision logic, thresholds,
+taxonomy or synthetic dataset; both degrade to the previous behaviour when
+their artefacts are absent, and both report which state they are in.
+
+```
+GROUNDING (Stage B)                    RETRIEVAL (Layer 7)
+
+real damage datasets                   data/rules_corpus/*.json
+  |  download_grounding_data.py        configuration/{rules_kb,evidence_rules,taxonomy}.yaml
+  v                                      |  build_rule_index.py
+dataset_grounding/train|val|holdout      v
+  |  prepare_vqa_dataset.py            FAISS index (all-MiniLM-L6-v2, 81 docs)
+  v                                      |
+data/vqa_damage/*.jsonl                  |  retriever.py
+  |  finetune_blip_vqa.py                |    1. hard config filter (network + type)
+  |  train_damage_head.py                |    2. dense rerank
+  v                                      v
+artifacts/{blip_vqa_damage, damage_head.joblib}   supporting citations
+  |                                      |
+  v                                      v
+factory.py picks the best available    reasoning.explain() attaches them beside
+adapter and reports provenance         the DETERMINISTIC primary citation
+```
+
+**The invariants that make this safe to demo.** Retrieval never chooses the
+governing rule — that stays a config lookup, so an embedding cannot alter an
+outcome. Grounding never decides — it raises one evidence item's strength by
+0.05 and nothing more. And neither ever claims more than happened:
+`DamageAssessment.provenance.mode` and `system_info.retrieval_backend.available`
+are the source of truth the UI renders.
+
+**Stage B adapter resolution order** (`models/vision/factory.py`), best first:
+`GroundedDamageAssessmentModel` (calibrated CLIP head + BLIP describer) →
+`BLIPVQADamageAssessmentModel` (grounded if a checkpoint exists, else
+zero-shot) → `MockDamageAssessmentModel` (DEMO). Each step down is a real
+capability loss, so each is reported rather than hidden.
+
 ## Section 4 — Repository / Codebase Tour
 
 ```

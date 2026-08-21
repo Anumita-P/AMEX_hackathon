@@ -3,6 +3,19 @@
 The decision engine emits structured facts; this module may ONLY rephrase
 those facts into prose and attach rule citations retrieved from the rule KB.
 It cannot add, drop or alter any fact - no free generation, no hallucination.
+
+Two citation mechanisms run side by side, and the split is deliberate:
+
+  * The PRIMARY governing rule comes from `rule_citation()` - a deterministic
+    configuration lookup. This is what the decision is answerable to, and it
+    never depends on a model.
+  * SUPPORTING rules come from FAISS retrieval over the rule corpus
+    (`backend/app/rag/`), filtered by network and dispute-type eligibility
+    BEFORE any embedding is consulted. These enrich the explanation; they
+    cannot change which rule governs.
+
+Retrieval is optional. Without the index the explanation is identical minus
+the supporting references - see `backend/app/rag/reasoning_integration.py`.
 """
 from __future__ import annotations
 
@@ -39,6 +52,18 @@ def rule_citation(category: str, ctx: dict) -> dict:
     return {"id": rule_id, "title": r["title"], "text": r["text"], "network": r["network"]} if r else {"id": rule_id}
 
 
+def _retrieve(type_code: str, category: str, network: str,
+              contribs: list, primary_rule_id: str) -> dict:
+    """Fetch supporting rules; never let a retrieval failure break a decision."""
+    try:
+        from ..rag.reasoning_integration import retrieve_supporting_rules
+
+        return retrieve_supporting_rules(type_code, category, network,
+                                         contribs, primary_rule_id, k=3)
+    except Exception as exc:
+        return {"available": False, "reason": f"{type(exc).__name__}: {exc}", "rules": []}
+
+
 def explain(decision: dict, classification: dict, integrity: dict,
             burden: dict, collection: dict, category: str, ctx: dict) -> dict:
     """Build the constrained explanation from structured facts only."""
@@ -47,6 +72,13 @@ def explain(decision: dict, classification: dict, integrity: dict,
     contribs = sorted(decision["contributions"].items(),
                       key=lambda kv: -abs(kv[1]["contribution"]))
     top = contribs[:3]
+
+    # RAG: supporting rules for these exact facts. Additive only - the primary
+    # citation above is already fixed by configuration.
+    retrieval = _retrieve(classification.get("type_code", ""), category,
+                          ctx.get("network") or rule.get("network") or "AMEX",
+                          contribs, rule.get("id"))
+    cited_rules = retrieval.get("rules", [])
 
     parts = [f"{ACTION_PHRASE[action]} (score {decision['score']:+.2f}, "
              f"confidence {int(round(decision['confidence'] * 100))}%)."]
@@ -86,6 +118,14 @@ def explain(decision: dict, classification: dict, integrity: dict,
                       "contribution": None,
                       "note": "Advisory flag: " + "; ".join(integrity.get("reasons", []))})
 
+    # Bind one retrieved rule to each materially weighted factor, and name the
+    # supporting rules in the prose. Both are no-ops when retrieval is off.
+    if cited_rules:
+        from ..rag.reasoning_integration import attach_citations, citation_sentence
+
+        facts = attach_citations(facts, cited_rules)
+        parts.append(citation_sentence(cited_rules))
+
     # plain-language 'why' list for the card member portal
     why = [c["note"] for _, c in top if abs(c["contribution"]) >= 0.005]
 
@@ -93,7 +133,10 @@ def explain(decision: dict, classification: dict, integrity: dict,
         "text": " ".join(parts),
         "facts": facts,
         "rule_citation": rule,
+        "cited_rules": cited_rules,
+        "retrieval": {k: v for k, v in retrieval.items() if k != "rules"},
         "why": why,
         "constrained": True,
-        "generator": "Constrained NLG (template-grounded; no free LLM generation)",
+        "generator": ("Constrained NLG (template-grounded; no free LLM generation) "
+                      + ("+ RAG rule retrieval" if cited_rules else "- retrieval unavailable")),
     }

@@ -35,6 +35,11 @@ class DamageAssessment:
     model: str = ""
     mode: str = "demo"
     answers: dict = field(default_factory=dict)
+    # What actually backs this assessment: GROUNDED_VQA (fine-tuned on real
+    # damage imagery), ZERO_SHOT (generic pretraining) or DEMO. The UI must
+    # never claim grounding that did not happen, so this travels with the
+    # result rather than being inferred from the model name.
+    provenance: dict = field(default_factory=dict)
 
 
 class VisionModel:

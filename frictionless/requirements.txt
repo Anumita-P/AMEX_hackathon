@@ -21,3 +21,26 @@ httpx>=0.27
 #   pip install transformers
 # See docs/MODEL_SETUP.md.
 # --------------------------------------------------------------------------
+
+# --------------------------------------------------------------------------
+# GROUNDING + RAG (optional). Install for grounded Stage B and rule retrieval.
+#
+# RAG (CPU-only, ~200 MB incl. the MiniLM encoder) - enables rule citations:
+#   pip install sentence-transformers faiss-cpu
+# Grounding the vision models additionally needs torch + transformers, plus:
+#   pip install scikit-learn joblib Pillow
+#
+# Every one of these is optional. Without them the system runs exactly as
+# before: Stage B falls back to zero-shot or DEMO and reports which, and the
+# explanation keeps its deterministic rule citation with no retrieved
+# supporting rules. Nothing silently degrades.
+# See docs/MODEL_SETUP.md.
+# --------------------------------------------------------------------------
+
+# --------------------------------------------------------------------------
+# OBSERVABILITY (optional). Exposes /metrics for Prometheus.
+#   pip install prometheus-client
+# Without it the app runs unchanged and /metrics explains that it is absent.
+# Stack:  docker-compose -f ops/docker-compose.yml up -d
+# --------------------------------------------------------------------------
+prometheus-client>=0.20
