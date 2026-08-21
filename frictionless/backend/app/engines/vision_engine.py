@@ -2,7 +2,7 @@
 
 Stage A - Product verification (CLIP in real mode / deterministic DEMO):
   Does this photo show the actual product from the transaction?
-Stage B - Damage assessment (BLIP-2 in real mode / deterministic DEMO):
+Stage B - Damage assessment (BLIP VQA Base in real mode / deterministic DEMO):
   Only after Stage A, assess damage, severity and product consistency.
 
 The two stages are separate by design (per the technical design): Stage A

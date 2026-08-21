@@ -17,10 +17,15 @@ them via the `HF_HOME` / `TRANSFORMERS_CACHE` environment variables:
 $env:HF_HOME = "$PWD\models"
 huggingface-cli download facebook/bart-large-mnli
 huggingface-cli download openai/clip-vit-large-patch14
-huggingface-cli download Salesforce/blip2-opt-2.7b
+huggingface-cli download Salesforce/blip-vqa-base
 ```
 
-Expected sizes: BART-MNLI ~1.6 GB · CLIP ViT-L/14 ~1.7 GB · BLIP-2 OPT-2.7B ~6 GB.
+Expected sizes: BART-MNLI ~1.6 GB · CLIP ViT-L/14 ~1.7 GB · BLIP VQA Base ~0.5 GB.
+
+Grounding artefacts (produced locally, not downloaded) live in
+`backend/app/models/vision/artifacts/`: `blip_vqa_damage/` (fine-tuned VQA
+checkpoint) and `damage_head.joblib` (calibrated CLIP scoring head). Both are
+optional - without them Stage B runs zero-shot and says so.
 
 The model-adapter factories (`backend/app/models/classification/factory.py`,
 `backend/app/models/vision/factory.py`) auto-detect what is available and fall

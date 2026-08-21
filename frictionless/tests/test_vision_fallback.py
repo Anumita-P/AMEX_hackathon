@@ -3,12 +3,19 @@
 Verifies the decoupled factory: a BLIP VQA failure must NOT disable CLIP, and the
 reported per-stage modes/checkpoints must match the actually-loaded adapters.
 All model construction is stubbed - no weights are downloaded in unit tests.
+
+Stage B resolves in three tiers (grounded -> BLIP -> mock). The `clean` fixture
+disables the grounded tier by default so each test controls exactly the tier it
+is about; without that, a real `damage_head.joblib` on the developer's disk
+would silently satisfy Stage B and every stub below would be ignored. The
+grounded tier has its own tests at the bottom of this file.
 """
 import pytest
 
 from app.models.vision import factory
 
 VQA_MOD = "app.models.vision.blip_vqa_model.BLIPVQADamageAssessmentModel"
+GROUNDED_MOD = "app.models.vision.grounded_damage_model.GroundedDamageAssessmentModel"
 
 
 class _OkClip:
@@ -29,6 +36,23 @@ class _OkVqa:
         pass
 
 
+class _OkGrounded:
+    name = "CLIP damage head + BLIP VQA (grounded)"
+    checkpoint = "damage_head.joblib + blip-vqa-base"
+    mode = "real"
+
+    def __init__(self):
+        pass
+
+    def provenance(self):
+        return {"mode": "GROUNDED_CALIBRATED", "model": self.name}
+
+
+class _FailGrounded(_OkGrounded):
+    def __init__(self):
+        raise RuntimeError("no calibrated damage head")
+
+
 class _FailClip(_OkClip):
     def __init__(self):
         raise RuntimeError("CLIP cannot load")
@@ -42,6 +66,9 @@ class _FailVqa(_OkVqa):
 @pytest.fixture()
 def clean(monkeypatch):
     factory.reset_cache()
+    # Neutralise the grounded tier so these tests exercise the BLIP tier they
+    # were written for, whether or not real artifacts exist on this machine.
+    monkeypatch.setattr(GROUNDED_MOD, _FailGrounded)
     yield monkeypatch
     factory.reset_cache()
 
@@ -122,3 +149,38 @@ def test_reporting_reflects_each_stage_and_legacy_fields(clean):
     assert info["product_verification_model"] == "CLIP ViT-L/14"
     assert info["damage_assessment_model"] == "MockDamageAssessmentModel"
     assert "mode" in info
+
+
+# --------------------------------------------------------------------------- #
+# Stage B tier 1: the grounded adapter, when its artifacts are present
+# --------------------------------------------------------------------------- #
+def test_grounded_adapter_preferred_when_available(clean):
+    """With a calibrated head present, Stage B uses it in preference to BLIP."""
+    _set_real(clean)
+    clean.setattr("app.models.vision.clip_model.CLIPVisionModel", _OkClip)
+    clean.setattr(GROUNDED_MOD, _OkGrounded)
+    clean.setattr(VQA_MOD, _OkVqa)
+
+    info = factory.vision_info()
+    assert factory.get_damage_model().name == _OkGrounded.name
+    assert info["damage_assessment"]["mode"] == "real"
+    assert info["grounding"]["mode"] == "GROUNDED_CALIBRATED"
+    assert info["grounding"]["grounded"] is True
+
+
+def test_grounded_failure_falls_back_to_blip_not_mock(clean):
+    """Losing the calibrated head costs the score source, not the whole stage."""
+    _set_real(clean)
+    clean.setattr("app.models.vision.clip_model.CLIPVisionModel", _OkClip)
+    clean.setattr(VQA_MOD, _OkVqa)          # grounded already fails via the fixture
+
+    assert factory.get_damage_model().name == "BLIP VQA Base"
+    assert factory.vision_info()["damage_assessment"]["mode"] == "real"
+
+
+def test_demo_mode_never_reports_grounded(clean):
+    """DEMO must never claim grounding, whatever artifacts exist on disk."""
+    clean.setattr(factory, "resolve_ai_mode", lambda: {"effective_mode": "demo"})
+    info = factory.vision_info()
+    assert info["grounding"]["grounded"] is False
+    assert info["grounding"]["mode"] == "DEMO"

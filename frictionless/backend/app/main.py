@@ -12,12 +12,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 
 from . import config, db
+from .observability import metrics
 from .routers import (health, cases, pipeline, evidence, merchant, analyst,
                       analytics, meta, reports, auth)
 
@@ -40,6 +41,40 @@ for r in (health.router, auth.router, cases.router, pipeline.router, evidence.ro
           merchant.router, analyst.router, analytics.router, meta.router,
           reports.router):
     app.include_router(r)
+
+@app.middleware("http")
+async def _observe(request: Request, call_next):
+    """Record request rate and latency.
+
+    The route TEMPLATE is used as the label (`/api/cases/{case_id}`), never the
+    resolved path - otherwise every dispute id becomes its own time series and
+    Prometheus cardinality explodes.
+    """
+    import time as _time
+
+    started = _time.perf_counter()
+    response = await call_next(request)
+
+    # Read the route AFTER call_next: `scope["route"]` is only populated once
+    # the router has matched. Unmatched requests (404 scans) collapse to a
+    # single "unmatched" label rather than minting a series per probed URL.
+    route = request.scope.get("route")
+    endpoint = getattr(route, "path", None) or "unmatched"
+    metrics.record_http(request.method, endpoint, response.status_code,
+                        _time.perf_counter() - started)
+    return response
+
+
+@app.get("/metrics", include_in_schema=False)
+def prometheus_metrics() -> Response:
+    """Prometheus scrape endpoint.
+
+    Unauthenticated and on the same port: right for a prototype, wrong for
+    production, where it belongs on an internal port or behind auth.
+    """
+    payload, content_type = metrics.render_latest()
+    return Response(content=payload, media_type=content_type)
+
 
 # Synthetic demo evidence (images + document previews)
 app.mount("/assets/evidence_images",

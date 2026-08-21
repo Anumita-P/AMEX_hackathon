@@ -85,11 +85,19 @@ class MockDamageAssessmentModel(DamageAssessmentModel):
     checkpoint = None
     mode = "demo"
 
+    # DEMO results are precomputed, not inferred - never labelled as grounded.
+    PROVENANCE = {
+        "mode": "DEMO",
+        "model": "precomputed deterministic inference (no neural model ran)",
+        "note": "not grounded in real damage imagery; values are hand-verified fixtures",
+    }
+
     def assess(self, image_path, product_type) -> DamageAssessment:
         fname = os.path.basename(image_path or "")
         pre = PRECOMPUTED_DAMAGE.get(fname)
         if pre:
-            return DamageAssessment(model=self.name, mode="demo", **pre)
+            return DamageAssessment(model=self.name, mode="demo",
+                                    provenance=dict(self.PROVENANCE), **pre)
         u = _stable_unit("dmg:" + fname)
         damaged = u > 0.66
         sev = "minor" if damaged else "none"
@@ -98,4 +106,5 @@ class MockDamageAssessmentModel(DamageAssessmentModel):
             severity=sev, severity_score=0.3 if damaged else 0.0, product_consistent=True,
             confidence=0.4, model=self.name, mode="demo",
             answers={"Q1": "Yes" if damaged else "No", "Q2": "-", "Q3": sev, "Q4": "Yes"},
+            provenance=dict(self.PROVENANCE),
         )

@@ -7,6 +7,50 @@ version: "1.0"
 # Classification gate (Layer 1): below this confidence -> human classification
 classification_confidence_gate: 0.65
 
+# ---------------------------------------------------------------------------
+# Stage A (CLIP product verification) thresholds.
+#
+# These are two DIFFERENT scales and are tested separately, never averaged.
+# CLIP image-to-image cosine sits around 0.45-0.80 for real product photos;
+# image-to-text cosine is compressed into roughly 0.09-0.25 by the contrastive
+# objective. Averaging them 60/40 against a single 0.70 gate was unreachable -
+# the listing image scored 0.702 against itself - so nothing ever verified.
+#
+# Calibrated on the curated demo pairs: genuine matches sit at i2i 0.667-0.786,
+# a clearly different product at 0.461.
+#
+# KNOWN LIMIT: CLIP cannot separate two different models of the SAME product
+# category (a wrong-item headphones photo scores i2i 0.712, above every genuine
+# match here). Wrong-item claims therefore do not rest on Stage A - QD-03
+# requires sku_record and packaging_label as critical evidence.
+# ---------------------------------------------------------------------------
+vision:
+  clip_image_similarity_threshold: 0.60
+  clip_text_similarity_threshold: 0.12
+
+  # Stage A's PRIMARY signal. CLIP raw cosine is not discriminative on product
+  # photos - a laptop and a pair of headphones score 0.770 against each other,
+  # higher than the same laptop photographed twice (0.693) - because the
+  # embedding is dominated by composition and lighting. Used RELATIVELY, as
+  # CLIP was designed to be, it is near-perfect at category: each image is
+  # scored against this vocabulary and the winner is compared between the
+  # customer photo and the merchant listing.
+  #
+  # Catches: "I bought headphones" + a photo of a laptop.
+  # Does NOT catch: headphones model A swapped for headphones model B - both
+  # score ~1.00 as "headphones". Model-level substitution needs the SKU record.
+  clip_category_vocabulary:
+    - "a laptop computer"
+    - "a mobile phone"
+    - "over-ear headphones"
+    - "a wooden writing desk or furniture"
+    - "a cardboard shipping box or packaging"
+    - "a printed label or document"
+    - "a kitchen or home appliance"
+    - "an item of clothing"
+  # Minimum softmax probability before the category call is trusted at all.
+  clip_category_confidence: 0.50
+
 # Decision bands. Checked top-down; first matching band wins.
 # (Bands are calibrated so that a clear, complete evidence lead of ~+0.40
 # resolves, matching the worked example D-2026-07821 at +0.41 -> AUTO-APPROVE.)

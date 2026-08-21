@@ -12,3 +12,14 @@ dist/
 # Secrets & encrypted-at-rest uploads - NEVER commit
 .env
 data/secure_evidence/
+
+# Grounding corpus + artefacts (regenerate with download_grounding_data.py
+# and the finetune/train scripts; too large and licence-encumbered to commit)
+dataset_grounding/
+data/vqa_damage/
+backend/app/models/vision/artifacts/
+backend/app/rag/index/
+
+# Observability runtime data (containers own these)
+ops/grafana/data/
+ops/prometheus/data/
