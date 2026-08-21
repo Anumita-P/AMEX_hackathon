@@ -24,7 +24,7 @@ from . import audit
 
 STAGE_TITLES = [
     "Classification", "Network Mapping", "Evidence Mapping", "Evidence Collection",
-    "Image Analysis", "Evidence Scoring", "Dispute Integrity",
+    "Image Analysis", "Evidence Quality", "Evidence Scoring", "Dispute Integrity",
     "Fair-Weighted Decision", "Explanation", "Action",
 ]
 
@@ -152,12 +152,46 @@ def run_pipeline_sync(conn, case_id: str, emit=None):
                          "similarity": ai["verification"]["similarity"],
                          "mode": ai["models"]["mode"]})
         image_results.append({"evidence_id": r["id"], "title": r["title"], **ai})
-    push("image_analysis", "Image Analysis",
-         f"{len(image_results)} image(s) reviewed — product verification & damage assessment"
-         if image_results else "no image evidence",
-         {"images": image_results}, t0)
-    if delay:
-        time.sleep(delay)
+    gated = [r for r in image_results if r.get("evidence_actionable") is False]
+    usable = [r for r in image_results if r.get("evidence_actionable") is not False]
+    detail = (f"{len(image_results)} image(s) reviewed — {len(usable)} usable, "
+              f"{len(gated)} not condition evidence"
+              if image_results else "no image evidence")
+    push("image_analysis", "Image Analysis", detail, {"images": image_results}, t0)
+
+    # ---- evidence quality: surfaced AS SOON AS it is known ------------------
+    # A photograph that is not usable condition evidence is worth telling the
+    # card member about immediately - not at stage 10, after the whole pipeline
+    # has run. This stage exists so the portal can prompt for a better photo
+    # while the rest of the case continues to process.
+    #
+    # It deliberately does NOT short-circuit the pipeline. The remaining
+    # evidence still has to be collected, scored and audited, and the decision
+    # engine still owns the outcome: unusable photos leave the damage
+    # assessment inconclusive, which routes the case to a human rather than
+    # fabricating a severity. Early notice, unchanged rigour.
+    if gated:
+        t0 = time.perf_counter()
+        requests = [{
+            "evidence_id": g["evidence_id"],
+            "title": g["title"],
+            "photo_type": (g.get("relevance") or {}).get("predicted"),
+            "reason": (g.get("relevance") or {}).get("reason"),
+            "asked_of": "card_member",
+        } for g in gated]
+        for r in requests:
+            audit.log(conn, "pipeline", "evidence_quality_flagged", "dispute", case_id,
+                      after=r, reason="photograph is not usable condition evidence")
+        conn.commit()
+        push("evidence_quality", "Evidence Quality",
+             f"{len(gated)} photo(s) cannot be used as condition evidence — "
+             f"better photographs requested",
+             {"unusable": requests, "blocks_decision": False,
+              "note": ("The case continues. Unusable photographs leave the damage "
+                       "assessment inconclusive, which routes to human review "
+                       "rather than producing a fabricated severity.")}, t0)
+        if delay:
+            time.sleep(delay)
 
     # ---------------- 06 EVIDENCE SCORING ----------------------------------
     t0 = time.perf_counter()

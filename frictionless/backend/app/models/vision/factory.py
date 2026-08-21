@@ -43,6 +43,17 @@ def _try_damage() -> DamageAssessmentModel:
     BLIP is retained as a second option so a CLIP failure does not disable
     Stage B entirely. See docs/RAG_GROUNDING.md and clip_damage_model.py.
     """
+    # 1. Trained, calibrated head - measured 87.8% binary / 75.2% severity on 638
+    #    held-out REAL photographs. Opt-in only: the weights are CC BY-NC-SA
+    #    (non-commercial) because the training corpus includes MVTec AD.
+    try:
+        from .calibrated_damage_model import CalibratedDamageAssessmentModel
+
+        return CalibratedDamageAssessmentModel()
+    except Exception:
+        pass
+    # 2. Zero-shot prompting - no training data needed, no licence encumbrance,
+    #    but its confidence is a prompt softmax, not a fitted probability.
     try:
         from .clip_damage_model import CLIPZeroShotDamageModel
 
