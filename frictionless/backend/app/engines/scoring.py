@@ -94,6 +94,13 @@ def score_item(ev: dict, corroborating: int = 0) -> dict:
         base = strength_for_image(ev["ai"], ev.get("claim", "damage"))
     else:
         base = BASE_RELIABILITY.get(item, 0.55)
+        # A document whose contents agree with the transaction record is worth
+        # more than one that merely exists; one that contradicts it is worth
+        # less. Bounded so that reading a document corroborates rather than
+        # overrides the source-based prior.
+        doc = ev.get("doc") or {}
+        if doc.get("available"):
+            base = max(0.05, min(0.95, base + float(doc.get("adjustment", 0.0))))
         if item == "customer_statement" and ev.get("source") == "card_member":
             base = 0.40
         # verification bonus (authoritative records >= 0.85 are already max-grade)

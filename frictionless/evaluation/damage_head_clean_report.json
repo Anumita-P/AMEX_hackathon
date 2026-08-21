@@ -1,0 +1,24 @@
+{
+  "excluded": [
+    "bent_lead",
+    "cut_lead",
+    "damaged_case",
+    "misplaced",
+    "wood_color",
+    "wood_combined",
+    "wood_hole",
+    "wood_liquid",
+    "wood_scratch"
+  ],
+  "n_train": 2465,
+  "n_val": 618,
+  "binary_accuracy": 0.9045307443365695,
+  "brier": 0.07062489539384842,
+  "severity_accuracy": 0.8009708737864077,
+  "compare_original": {
+    "binary_accuracy": 0.8777,
+    "brier": 0.103,
+    "severity_accuracy": 0.7524
+  },
+  "licence": "commercially usable"
+}

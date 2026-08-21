@@ -45,6 +45,12 @@ class Fields:
     refund_status: str | None = None
     doc_type: str | None = None
     is_synthetic_watermarked: bool = False
+    # Which values came from a printed label ("SKU: X") rather than from the
+    # loose fallback pattern. Only label-anchored values may be used to assert a
+    # CONTRADICTION - a loose regex finding some hyphenated code is weak
+    # evidence that a value is present, and no evidence at all that the
+    # document disagrees with the record.
+    anchored: set = field(default_factory=set)
 
 
 DOC_TYPES = [
@@ -67,17 +73,32 @@ def parse(text: str) -> Fields:
     f.amounts = sorted({_money(m) for m in AMOUNT_RE.findall(text)}, reverse=True)
     f.auth_codes = sorted({f"AUTH-{m.upper()}" for m in AUTH_RE.findall(text)})
     skus = set(SKU_LABELLED_RE.findall(text))
-    if not skus:
+    if skus:
+        f.anchored.add("sku")
+    else:
         # Fall back to the loose pattern, but drop anything that looks like a
         # document reference rather than a product code.
         skus = {m for m in SKU_RE.findall(text)
                 if not m.split("-")[0].upper() in DOC_REF_PREFIXES}
     f.skus = sorted(skus)
     f.tracking = sorted(set(TRACK_LABELLED_RE.findall(text)))
+    if f.tracking:
+        f.anchored.add("tracking_no")
+    # amount and auth code patterns are unambiguous (currency prefix, AUTH-)
+    if f.amounts:
+        f.anchored.add("amount")
+    if f.auth_codes:
+        f.anchored.add("auth_code")
     f.dates = DATE_RE.findall(text)
     f.order_refs = sorted(set(ORDER_RE.findall(text)))
     m = REFUND_STATUS_RE.search(text)
     f.refund_status = m.group(1).strip().lower() if m else None
+    if f.refund_status:
+        # An explicit status phrase ("initiated - settlement pending") is a
+        # specific pattern, not a loose one, so it may assert a contradiction.
+        # This is the credit-not-processed (BA-04) signal, read from the
+        # merchant's own confirmation instead of a hand-set database flag.
+        f.anchored.add("refund_settlement")
     for needle, kind in DOC_TYPES:
         if needle in low:
             f.doc_type = kind

@@ -19,12 +19,14 @@ import uuid
 
 from .. import config, db
 from ..engines import (classifier, network_mapping, evidence_engine, scoring,
-                       integrity, decision, burden, reasoning, vision_engine)
+                       integrity, decision, burden, reasoning, vision_engine,
+                       document_engine)
 from . import audit
 
 STAGE_TITLES = [
     "Classification", "Network Mapping", "Evidence Mapping", "Evidence Collection",
-    "Image Analysis", "Evidence Quality", "Evidence Scoring", "Dispute Integrity",
+    "Image Analysis", "Evidence Quality", "Document Analysis", "Evidence Scoring",
+    "Dispute Integrity",
     "Fair-Weighted Decision", "Explanation", "Action",
 ]
 
@@ -62,6 +64,8 @@ def run_pipeline_sync(conn, case_id: str, emit=None):
     integrity_ctx = db.jloads(bundle_row["integrity_ctx_json"]) or {}
     txn = db.q1(conn, "SELECT * FROM transactions WHERE id=?", (bundle_row["transaction_id"],))
     product = db.q1(conn, "SELECT * FROM products WHERE id=?", (txn["product_id"],)) if txn else None
+    shipment = db.q1(conn, "SELECT * FROM shipments WHERE transaction_id=?",
+                     (bundle_row["transaction_id"],))
     audit.log(conn, "pipeline", "resolution_started", "dispute", case_id,
               after={"status": bundle_row["status"]}, reason="Run AI Resolution triggered")
 
@@ -190,6 +194,41 @@ def run_pipeline_sync(conn, case_id: str, emit=None):
               "note": ("The case continues. Unusable photographs leave the damage "
                        "assessment inconclusive, which routes to human review "
                        "rather than producing a fabricated severity.")}, t0)
+        if delay:
+            time.sleep(delay)
+
+    # ---------------- 05e DOCUMENT ANALYSIS --------------------------------
+    # Eighteen of the twenty-three configured dispute types are decided by
+    # documents, not photographs. Until now those documents were stored and
+    # never opened: scoring gave a refund confirmation the same reliability
+    # whether its contents agreed with the transaction or contradicted it.
+    t0 = time.perf_counter()
+    doc_results = []
+    for r in rows:
+        if r["kind"] not in ("document", "upload"):
+            continue
+        da = document_engine.analyse(r, txn, product, shipment)
+        if not da.get("available"):
+            continue
+        r["doc"] = da
+        existing = db.jloads(r["ai_analysis_json"]) or {}
+        existing["document"] = da
+        conn.execute("UPDATE evidence SET ai_analysis_json=? WHERE id=?",
+                     (db.jdumps(existing), r["id"]))
+        audit.log(conn, "pipeline", "document_analysed", "dispute", case_id,
+                  after={"evidence_id": r["id"], "item": r["item"],
+                         "method": da["method"], "corroboration": da["corroboration"],
+                         "summary": da["summary"]})
+        doc_results.append({"evidence_id": r["id"], "item": r["item"],
+                            "title": r["title"], **da})
+    conn.commit()
+    if doc_results:
+        agree = sum(1 for d in doc_results if d["corroboration"] > 0)
+        contra = sum(1 for d in doc_results if d["corroboration"] < 0)
+        push("document_analysis", "Document Analysis",
+             f"{len(doc_results)} document(s) read — {agree} corroborate the record, "
+             f"{contra} contradict it",
+             {"documents": doc_results}, t0)
         if delay:
             time.sleep(delay)
 

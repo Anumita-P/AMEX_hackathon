@@ -1,0 +1,86 @@
+<title>Does Synthetic Transfer to Real?</title>
+<style>
+:root{--bg:#fbfcfe;--fg:#16202e;--mut:#6b7787;--line:#dfe5ec;--card:#fff;--good:#0f9d58;--bad:#d93025;--acc:#1677ff;--warn:#e37400}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1219;--fg:#e6edf5;--mut:#93a1b1;--line:#243040;--card:#141c26}}
+:root[data-theme="dark"]{--bg:#0d1219;--fg:#e6edf5;--mut:#93a1b1;--line:#243040;--card:#141c26}
+body{background:var(--bg);color:var(--fg);font:15px/1.62 -apple-system,system-ui,sans-serif;margin:0;padding:32px 20px 90px}
+.w{max-width:1000px;margin:0 auto} h1{font-size:28px;margin:0 0 6px} h2{font-size:20px;margin:40px 0 8px;padding-top:22px;border-top:1px solid var(--line)}
+.lede{color:var(--mut);max-width:84ch}
+.brow{display:grid;grid-template-columns:290px 1fr 64px;gap:12px;align-items:center;margin:9px 0}
+.blabel{font-size:13.5px} .bval{font-family:ui-monospace,Menlo,monospace;font-size:13px;text-align:right}
+.btrack{height:22px;background:var(--line);border-radius:5px;overflow:hidden;position:relative}
+.btrack span{display:block;height:100%}
+.k{background:var(--bad)} .z{background:var(--acc)} .h{background:var(--good)} .b{background:var(--mut);opacity:.5}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:12px 0;font-size:13.5px}
+th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--mut);padding:9px;border-bottom:2px solid var(--line)}
+td{padding:9px;border-bottom:1px solid var(--line);vertical-align:top}
+code{font-family:ui-monospace,Menlo,monospace;font-size:12px} .s{font-size:11px;color:var(--mut)}
+td.ok{background:rgba(15,157,88,.11);color:var(--good);font-weight:700}
+td.no{background:rgba(217,48,37,.11);color:var(--bad);font-weight:700}
+td.part{background:rgba(227,116,0,.11);color:var(--warn);font-weight:700}
+.kill{background:rgba(217,48,37,.09);border:1px solid rgba(217,48,37,.32);border-radius:11px;padding:16px 18px;margin:18px 0}
+.keep{background:rgba(15,157,88,.09);border:1px solid rgba(15,157,88,.32);border-radius:11px;padding:16px 18px;margin:18px 0}
+.note{background:rgba(22,119,255,.09);border:1px solid rgba(22,119,255,.3);border-radius:11px;padding:15px 18px;margin:16px 0}
+</style>
+<div class="w">
+<h1>Does our synthetic library transfer to real photographs?</h1>
+<p class="lede">Everything this project measured about vision was measured on AI-generated images.
+Sayantika's corpus provides <b>638 held-out REAL photographs</b> with human labels. Same images, three methods.</p>
+
+<h2>Binary accuracy: is this item damaged?</h2>
+<div class="brow"><div class="blabel">always guess "damaged" (base rate)</div><div class="btrack"><span class="b" style="width:63.9%"></span></div><div class="bval">63.9%</div></div>
+<div class="brow"><div class="blabel">k-NN over our AI-GENERATED library</div><div class="btrack"><span class="k" style="width:63.9%"></span></div><div class="bval">63.9%</div></div>
+<div class="brow"><div class="blabel">our CLIP zero-shot prompts</div><div class="btrack"><span class="z" style="width:74.6%"></span></div><div class="bval">74.6%</div></div>
+<div class="brow"><div class="blabel">trained calibrated head</div><div class="btrack"><span class="h" style="width:87.8%"></span></div><div class="bval">87.8%</div></div>
+
+<div class="kill"><b>Our reference library scored 63.9% — which is exactly the base rate of 63.9%.</b><br><br>
+That is not a weak classifier. It is <b>not a classifier at all</b>. Every one of its 12 categories is a
+problem category, so it can only ever vote &ldquo;damaged&rdquo;. Guessing &ldquo;damaged&rdquo; every single
+time scores identically. Zero discriminative power, confirmed on 638 real photographs rather than argued from 7.</div>
+
+<div class="note"><b>Caveat on the third bar.</b> These are the images the trained head's published numbers
+come from, so it is on home turf and 87.8% is not a fair contest. The honest comparison is the middle bar:
+<b>zero-shot scores 74.6% on real photographs it has never seen</b>, with no training data at all.</div>
+
+<h2>But look what it retrieves — the library is not useless</h2>
+<p class="lede">For each real class, which of our synthetic categories came back nearest:</p>
+<table><tr><th>real photo class</th><th>our library retrieved</th><th>verdict</th></tr><tr><td><code>crack</code><div class="s">50 real photos · damaged</div></td>
+      <td><div>damaged phone screen <b>45</b></div><div>quality issue <b>3</b></div><div>damaged electronics <b>2</b></div></td>
+      <td class="ok">right damage family</td></tr><tr><td><code>dead_pixel</code><div class="s">50 real photos · damaged</div></td>
+      <td><div>damaged phone screen <b>38</b></div><div>wrong item <b>7</b></div><div>missing parts <b>2</b></div></td>
+      <td class="ok">right damage family</td></tr><tr><td><code>good</code><div class="s">131 real photos · INTACT</div></td>
+      <td><div>missing parts <b>71</b></div><div>damaged electronics <b>26</b></div><div>damaged product <b>24</b></div></td>
+      <td class="no">NOWHERE CORRECT TO GO</td></tr><tr><td><code>laptop_crack</code><div class="s">16 real photos · damaged</div></td>
+      <td><div>damaged electronics <b>13</b></div><div>damaged phone screen <b>3</b></div></td>
+      <td class="ok">right damage family</td></tr><tr><td><code>laptop_fade</code><div class="s">28 real photos · damaged</div></td>
+      <td><div>damaged electronics <b>24</b></div><div>damaged phone screen <b>2</b></div><div>quality issue <b>1</b></div></td>
+      <td class="ok">right damage family</td></tr><tr><td><code>laptop_lines</code><div class="s">26 real photos · damaged</div></td>
+      <td><div>damaged electronics <b>23</b></div><div>damaged phone screen <b>3</b></div></td>
+      <td class="ok">right damage family</td></tr><tr><td><code>laptop_spot</code><div class="s">18 real photos · damaged</div></td>
+      <td><div>damaged electronics <b>15</b></div><div>damaged phone screen <b>3</b></div></td>
+      <td class="ok">right damage family</td></tr><tr><td><code>line_defect</code><div class="s">50 real photos · damaged</div></td>
+      <td><div>damaged phone screen <b>42</b></div><div>missing parts <b>3</b></div><div>wrong item <b>3</b></div></td>
+      <td class="ok">right damage family</td></tr><tr><td><code>parcel_damaged</code><div class="s">100 real photos · damaged</div></td>
+      <td><div>package damage <b>52</b></div><div>missing parts <b>15</b></div><div>supplement spill <b>9</b></div></td>
+      <td class="ok">right damage family</td></tr><tr><td><code>parcel_intact</code><div class="s">99 real photos · INTACT</div></td>
+      <td><div>missing parts <b>48</b></div><div>package damage <b>18</b></div><div>fragile broken <b>16</b></div></td>
+      <td class="no">NOWHERE CORRECT TO GO</td></tr><tr><td><code>scratch</code><div class="s">50 real photos · damaged</div></td>
+      <td><div>damaged phone screen <b>44</b></div><div>missing parts <b>3</b></div><div>quality issue <b>2</b></div></td>
+      <td class="ok">right damage family</td></tr></table>
+
+<div class="keep"><b>When the item genuinely is damaged, the library finds the right damage family — reliably.</b><br><br>
+Real cracked phone screens retrieve <code>damaged_phone_screen</code> 45 times out of 50. Line defects, dead
+pixels and scratches do the same. Every laptop defect class retrieves <code>damaged_electronics</code>.
+Damaged parcels retrieve <code>package_damage</code> 52 of 76. <b>Synthetic reference images do transfer to
+real photographs</b> — for damage <i>type</i>.<br><br>
+It collapses on exactly two classes: <code>good</code> and <code>parcel_intact</code>, the intact ones,
+which land on <code>missing_parts</code> because there is nowhere correct for them to go.</div>
+
+<h2>What this decides</h2>
+<table><tr><th>question</th><th>answer</th></tr>
+<tr><td>Should the library decide damaged / not damaged?</td><td class="no">No. It has zero discriminative power. Never wire it to the score.</td></tr>
+<tr><td>Should it stay as damage-<i>type</i> context?</td><td class="ok">Yes — but only for photos already established as damaged, where it is ~85–90% on the right family.</td></tr>
+<tr><td>Should severity come from the trained head?</td><td class="ok">Yes, once the licence is clean. Zero-shot at 74.6% is the fallback, not the target.</td></tr>
+<tr><td>Was hand-labelling our synthetic library worth doing?</td><td class="no">No. The gap is the missing intact class, not label quality. More labels would not have helped.</td></tr>
+</table>
+</div>

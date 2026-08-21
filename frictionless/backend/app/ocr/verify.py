@@ -45,7 +45,19 @@ def verify(fields, transaction: dict | None, product: dict | None = None,
     prod = product or {}
     ship = shipment or {}
 
+    anchored = getattr(fields, "anchored", set())
+
     def add(name, result, dv=None, rv=None, detail=""):
+        # A MISMATCH is a strong claim: it says the document disagrees with the
+        # record. Only assert it when the value was read from a printed label.
+        # A loose pattern that happened to match some hyphenated code is not
+        # grounds to call a valid document contradictory - that produced
+        # confident false contradictions against shipping records and email
+        # threads that simply never mention a SKU.
+        if result == MISMATCH and name not in anchored:
+            result, detail = ABSENT, (
+                f"{name} not found in a labelled field; a loose pattern match is "
+                f"not treated as a contradiction")
         v.checks.append(Check(name, result, dv, rv, detail))
 
     # --- amount --------------------------------------------------------------
