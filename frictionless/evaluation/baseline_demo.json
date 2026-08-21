@@ -1,0 +1,510 @@
+{
+  "requested_mode": "demo",
+  "effective": {
+    "requested_mode": "demo",
+    "effective_mode": "demo",
+    "classification_backend": "DeterministicClassifier (DEMO)",
+    "vision_backend": "MockVisionModel (DEMO inference)",
+    "torch_installed": true,
+    "transformers_installed": false,
+    "gpu": {
+      "cuda_available": false,
+      "gpu_name": null,
+      "vram_gb": null,
+      "source": "none"
+    },
+    "offline_first": true,
+    "external_api_dependency": false
+  },
+  "classification_backend": {
+    "model": "DeterministicClassifier",
+    "mode": "demo"
+  },
+  "vision_backend": {
+    "product_verification": {
+      "model": "MockVisionModel",
+      "checkpoint": null,
+      "mode": "demo"
+    },
+    "damage_assessment": {
+      "model": "MockDamageAssessmentModel",
+      "checkpoint": null,
+      "mode": "demo"
+    },
+    "stages": {
+      "A": {
+        "name": "Product Verification",
+        "model": "MockVisionModel",
+        "checkpoint": null,
+        "mode": "demo"
+      },
+      "B": {
+        "name": "Damage Assessment",
+        "model": "MockDamageAssessmentModel",
+        "checkpoint": null,
+        "mode": "demo"
+      }
+    },
+    "product_verification_model": "MockVisionModel",
+    "damage_assessment_model": "MockDamageAssessmentModel",
+    "mode": "demo"
+  },
+  "cases": [
+    {
+      "case_no": "D-2026-07821",
+      "demo_key": "rahul-damaged-laptop",
+      "internal_type": "QD-01",
+      "classification_confidence": 0.97,
+      "classification_mode": "demo",
+      "score": 0.415,
+      "action": "AUTO_APPROVE",
+      "raw_action": "AUTO_APPROVE",
+      "confidence": 0.809,
+      "refund_amount": 75000,
+      "contributions": {
+        "product_condition": 0.2414,
+        "merchant_documentation": -0.09,
+        "delivery_proof": 0.02,
+        "return_policy": 0.12,
+        "customer_evidence": 0.1235
+      },
+      "signals": {
+        "product_condition": 0.805,
+        "merchant_documentation": -0.45,
+        "delivery_proof": 0.2,
+        "return_policy": 0.6,
+        "customer_evidence": 0.618
+      },
+      "completeness": 0.933,
+      "missing_critical": [],
+      "integrity_flag": false,
+      "images": [
+        {
+          "title": "Product listing - Laptop Pro X",
+          "similarity": 0.485,
+          "image_similarity": 0.515,
+          "text_similarity": 0.445,
+          "threshold": 0.7,
+          "match": false,
+          "damaged": true,
+          "severity": "minor",
+          "severity_score": 0.3,
+          "damage_confidence": 0.4,
+          "stage_a": {
+            "model": "MockVisionModel",
+            "checkpoint": null,
+            "mode": "demo"
+          },
+          "stage_b": {
+            "model": "MockDamageAssessmentModel",
+            "checkpoint": null,
+            "mode": "demo"
+          }
+        },
+        {
+          "title": "Customer damage photograph",
+          "similarity": 0.82,
+          "image_similarity": 0.84,
+          "text_similarity": 0.79,
+          "threshold": 0.7,
+          "match": true,
+          "damaged": true,
+          "severity": "severe",
+          "severity_score": 0.9,
+          "damage_confidence": 0.86,
+          "stage_a": {
+            "model": "MockVisionModel",
+            "checkpoint": null,
+            "mode": "demo"
+          },
+          "stage_b": {
+            "model": "MockDamageAssessmentModel",
+            "checkpoint": null,
+            "mode": "demo"
+          }
+        },
+        {
+          "title": "Merchant packaging photograph",
+          "similarity": 0.77,
+          "image_similarity": 0.8,
+          "text_similarity": 0.73,
+          "threshold": 0.7,
+          "match": true,
+          "damaged": false,
+          "severity": "none",
+          "severity_score": 0.0,
+          "damage_confidence": 0.8,
+          "stage_a": {
+            "model": "MockVisionModel",
+            "checkpoint": null,
+            "mode": "demo"
+          },
+          "stage_b": {
+            "model": "MockDamageAssessmentModel",
+            "checkpoint": null,
+            "mode": "demo"
+          }
+        }
+      ]
+    },
+    {
+      "case_no": "D-2026-07834",
+      "demo_key": "arjun-item-not-received",
+      "internal_type": "NR-01",
+      "classification_confidence": 0.82,
+      "classification_mode": "demo",
+      "score": -0.751,
+      "action": "AUTO_DENY",
+      "raw_action": "AUTO_DENY",
+      "confidence": 0.886,
+      "refund_amount": null,
+      "contributions": {
+        "delivery_proof": -0.35,
+        "merchant_documentation": -0.18,
+        "customer_evidence": -0.081,
+        "transaction_context": -0.14
+      },
+      "signals": {
+        "delivery_proof": -1.0,
+        "merchant_documentation": -0.9,
+        "customer_evidence": -0.324,
+        "transaction_context": -0.7
+      },
+      "completeness": 1.0,
+      "missing_critical": [],
+      "integrity_flag": false,
+      "images": [
+        {
+          "title": "Geo-tagged delivery photograph",
+          "similarity": 0.76,
+          "image_similarity": 0.79,
+          "text_similarity": 0.72,
+          "threshold": 0.7,
+          "match": true,
+          "damaged": true,
+          "severity": "minor",
+          "severity_score": 0.3,
+          "damage_confidence": 0.4,
+          "stage_a": {
+            "model": "MockVisionModel",
+            "checkpoint": null,
+            "mode": "demo"
+          },
+          "stage_b": {
+            "model": "MockDamageAssessmentModel",
+            "checkpoint": null,
+            "mode": "demo"
+          }
+        }
+      ]
+    },
+    {
+      "case_no": "D-2026-07840",
+      "demo_key": "priya-duplicate-charge",
+      "internal_type": "BA-01",
+      "classification_confidence": 0.97,
+      "classification_mode": "demo",
+      "score": 0.77,
+      "action": "AUTO_APPROVE",
+      "raw_action": "AUTO_APPROVE",
+      "confidence": 0.894,
+      "refund_amount": 4999,
+      "contributions": {
+        "transaction_pattern": 0.38,
+        "merchant_documentation": 0.1,
+        "network_records": 0.2,
+        "customer_evidence": 0.09
+      },
+      "signals": {
+        "transaction_pattern": 0.95,
+        "merchant_documentation": 0.5,
+        "network_records": 0.8,
+        "customer_evidence": 0.6
+      },
+      "completeness": 0.92,
+      "missing_critical": [],
+      "integrity_flag": false,
+      "images": []
+    },
+    {
+      "case_no": "D-2026-07852",
+      "demo_key": "meera-refund-missing",
+      "internal_type": "BA-04",
+      "classification_confidence": 0.97,
+      "classification_mode": "demo",
+      "score": 0.385,
+      "action": "REQUEST_MORE_EVIDENCE",
+      "raw_action": "REQUEST_MORE_EVIDENCE",
+      "confidence": 0.62,
+      "refund_amount": null,
+      "contributions": {
+        "transaction_pattern": 0.08,
+        "merchant_documentation": 0.14,
+        "network_records": 0.075,
+        "customer_evidence": 0.09
+      },
+      "signals": {
+        "transaction_pattern": 0.2,
+        "merchant_documentation": 0.7,
+        "network_records": 0.3,
+        "customer_evidence": 0.6
+      },
+      "completeness": 1.0,
+      "missing_critical": [],
+      "integrity_flag": false,
+      "images": []
+    },
+    {
+      "case_no": "D-2026-07860",
+      "demo_key": "kabir-unrecognized-transaction",
+      "internal_type": "FR-06",
+      "classification_confidence": 0.86,
+      "classification_mode": "demo",
+      "score": 0.47,
+      "action": "ESCALATE_TO_ANALYST",
+      "raw_action": "AUTO_APPROVE",
+      "confidence": 0.593,
+      "refund_amount": null,
+      "contributions": {
+        "authentication_context": 0.245,
+        "device_location_context": 0.18,
+        "spending_pattern": 0.045,
+        "merchant_documentation": 0.0
+      },
+      "signals": {
+        "authentication_context": 0.7,
+        "device_location_context": 0.6,
+        "spending_pattern": 0.3,
+        "merchant_documentation": 0.0
+      },
+      "completeness": 0.933,
+      "missing_critical": [],
+      "integrity_flag": true,
+      "images": []
+    },
+    {
+      "case_no": "D-2026-07867",
+      "demo_key": "sara-wrong-product",
+      "internal_type": "QD-03",
+      "classification_confidence": 0.97,
+      "classification_mode": "demo",
+      "score": 0.674,
+      "action": "AUTO_APPROVE",
+      "raw_action": "AUTO_APPROVE",
+      "confidence": 0.914,
+      "refund_amount": 21999,
+      "contributions": {
+        "product_condition": 0.2658,
+        "merchant_documentation": 0.14,
+        "delivery_proof": 0.02,
+        "return_policy": 0.15,
+        "customer_evidence": 0.0985
+      },
+      "signals": {
+        "product_condition": 0.886,
+        "merchant_documentation": 0.7,
+        "delivery_proof": 0.2,
+        "return_policy": 0.75,
+        "customer_evidence": 0.493
+      },
+      "completeness": 1.0,
+      "missing_critical": [],
+      "integrity_flag": false,
+      "images": [
+        {
+          "title": "Product listing - SoundMax Pro ANC",
+          "similarity": 0.644,
+          "image_similarity": 0.674,
+          "text_similarity": 0.604,
+          "threshold": 0.7,
+          "match": false,
+          "damaged": true,
+          "severity": "minor",
+          "severity_score": 0.3,
+          "damage_confidence": 0.4,
+          "stage_a": {
+            "model": "MockVisionModel",
+            "checkpoint": null,
+            "mode": "demo"
+          },
+          "stage_b": {
+            "model": "MockDamageAssessmentModel",
+            "checkpoint": null,
+            "mode": "demo"
+          }
+        },
+        {
+          "title": "Photo of received headphones",
+          "similarity": 0.41,
+          "image_similarity": 0.38,
+          "text_similarity": 0.45,
+          "threshold": 0.7,
+          "match": false,
+          "damaged": false,
+          "severity": "none",
+          "severity_score": 0.0,
+          "damage_confidence": 0.82,
+          "stage_a": {
+            "model": "MockVisionModel",
+            "checkpoint": null,
+            "mode": "demo"
+          },
+          "stage_b": {
+            "model": "MockDamageAssessmentModel",
+            "checkpoint": null,
+            "mode": "demo"
+          }
+        },
+        {
+          "title": "Packaging SKU label close-up",
+          "similarity": 0.44,
+          "image_similarity": 0.42,
+          "text_similarity": 0.47,
+          "threshold": 0.7,
+          "match": false,
+          "damaged": false,
+          "severity": "none",
+          "severity_score": 0.0,
+          "damage_confidence": 0.88,
+          "stage_a": {
+            "model": "MockVisionModel",
+            "checkpoint": null,
+            "mode": "demo"
+          },
+          "stage_b": {
+            "model": "MockDamageAssessmentModel",
+            "checkpoint": null,
+            "mode": "demo"
+          }
+        }
+      ]
+    },
+    {
+      "case_no": "D-2026-07875",
+      "demo_key": "aditi-service-not-provided",
+      "internal_type": "SP-01",
+      "classification_confidence": 0.97,
+      "classification_mode": "demo",
+      "score": 0.207,
+      "action": "REQUEST_MORE_EVIDENCE",
+      "raw_action": "REQUEST_MORE_EVIDENCE",
+      "confidence": 0.561,
+      "refund_amount": null,
+      "contributions": {
+        "service_delivery_proof": 0.1225,
+        "merchant_documentation": 0.025,
+        "customer_evidence": 0.08,
+        "communication_context": -0.02
+      },
+      "signals": {
+        "service_delivery_proof": 0.35,
+        "merchant_documentation": 0.1,
+        "customer_evidence": 0.4,
+        "communication_context": -0.1
+      },
+      "completeness": 0.783,
+      "missing_critical": [
+        "checkin_record"
+      ],
+      "integrity_flag": false,
+      "images": []
+    },
+    {
+      "case_no": "D-2026-07881",
+      "demo_key": "rohan-ambiguous-case",
+      "internal_type": "QD-01",
+      "classification_confidence": 0.97,
+      "classification_mode": "demo",
+      "score": 0.12,
+      "action": "ESCALATE_TO_ANALYST",
+      "raw_action": "ESCALATE_TO_ANALYST",
+      "confidence": 0.494,
+      "refund_amount": null,
+      "contributions": {
+        "product_condition": 0.099,
+        "merchant_documentation": -0.02,
+        "delivery_proof": -0.02,
+        "return_policy": 0.0,
+        "customer_evidence": 0.0615
+      },
+      "signals": {
+        "product_condition": 0.33,
+        "merchant_documentation": -0.1,
+        "delivery_proof": -0.2,
+        "return_policy": 0.0,
+        "customer_evidence": 0.307
+      },
+      "completeness": 0.867,
+      "missing_critical": [],
+      "integrity_flag": false,
+      "images": [
+        {
+          "title": "Product listing - Oak Writing Desk",
+          "similarity": 0.791,
+          "image_similarity": 0.821,
+          "text_similarity": 0.751,
+          "threshold": 0.7,
+          "match": true,
+          "damaged": false,
+          "severity": "none",
+          "severity_score": 0.0,
+          "damage_confidence": 0.4,
+          "stage_a": {
+            "model": "MockVisionModel",
+            "checkpoint": null,
+            "mode": "demo"
+          },
+          "stage_b": {
+            "model": "MockDamageAssessmentModel",
+            "checkpoint": null,
+            "mode": "demo"
+          }
+        },
+        {
+          "title": "Customer photo of desk surface",
+          "similarity": 0.71,
+          "image_similarity": 0.72,
+          "text_similarity": 0.69,
+          "threshold": 0.7,
+          "match": true,
+          "damaged": null,
+          "severity": "minor",
+          "severity_score": 0.25,
+          "damage_confidence": 0.48,
+          "stage_a": {
+            "model": "MockVisionModel",
+            "checkpoint": null,
+            "mode": "demo"
+          },
+          "stage_b": {
+            "model": "MockDamageAssessmentModel",
+            "checkpoint": null,
+            "mode": "demo"
+          }
+        },
+        {
+          "title": "Pre-shipment QC photograph",
+          "similarity": 0.62,
+          "image_similarity": 0.65,
+          "text_similarity": 0.58,
+          "threshold": 0.7,
+          "match": false,
+          "damaged": false,
+          "severity": "none",
+          "severity_score": 0.0,
+          "damage_confidence": 0.4,
+          "stage_a": {
+            "model": "MockVisionModel",
+            "checkpoint": null,
+            "mode": "demo"
+          },
+          "stage_b": {
+            "model": "MockDamageAssessmentModel",
+            "checkpoint": null,
+            "mode": "demo"
+          }
+        }
+      ]
+    }
+  ]
+}

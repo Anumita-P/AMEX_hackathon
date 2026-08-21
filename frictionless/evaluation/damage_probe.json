@@ -1,0 +1,192 @@
+[
+  {
+    "file": "ev_laptop_listing.jpg",
+    "title": "Product listing - Laptop Pro X",
+    "item": "product_listing",
+    "case": "D-2026-07821",
+    "product_prompt": "Laptop Pro X (14-inch)",
+    "truth": "other",
+    "predicted": "minor",
+    "probs": {
+      "severe": 0.081,
+      "minor": 0.673,
+      "none": 0.245,
+      "other": 0.001
+    },
+    "severity_score": 0.275,
+    "confidence": 0.733,
+    "ok": false,
+    "is_reference": true
+  },
+  {
+    "file": "ev_laptop_damage.jpg",
+    "title": "Customer damage photograph",
+    "item": "customer_damage_photo",
+    "case": "D-2026-07821",
+    "product_prompt": "Laptop Pro X (14-inch)",
+    "truth": "severe",
+    "predicted": "severe",
+    "probs": {
+      "severe": 0.872,
+      "minor": 0.06,
+      "none": 0.068,
+      "other": 0.0
+    },
+    "severity_score": 0.803,
+    "confidence": 0.928,
+    "ok": true,
+    "is_reference": false
+  },
+  {
+    "file": "ev_laptop_packaging.jpg",
+    "title": "Merchant packaging photograph",
+    "item": "merchant_packaging_photo",
+    "case": "D-2026-07821",
+    "product_prompt": "Laptop Pro X (14-inch)",
+    "truth": "none",
+    "predicted": "other",
+    "probs": {
+      "severe": 0.045,
+      "minor": 0.002,
+      "none": 0.041,
+      "other": 0.911
+    },
+    "severity_score": 0.0,
+    "confidence": 0.953,
+    "ok": false,
+    "is_reference": false
+  },
+  {
+    "file": "ev_delivery_doorstep.jpg",
+    "title": "Geo-tagged delivery photograph",
+    "item": "delivery_photo",
+    "case": "D-2026-07834",
+    "product_prompt": "Aurora Bluetooth Speaker",
+    "truth": "other",
+    "predicted": "other",
+    "probs": {
+      "severe": 0.0,
+      "minor": 0.0,
+      "none": 0.0,
+      "other": 0.999
+    },
+    "severity_score": 0.0,
+    "confidence": 1.0,
+    "ok": true,
+    "is_reference": false
+  },
+  {
+    "file": "ev_headphones_listing.jpg",
+    "title": "Product listing - SoundMax Pro ANC",
+    "item": "product_listing",
+    "case": "D-2026-07867",
+    "product_prompt": "SoundMax Pro ANC Headphones",
+    "truth": "other",
+    "predicted": "minor",
+    "probs": {
+      "severe": 0.064,
+      "minor": 0.874,
+      "none": 0.061,
+      "other": 0.001
+    },
+    "severity_score": 0.32,
+    "confidence": 0.931,
+    "ok": false,
+    "is_reference": true
+  },
+  {
+    "file": "ev_headphones_received.jpg",
+    "title": "Photo of received headphones",
+    "item": "customer_photo",
+    "case": "D-2026-07867",
+    "product_prompt": "SoundMax Pro ANC Headphones",
+    "truth": "none",
+    "predicted": "none",
+    "probs": {
+      "severe": 0.026,
+      "minor": 0.013,
+      "none": 0.959,
+      "other": 0.002
+    },
+    "severity_score": 0.0,
+    "confidence": 0.973,
+    "ok": true,
+    "is_reference": false
+  },
+  {
+    "file": "ev_sku_label.jpg",
+    "title": "Packaging SKU label close-up",
+    "item": "packaging_label",
+    "case": "D-2026-07867",
+    "product_prompt": "SoundMax Pro ANC Headphones",
+    "truth": "other",
+    "predicted": "other",
+    "probs": {
+      "severe": 0.0,
+      "minor": 0.0,
+      "none": 0.0,
+      "other": 1.0
+    },
+    "severity_score": 0.0,
+    "confidence": 1.0,
+    "ok": true,
+    "is_reference": false
+  },
+  {
+    "file": "ev_desk_listing.jpg",
+    "title": "Product listing - Oak Writing Desk",
+    "item": "product_listing",
+    "case": "D-2026-07881",
+    "product_prompt": "Handcrafted Oak Writing Desk",
+    "truth": "other",
+    "predicted": "severe",
+    "probs": {
+      "severe": 0.717,
+      "minor": 0.196,
+      "none": 0.087,
+      "other": 0.0
+    },
+    "severity_score": 0.704,
+    "confidence": 0.785,
+    "ok": false,
+    "is_reference": true
+  },
+  {
+    "file": "ev_desk_finish.jpg",
+    "title": "Customer photo of desk surface",
+    "item": "customer_damage_photo",
+    "case": "D-2026-07881",
+    "product_prompt": "Handcrafted Oak Writing Desk",
+    "truth": "minor",
+    "predicted": "minor",
+    "probs": {
+      "severe": 0.023,
+      "minor": 0.929,
+      "none": 0.048,
+      "other": 0.0
+    },
+    "severity_score": 0.299,
+    "confidence": 0.951,
+    "ok": true,
+    "is_reference": false
+  },
+  {
+    "file": "ev_desk_qc.jpg",
+    "title": "Pre-shipment QC photograph",
+    "item": "merchant_qc_record",
+    "case": "D-2026-07881",
+    "product_prompt": "Handcrafted Oak Writing Desk",
+    "truth": "none",
+    "predicted": "minor",
+    "probs": {
+      "severe": 0.115,
+      "minor": 0.529,
+      "none": 0.352,
+      "other": 0.005
+    },
+    "severity_score": 0.262,
+    "confidence": 0.601,
+    "ok": false,
+    "is_reference": false
+  }
+]

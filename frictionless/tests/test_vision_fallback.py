@@ -1,14 +1,24 @@
-"""Per-stage vision fallback + honest reporting tests (BLIP VQA Base adapter).
+"""Per-stage vision fallback + honest reporting tests.
 
-Verifies the decoupled factory: a BLIP VQA failure must NOT disable CLIP, and the
-reported per-stage modes/checkpoints must match the actually-loaded adapters.
-All model construction is stubbed - no weights are downloaded in unit tests.
+Verifies the decoupled factory: a Stage B failure must NOT disable Stage A, and
+the reported per-stage modes/checkpoints must match the actually-loaded
+adapters. All model construction is stubbed - no weights are downloaded here.
+
+Stage B now has a two-deep real chain (see models/vision/factory._try_damage):
+
+    CLIPZeroShotDamageModel  ->  BLIPVQADamageAssessmentModel  ->  Mock
+
+CLIP zero-shot is preferred because BLIP-VQA-base was measured to be
+anti-correlated with ground truth on damage assessment; BLIP is retained so a
+CLIP failure does not disable the stage. Tests that need Stage B to fall back
+to DEMO must therefore fail BOTH real adapters.
 """
 import pytest
 
 from app.models.vision import factory
 
 VQA_MOD = "app.models.vision.blip_vqa_model.BLIPVQADamageAssessmentModel"
+DMG_MOD = "app.models.vision.clip_damage_model.CLIPZeroShotDamageModel"
 
 
 class _OkClip:
@@ -34,9 +44,23 @@ class _FailClip(_OkClip):
         raise RuntimeError("CLIP cannot load")
 
 
+class _OkDamage:
+    name = "CLIP ViT-L/14 (zero-shot damage)"
+    checkpoint = "openai/clip-vit-large-patch14"
+    mode = "real"
+
+    def __init__(self):
+        pass
+
+
 class _FailVqa(_OkVqa):
     def __init__(self):
         raise RuntimeError("BLIP VQA cannot load")
+
+
+class _FailDamage(_OkDamage):
+    def __init__(self):
+        raise RuntimeError("CLIP zero-shot damage cannot load")
 
 
 @pytest.fixture()
@@ -50,10 +74,17 @@ def _set_real(clean):
     clean.setattr(factory, "resolve_ai_mode", lambda: {"effective_mode": "real"})
 
 
-def test_clip_real_vqa_fail_vqa_demo(clean):
+def _stage_b(clean, primary_ok: bool, fallback_ok: bool):
+    """Stub both Stage B candidates so the chain under test is explicit."""
+    clean.setattr(DMG_MOD, _OkDamage if primary_ok else _FailDamage)
+    clean.setattr(VQA_MOD, _OkVqa if fallback_ok else _FailVqa)
+
+
+def test_stage_a_real_stage_b_all_fail_stage_b_demo(clean):
+    """Stage A must survive a total Stage B failure."""
     _set_real(clean)
     clean.setattr("app.models.vision.clip_model.CLIPVisionModel", _OkClip)
-    clean.setattr(VQA_MOD, _FailVqa)
+    _stage_b(clean, primary_ok=False, fallback_ok=False)
     info = factory.vision_info()
     assert factory.get_vision().mode == "real"
     assert factory.get_damage_model().mode == "demo"
@@ -61,21 +92,32 @@ def test_clip_real_vqa_fail_vqa_demo(clean):
     assert info["damage_assessment"]["mode"] == "demo"
 
 
-def test_clip_fail_vqa_real_clip_demo(clean):
+def test_stage_a_fail_stage_b_real_stage_a_demo(clean):
+    """A Stage A failure must not disable Stage B."""
     _set_real(clean)
     clean.setattr("app.models.vision.clip_model.CLIPVisionModel", _FailClip)
-    clean.setattr(VQA_MOD, _OkVqa)
+    _stage_b(clean, primary_ok=True, fallback_ok=True)
     info = factory.vision_info()
     assert info["product_verification"]["mode"] == "demo"
     assert info["damage_assessment"]["mode"] == "real"
     assert factory.get_vision().name == "MockVisionModel"
+    assert factory.get_damage_model().name == "CLIP ViT-L/14 (zero-shot damage)"
+
+
+def test_stage_b_primary_fails_falls_through_to_blip(clean):
+    """CLIP zero-shot failing must fall through to BLIP, not straight to mock."""
+    _set_real(clean)
+    clean.setattr("app.models.vision.clip_model.CLIPVisionModel", _OkClip)
+    _stage_b(clean, primary_ok=False, fallback_ok=True)
+    info = factory.vision_info()
+    assert info["damage_assessment"]["mode"] == "real"
     assert factory.get_damage_model().name == "BLIP VQA Base"
 
 
 def test_both_fail_both_demo(clean):
     _set_real(clean)
     clean.setattr("app.models.vision.clip_model.CLIPVisionModel", _FailClip)
-    clean.setattr(VQA_MOD, _FailVqa)
+    _stage_b(clean, primary_ok=False, fallback_ok=False)
     info = factory.vision_info()
     assert info["product_verification"]["mode"] == "demo"
     assert info["damage_assessment"]["mode"] == "demo"
@@ -84,7 +126,7 @@ def test_both_fail_both_demo(clean):
 def test_both_ok_both_real(clean):
     _set_real(clean)
     clean.setattr("app.models.vision.clip_model.CLIPVisionModel", _OkClip)
-    clean.setattr(VQA_MOD, _OkVqa)
+    _stage_b(clean, primary_ok=True, fallback_ok=True)
     info = factory.vision_info()
     assert info["product_verification"]["mode"] == "real"
     assert info["damage_assessment"]["mode"] == "real"
@@ -99,21 +141,29 @@ def test_demo_mode_both_demo(clean):
     assert factory.get_damage_model().name == "MockDamageAssessmentModel"
 
 
-def test_vqa_model_name_and_checkpoint_reported(clean):
+def test_stage_b_model_name_and_checkpoint_reported(clean):
     _set_real(clean)
     clean.setattr("app.models.vision.clip_model.CLIPVisionModel", _OkClip)
-    clean.setattr(VQA_MOD, _OkVqa)
+    _stage_b(clean, primary_ok=True, fallback_ok=True)
     info = factory.vision_info()
-    assert info["damage_assessment"]["model"] == "BLIP VQA Base"
-    assert info["damage_assessment"]["checkpoint"] == "Salesforce/blip-vqa-base"
-    assert info["stages"]["B"]["checkpoint"] == "Salesforce/blip-vqa-base"
+    assert info["damage_assessment"]["model"] == "CLIP ViT-L/14 (zero-shot damage)"
+    assert info["damage_assessment"]["checkpoint"] == "openai/clip-vit-large-patch14"
+    assert info["stages"]["B"]["checkpoint"] == "openai/clip-vit-large-patch14"
     assert info["product_verification"]["checkpoint"] == "openai/clip-vit-large-patch14"
+
+
+def test_blip_checkpoint_reported_when_it_is_the_loaded_adapter(clean):
+    _set_real(clean)
+    clean.setattr("app.models.vision.clip_model.CLIPVisionModel", _OkClip)
+    _stage_b(clean, primary_ok=False, fallback_ok=True)
+    info = factory.vision_info()
+    assert info["damage_assessment"]["checkpoint"] == "Salesforce/blip-vqa-base"
 
 
 def test_reporting_reflects_each_stage_and_legacy_fields(clean):
     _set_real(clean)
     clean.setattr("app.models.vision.clip_model.CLIPVisionModel", _OkClip)
-    clean.setattr(VQA_MOD, _FailVqa)
+    _stage_b(clean, primary_ok=False, fallback_ok=False)
     info = factory.vision_info()
     assert info["stages"]["A"]["mode"] == "real"
     assert info["stages"]["B"]["mode"] == "demo"

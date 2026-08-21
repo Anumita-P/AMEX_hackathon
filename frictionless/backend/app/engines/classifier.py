@@ -11,7 +11,16 @@ from ..models import nlp_preprocess
 from ..models.classification.factory import get_classifier
 from .. import config
 
-GATE = config.decision_config()["classification_confidence_gate"]
+def gate_for(model_name: str) -> float:
+    """Confidence gate for this backend.
+
+    Confidence scales differ per classifier, so the gate is looked up by model
+    name and only falls back to the shared default when the backend has no
+    calibrated entry of its own.
+    """
+    cfg = config.decision_config()
+    return float(cfg.get("classification_gates", {}).get(
+        model_name, cfg["classification_confidence_gate"]))
 
 DROPDOWN_TO_CATEGORY = {
     "fraud": "FR", "unauthorized": "FR", "not received": "NR", "non-receipt": "NR",
@@ -45,14 +54,15 @@ def run(text: str, dropdown: str | None = None) -> dict:
                              f"{dropdown_category}, but the description classifies as "
                              f"{ttype['category']} ({result.type_code}). NLP overrides the dropdown.")
 
-    above_gate = result.confidence >= GATE
+    gate = gate_for(result.model)
+    above_gate = result.confidence >= gate
     return {
         "type_code": result.type_code,
         "label": result.label,
         "category": ttype["category"],
         "confidence": result.confidence,
         "above_confidence_gate": above_gate,
-        "confidence_gate": GATE,
+        "confidence_gate": gate,
         "requires_human_classification": not above_gate,
         "ranked": result.ranked,
         "model": result.model,

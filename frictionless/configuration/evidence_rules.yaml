@@ -8,6 +8,33 @@ version: "1.0"
 # kind: image | document | structured
 # source: who typically supplies it
 # critical: if missing, decision cannot auto-resolve in that party's favour
+# ---------------------------------------------------------------------------
+# ALIAS FAMILIES
+# Different rules name the same real-world artefact differently: a photo from
+# the card member is `customer_photo` under QD-02/03/04 but
+# `customer_damage_photo` under QD-01; the merchant's pre-shipment check is
+# `merchant_qc_record` in one rule and `merchant_packaging_qc` in another;
+# `authorization_record` and `authorization_records` are the same thing spelled
+# two ways.
+#
+# Collection matches on the FAMILY, not the exact string. Without this, a
+# reclassification WITHIN a category (QD-01 -> QD-04) makes evidence that is
+# physically present look "missing and critical", which blocks an auto-decision
+# on a case whose evidence score is comfortably above the approval threshold.
+#
+# Families are deliberately conservative: only genuinely interchangeable
+# artefacts are grouped. `packaging_label` (a photo of the SKU label) is NOT
+# grouped with `customer_photo`, because a generic photo must not satisfy a
+# requirement for label evidence. `delivery_scan` is NOT grouped with
+# `delivery_confirmation`, because the carrier scan is the stronger proof and
+# the distinction carries decision weight for non-receipt claims.
+item_alias_families:
+  - [customer_photo, customer_damage_photo]
+  - [merchant_qc_record, merchant_packaging_qc, merchant_packaging_photo]
+  - [authorization_record, authorization_records]
+  - [receipt_or_invoice, merchant_receipt]
+  - [cancellation_record, cancellation_proof]
+
 defaults:
   - item: customer_statement
     kind: structured

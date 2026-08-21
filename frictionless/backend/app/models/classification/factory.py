@@ -17,6 +17,18 @@ def get_classifier() -> ClassificationModel:
     info = resolve_ai_mode()
     if info["effective_mode"] == "real":
         try:
+            # Grounded prompt + margin-calibrated confidence (measured on a
+            # held-out set; see models/classification/grounded.py). The older
+            # bare-label adapter remains as a fallback so a failure here cannot
+            # take the whole real mode down.
+            from .grounded import GroundedZeroShotClassifier
+
+            _classifier = GroundedZeroShotClassifier()
+            _info = info
+            return _classifier
+        except Exception:
+            pass
+        try:
             from .bart_mnli import BARTMNLIClassifier
 
             _classifier = BARTMNLIClassifier()
@@ -28,6 +40,12 @@ def get_classifier() -> ClassificationModel:
     _classifier = DeterministicClassifier()
     _info = info
     return _classifier
+
+
+def reset_cache() -> None:
+    """Clear the cached classifier (used by tests to force re-resolution)."""
+    global _classifier, _info
+    _classifier = _info = None
 
 
 def classifier_info() -> dict:

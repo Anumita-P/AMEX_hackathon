@@ -33,8 +33,22 @@ def _try_clip() -> VisionModel:
         return MockVisionModel()
 
 
-def _try_blip_vqa() -> DamageAssessmentModel:
-    """Attempt to load the real BLIP VQA Base adapter; fall back to the mock on ANY error."""
+def _try_damage() -> DamageAssessmentModel:
+    """Load the Stage B adapter, falling back to the mock on ANY error.
+
+    Order matters. CLIP zero-shot is tried first because BLIP-VQA-base was
+    measured to be anti-correlated with ground truth on damage assessment
+    (P(damaged)=0.34 for a cracked screen, 0.97 for undamaged packaging), while
+    CLIP zero-shot separates severe from not-severe cleanly on the same images.
+    BLIP is retained as a second option so a CLIP failure does not disable
+    Stage B entirely. See docs/RAG_GROUNDING.md and clip_damage_model.py.
+    """
+    try:
+        from .clip_damage_model import CLIPZeroShotDamageModel
+
+        return CLIPZeroShotDamageModel()
+    except Exception:
+        pass
     try:
         from .blip_vqa_model import BLIPVQADamageAssessmentModel
 
@@ -51,7 +65,7 @@ def _build() -> dict:
     if info["effective_mode"] == "real":
         # Independent construction: a BLIP VQA failure must NOT disable CLIP.
         vision = _try_clip()
-        damage = _try_blip_vqa()
+        damage = _try_damage()
     else:
         vision, damage = MockVisionModel(), MockDamageAssessmentModel()
     _state = {"vision": vision, "damage": damage, "info": info}

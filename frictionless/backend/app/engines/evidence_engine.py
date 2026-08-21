@@ -10,6 +10,22 @@ from __future__ import annotations
 from .. import config
 
 
+def _alias_index() -> dict[str, set[str]]:
+    """Map every item name to the full set of names that satisfy it.
+
+    Built from ``item_alias_families`` in evidence_rules.yaml. An item with no
+    family maps to just itself, so behaviour is unchanged for everything that
+    is not explicitly grouped.
+    """
+    families = config.evidence_rules().get("item_alias_families", []) or []
+    index: dict[str, set[str]] = {}
+    for family in families:
+        members = set(family)
+        for name in family:
+            index.setdefault(name, set()).update(members)
+    return index
+
+
 def required_for(internal_type: str) -> list[dict]:
     rules = config.evidence_rules()
     items = [dict(r, critical=True) for r in rules.get("defaults", [])]
@@ -28,10 +44,24 @@ def collect(required: list[dict], repository: list[dict]) -> dict:
     for ev in repository:
         repo_by_item.setdefault(ev["item"], []).append(ev)
 
+    aliases = _alias_index()
     available, missing = [], []
     for req in required:
-        if req["item"] in repo_by_item:
-            available.append({**req, "evidence": repo_by_item[req["item"]]})
+        names = aliases.get(req["item"], {req["item"]})
+        matched = [n for n in names if n in repo_by_item]
+        if matched:
+            rows = [row for n in matched for row in repo_by_item[n]]
+            entry = {**req, "evidence": rows}
+            # Record the substitution explicitly. An alias must never be a
+            # silent swap: the analyst and the audit trail see what actually
+            # satisfied the requirement.
+            substitutes = [n for n in matched if n != req["item"]]
+            if substitutes:
+                entry["satisfied_by"] = substitutes
+                entry["alias_note"] = (
+                    f"required '{req['item']}' satisfied by "
+                    f"{', '.join(sorted(substitutes))} (same evidence family)")
+            available.append(entry)
         else:
             missing.append(req)
 

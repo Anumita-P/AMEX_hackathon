@@ -130,6 +130,13 @@ def run_pipeline_sync(conn, case_id: str, emit=None):
     for r in rows:
         if r["kind"] != "image" or not r["asset_path"]:
             continue
+        # The merchant's catalogue image is the REFERENCE - what the product is
+        # supposed to look like - not evidence of the condition it arrived in.
+        # Scoring it for damage injects noise: measured on the demo corpus, the
+        # desk catalogue render came back "badly damaged" at 0.70. It is still
+        # used as the Stage A comparison target below.
+        if r["item"] == "product_listing":
+            continue
         claim = (r.get("data") or {}).get("claim", ctx.get("claim", "damage"))
         ai = vision_engine.analyse_image(
             r["asset_path"], product["listing_image"] if product else None,

@@ -47,25 +47,43 @@ def _ai_flag(ev: dict | None, path: str):
 # --------------------------------------------------------------------------
 def _qd_product_condition(items: dict, ctx: dict) -> tuple[float, str]:
     photo = _best(items.get("customer_damage_photo", []) + items.get("customer_photo", []))
+
+    # ---- wrong-item claims are settled by records, not by similarity -------
+    # Stage A establishes product CATEGORY only (see clip_model.verify_product);
+    # a different model of the same kind of product scores as similar to the
+    # listing as the genuine article does. Identity therefore comes from the SKU
+    # record, which is an exact comparison and auditable.
+    if ctx.get("claim") == "mismatch":
+        sku = _best(items.get("sku_record", []))
+        data = (sku.get("data") if sku else None) or {}
+        ordered, shipped = data.get("ordered_sku"), data.get("shipped_sku")
+        pair = f" (ordered {ordered}, shipped {shipped})" if ordered and shipped else ""
+        if data.get("mismatch"):
+            return 0.85, f"wrong item confirmed by SKU record{pair}"
+        if sku is not None and data.get("mismatch") is False:
+            return -0.30, f"SKU record shows the ordered item was shipped{pair}"
+        instance = _ai_flag(photo, "verification.instance_verified")
+        if photo is not None and instance is None:
+            return 0.25, ("wrong-item claim cannot be settled from the photograph alone - "
+                          "image analysis establishes product category, not model identity; "
+                          "SKU or serial evidence required")
+        return 0.10, "no SKU record and no usable image evidence for a wrong-item claim"
+
+    # ---- damage claims ------------------------------------------------------
     if not photo or not photo.get("ai"):
         return -0.10, "no analysed product evidence"
-    sim = _ai_flag(photo, "verification.similarity") or 0.0
-    verified_match = bool(_ai_flag(photo, "verification.match"))
+    category_ok = bool(_ai_flag(photo, "verification.match"))
     damaged = _ai_flag(photo, "damage.damaged")
     strength = photo.get("strength", 0.4)
-    if ctx.get("claim") == "mismatch":
-        if not verified_match:
-            return _clip(0.65 + 0.40 * (1 - sim)), "product mismatch confirmed by image analysis"
-        return 0.10, "images match listing despite wrong-item claim"
-    if verified_match and damaged is None:
+    if not category_ok:
+        return 0.10, "photograph is not consistent with the transacted product category"
+    if damaged is None:
         return 0.33, "image verified but damage assessment is inconclusive"
-    if verified_match and damaged:
+    if damaged:
         dmg_conf = _ai_flag(photo, "damage.confidence") or 0.5
         return _clip(0.40 + 0.50 * strength * (0.5 + 0.5 * dmg_conf)), \
             "image verified as disputed product with confirmed damage"
-    if verified_match and not damaged:
-        return -0.35, "image verified but no damage detected"
-    return 0.10, "image analysis inconclusive"
+    return -0.35, "image verified but no damage detected"
 
 
 def _qd_merchant_docs(items: dict, required_merchant: list[str]) -> tuple[float, str]:

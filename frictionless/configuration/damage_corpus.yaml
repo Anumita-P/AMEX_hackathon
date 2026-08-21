@@ -1,0 +1,51 @@
+# ============================================================================
+# DAMAGE REFERENCE LIBRARY - source, labels and honest limits
+#
+# Source: JoyCN/ai-generated-ecommerce-images (Hugging Face), CC0-1.0.
+#
+# WHAT THIS CORPUS IS
+#   6,031 images of e-commerce after-sales scenarios, filed in 12 folders whose
+#   names are human-assigned category labels. Those folder names are the only
+#   labels we use, and we did not invent them - which is what makes k-NN over
+#   this corpus a non-circular grounding signal. Labelling the corpus with the
+#   same CLIP model we then ground with would prove nothing.
+#
+# WHAT THIS CORPUS IS NOT  (verified, not assumed)
+#   * It carries NO severity labels. Nothing in it says "severe" or "minor".
+#   * Every image is AI-generated. The companion annotations file classifies all
+#     6,031 as `ai_generated`; there is not one real photograph. We checked.
+#   * It therefore CANNOT train or calibrate a real-vs-AI detector: a one-class
+#     dataset has no negatives. Any such claim would be false.
+#
+# HOW SEVERITY IS HANDLED
+#   Severity is NOT read off individual images. Each category carries a declared
+#   `severity_prior` below - an argued, visible, overridable assumption, not a
+#   measurement. Retrieval returns the neighbouring images themselves, so a
+#   human sees what the prior is based on and can disagree. The prior is never
+#   the sole source of a severity score.
+# ============================================================================
+version: "1.0"
+source: "JoyCN/ai-generated-ecommerce-images"
+license: "CC0-1.0"
+all_images_synthetic: true
+verified_single_class: "ai_generated (6031/6031)"
+
+# folder name -> our taxonomy + a declared severity prior
+categories:
+  damaged_phone_screen:      {internal_type: QD-01, severity_prior: severe,  note: "cracked/shattered display"}
+  fragile_broken:            {internal_type: QD-01, severity_prior: severe,  note: "broken glass/ceramic"}
+  damaged_electronics:       {internal_type: QD-01, severity_prior: severe,  note: "physical damage to a device"}
+  damaged_product:           {internal_type: QD-01, severity_prior: moderate, note: "general product damage"}
+  package_damage:            {internal_type: QD-01, severity_prior: moderate, note: "carton crushed or torn"}
+  supplement_spill:          {internal_type: QD-08, severity_prior: moderate, note: "contents spilled/leaked"}
+  quality_issue:             {internal_type: QD-07, severity_prior: minor,   note: "below advertised quality"}
+  skin_allergy:              {internal_type: QD-04, severity_prior: minor,   note: "adverse reaction; not product condition"}
+  missing_parts:             {internal_type: QD-05, severity_prior: none,    note: "incomplete, not damaged"}
+  wrong_item:                {internal_type: QD-03, severity_prior: none,    note: "different item, not damaged"}
+  measurement_mismatch:      {internal_type: QD-02, severity_prior: none,    note: "not as described by size"}
+  fake_logistics_screenshot: {internal_type: NR-01, severity_prior: none,    note: "fabricated delivery evidence - an INTEGRITY signal, never a damage one"}
+
+# Images per category to pull. Small on purpose: this calibrates and
+# demonstrates a mechanism, it does not license an accuracy claim.
+per_category: 40
+heldout_every: 5        # every 5th image is held out and never indexed

@@ -1,14 +1,16 @@
+﻿.env
+.venv/
+venv/
 __pycache__/
 *.pyc
-.venv/
 node_modules/
-backend/static/
-data/*.db
-data/*.db-wal
-data/*.db-shm
-.pytest_cache/
-dist/
+*.db
+*.sqlite
+*.sqlite3
 
-# Secrets & encrypted-at-rest uploads - NEVER commit
-.env
-data/secure_evidence/
+*.db-shm
+*.db-wal
+
+# rule corpus: fetched at build time, never committed (see configuration/rule_sources.yaml)
+corpus/rules/
+corpus/damage_reference/images/

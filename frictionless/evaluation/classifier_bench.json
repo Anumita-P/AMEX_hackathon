@@ -1,0 +1,761 @@
+[
+  {
+    "checkpoint": "facebook/bart-large-mnli",
+    "name": "bart-large-mnli (grounded prompt, margin-calibrated)",
+    "device": "mps",
+    "sets": {
+      "tune": {
+        "n": 8,
+        "type": 7,
+        "category": 7
+      },
+      "holdout": {
+        "n": 18,
+        "type": 12,
+        "category": 15
+      }
+    },
+    "rows": [
+      {
+        "set": "tune",
+        "id": "D-2026-07821",
+        "expected": "QD-01",
+        "got": "QD-01",
+        "confidence": 0.631,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "tune",
+        "id": "D-2026-07834",
+        "expected": "NR-01",
+        "got": "NR-01",
+        "confidence": 0.678,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "tune",
+        "id": "D-2026-07840",
+        "expected": "BA-01",
+        "got": "BA-01",
+        "confidence": 0.849,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "tune",
+        "id": "D-2026-07852",
+        "expected": "BA-04",
+        "got": "BA-04",
+        "confidence": 0.64,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "tune",
+        "id": "D-2026-07860",
+        "expected": "FR-06",
+        "got": "FR-06",
+        "confidence": 0.774,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "tune",
+        "id": "D-2026-07867",
+        "expected": "QD-03",
+        "got": "QD-03",
+        "confidence": 0.783,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "tune",
+        "id": "D-2026-07875",
+        "expected": "SP-01",
+        "got": "SP-01",
+        "confidence": 0.532,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "tune",
+        "id": "D-2026-07881",
+        "expected": "QD-01",
+        "got": "AR-02",
+        "confidence": 0.544,
+        "type_ok": false,
+        "cat_ok": false
+      },
+      {
+        "set": "holdout",
+        "id": "H01",
+        "expected": "QD-01",
+        "got": "QD-01",
+        "confidence": 0.693,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H02",
+        "expected": "QD-01",
+        "got": "QD-01",
+        "confidence": 0.675,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H03",
+        "expected": "QD-02",
+        "got": "QD-02",
+        "confidence": 0.521,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H04",
+        "expected": "QD-03",
+        "got": "QD-03",
+        "confidence": 0.627,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H05",
+        "expected": "QD-04",
+        "got": "QD-04",
+        "confidence": 0.701,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H06",
+        "expected": "NR-01",
+        "got": "NR-01",
+        "confidence": 0.65,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H07",
+        "expected": "NR-02",
+        "got": "NR-02",
+        "confidence": 0.598,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H08",
+        "expected": "NR-04",
+        "got": "NR-01",
+        "confidence": 0.501,
+        "type_ok": false,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H09",
+        "expected": "BA-01",
+        "got": "BA-01",
+        "confidence": 0.808,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H10",
+        "expected": "BA-02",
+        "got": "BA-02",
+        "confidence": 0.572,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H11",
+        "expected": "BA-04",
+        "got": "NR-01",
+        "confidence": 0.653,
+        "type_ok": false,
+        "cat_ok": false
+      },
+      {
+        "set": "holdout",
+        "id": "H12",
+        "expected": "BA-06",
+        "got": "BA-06",
+        "confidence": 0.782,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H13",
+        "expected": "FR-04",
+        "got": "FR-06",
+        "confidence": 0.602,
+        "type_ok": false,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H14",
+        "expected": "FR-06",
+        "got": "FR-06",
+        "confidence": 0.563,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H15",
+        "expected": "AR-02",
+        "got": "AR-02",
+        "confidence": 0.734,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H16",
+        "expected": "AR-05",
+        "got": "BA-05",
+        "confidence": 0.785,
+        "type_ok": false,
+        "cat_ok": false
+      },
+      {
+        "set": "holdout",
+        "id": "H17",
+        "expected": "SP-01",
+        "got": "SP-02",
+        "confidence": 0.591,
+        "type_ok": false,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H18",
+        "expected": "SP-03",
+        "got": "AR-02",
+        "confidence": 0.513,
+        "type_ok": false,
+        "cat_ok": false
+      }
+    ]
+  },
+  {
+    "checkpoint": "MoritzLaurer/deberta-v3-large-zeroshot-v2.0",
+    "name": "deberta-v3-large-zeroshot-v2.0 (grounded prompt, margin-calibrated)",
+    "device": "mps",
+    "sets": {
+      "tune": {
+        "n": 8,
+        "type": 7,
+        "category": 8
+      },
+      "holdout": {
+        "n": 18,
+        "type": 16,
+        "category": 18
+      }
+    },
+    "rows": [
+      {
+        "set": "tune",
+        "id": "D-2026-07821",
+        "expected": "QD-01",
+        "got": "QD-04",
+        "confidence": 0.548,
+        "type_ok": false,
+        "cat_ok": true
+      },
+      {
+        "set": "tune",
+        "id": "D-2026-07834",
+        "expected": "NR-01",
+        "got": "NR-01",
+        "confidence": 0.822,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "tune",
+        "id": "D-2026-07840",
+        "expected": "BA-01",
+        "got": "BA-01",
+        "confidence": 0.892,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "tune",
+        "id": "D-2026-07852",
+        "expected": "BA-04",
+        "got": "BA-04",
+        "confidence": 0.994,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "tune",
+        "id": "D-2026-07860",
+        "expected": "FR-06",
+        "got": "FR-06",
+        "confidence": 0.872,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "tune",
+        "id": "D-2026-07867",
+        "expected": "QD-03",
+        "got": "QD-03",
+        "confidence": 0.833,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "tune",
+        "id": "D-2026-07875",
+        "expected": "SP-01",
+        "got": "SP-01",
+        "confidence": 0.892,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "tune",
+        "id": "D-2026-07881",
+        "expected": "QD-01",
+        "got": "QD-01",
+        "confidence": 0.897,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H01",
+        "expected": "QD-01",
+        "got": "QD-01",
+        "confidence": 0.812,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H02",
+        "expected": "QD-01",
+        "got": "QD-01",
+        "confidence": 0.822,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H03",
+        "expected": "QD-02",
+        "got": "QD-02",
+        "confidence": 0.795,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H04",
+        "expected": "QD-03",
+        "got": "QD-03",
+        "confidence": 0.847,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H05",
+        "expected": "QD-04",
+        "got": "QD-04",
+        "confidence": 0.967,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H06",
+        "expected": "NR-01",
+        "got": "NR-01",
+        "confidence": 0.891,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H07",
+        "expected": "NR-02",
+        "got": "NR-01",
+        "confidence": 0.649,
+        "type_ok": false,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H08",
+        "expected": "NR-04",
+        "got": "NR-04",
+        "confidence": 0.517,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H09",
+        "expected": "BA-01",
+        "got": "BA-01",
+        "confidence": 0.983,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H10",
+        "expected": "BA-02",
+        "got": "BA-02",
+        "confidence": 0.618,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H11",
+        "expected": "BA-04",
+        "got": "BA-04",
+        "confidence": 0.604,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H12",
+        "expected": "BA-06",
+        "got": "BA-06",
+        "confidence": 0.76,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H13",
+        "expected": "FR-04",
+        "got": "FR-06",
+        "confidence": 0.69,
+        "type_ok": false,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H14",
+        "expected": "FR-06",
+        "got": "FR-06",
+        "confidence": 0.602,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H15",
+        "expected": "AR-02",
+        "got": "AR-02",
+        "confidence": 0.648,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H16",
+        "expected": "AR-05",
+        "got": "AR-05",
+        "confidence": 0.548,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H17",
+        "expected": "SP-01",
+        "got": "SP-01",
+        "confidence": 0.781,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H18",
+        "expected": "SP-03",
+        "got": "SP-03",
+        "confidence": 0.962,
+        "type_ok": true,
+        "cat_ok": true
+      }
+    ]
+  },
+  {
+    "checkpoint": "MoritzLaurer/deberta-v3-base-zeroshot-v2.0",
+    "name": "deberta-v3-base-zeroshot-v2.0 (grounded prompt, margin-calibrated)",
+    "device": "mps",
+    "sets": {
+      "tune": {
+        "n": 8,
+        "type": 7,
+        "category": 8
+      },
+      "holdout": {
+        "n": 18,
+        "type": 10,
+        "category": 14
+      }
+    },
+    "rows": [
+      {
+        "set": "tune",
+        "id": "D-2026-07821",
+        "expected": "QD-01",
+        "got": "QD-01",
+        "confidence": 0.816,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "tune",
+        "id": "D-2026-07834",
+        "expected": "NR-01",
+        "got": "NR-01",
+        "confidence": 0.74,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "tune",
+        "id": "D-2026-07840",
+        "expected": "BA-01",
+        "got": "BA-01",
+        "confidence": 0.935,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "tune",
+        "id": "D-2026-07852",
+        "expected": "BA-04",
+        "got": "BA-04",
+        "confidence": 0.896,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "tune",
+        "id": "D-2026-07860",
+        "expected": "FR-06",
+        "got": "FR-06",
+        "confidence": 0.907,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "tune",
+        "id": "D-2026-07867",
+        "expected": "QD-03",
+        "got": "QD-03",
+        "confidence": 0.698,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "tune",
+        "id": "D-2026-07875",
+        "expected": "SP-01",
+        "got": "SP-01",
+        "confidence": 0.702,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "tune",
+        "id": "D-2026-07881",
+        "expected": "QD-01",
+        "got": "QD-02",
+        "confidence": 0.517,
+        "type_ok": false,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H01",
+        "expected": "QD-01",
+        "got": "QD-01",
+        "confidence": 0.809,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H02",
+        "expected": "QD-01",
+        "got": "QD-01",
+        "confidence": 0.747,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H03",
+        "expected": "QD-02",
+        "got": "QD-02",
+        "confidence": 0.505,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H04",
+        "expected": "QD-03",
+        "got": "QD-03",
+        "confidence": 0.632,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H05",
+        "expected": "QD-04",
+        "got": "QD-04",
+        "confidence": 0.95,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H06",
+        "expected": "NR-01",
+        "got": "NR-01",
+        "confidence": 0.506,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H07",
+        "expected": "NR-02",
+        "got": "NR-01",
+        "confidence": 0.64,
+        "type_ok": false,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H08",
+        "expected": "NR-04",
+        "got": "NR-01",
+        "confidence": 0.531,
+        "type_ok": false,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H09",
+        "expected": "BA-01",
+        "got": "QD-06",
+        "confidence": 0.576,
+        "type_ok": false,
+        "cat_ok": false
+      },
+      {
+        "set": "holdout",
+        "id": "H10",
+        "expected": "BA-02",
+        "got": "BA-02",
+        "confidence": 0.694,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H11",
+        "expected": "BA-04",
+        "got": "BA-04",
+        "confidence": 0.651,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H12",
+        "expected": "BA-06",
+        "got": "AR-04",
+        "confidence": 0.608,
+        "type_ok": false,
+        "cat_ok": false
+      },
+      {
+        "set": "holdout",
+        "id": "H13",
+        "expected": "FR-04",
+        "got": "FR-06",
+        "confidence": 0.716,
+        "type_ok": false,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H14",
+        "expected": "FR-06",
+        "got": "AR-03",
+        "confidence": 0.877,
+        "type_ok": false,
+        "cat_ok": false
+      },
+      {
+        "set": "holdout",
+        "id": "H15",
+        "expected": "AR-02",
+        "got": "AR-02",
+        "confidence": 0.671,
+        "type_ok": true,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H16",
+        "expected": "AR-05",
+        "got": "SP-03",
+        "confidence": 0.501,
+        "type_ok": false,
+        "cat_ok": false
+      },
+      {
+        "set": "holdout",
+        "id": "H17",
+        "expected": "SP-01",
+        "got": "SP-03",
+        "confidence": 0.635,
+        "type_ok": false,
+        "cat_ok": true
+      },
+      {
+        "set": "holdout",
+        "id": "H18",
+        "expected": "SP-03",
+        "got": "SP-03",
+        "confidence": 0.858,
+        "type_ok": true,
+        "cat_ok": true
+      }
+    ]
+  }
+]

@@ -10,6 +10,12 @@ from __future__ import annotations
 
 from .base import VisionModel, ProductVerification
 
+# Category-consistency threshold on image-to-image similarity. Derived from the
+# demo corpus (n=10): product photographs score 0.462-1.000 against their
+# listing, an unrelated doorstep parcel scores 0.000. Set below the observed
+# product floor. Re-derive whenever the reference corpus changes.
+CATEGORY_THRESHOLD = 0.35
+
 
 class CLIPVisionModel(VisionModel):
     name = "CLIP ViT-L/14"
@@ -63,6 +69,23 @@ class CLIPVisionModel(VisionModel):
         return img, txt
 
     def verify_product(self, image_path, reference_image, product_text) -> ProductVerification:  # pragma: no cover
+        """Stage A: report only what the image evidence can actually establish.
+
+        Measured on the demo corpus, no CLIP similarity separates "this is the
+        transacted unit" from "a different unit of the same kind":
+
+            genuine photo of the transacted laptop   image-to-image 0.693
+            a DIFFERENT model of headphones          image-to-image 0.713
+
+        CLIP encodes semantic category, not instance identity, so asserting
+        match/mismatch against a fixed 0.70 on the 0.6/0.4 blend overclaimed in
+        both directions - and rejected every genuine customer photo, because
+        only a listing compared against itself reaches 0.70.
+
+        This adapter reports the weaker claim it can support (category
+        consistency) and returns instance_verified=None, so downstream logic
+        must use SKU/serial evidence for identity.
+        """
         img_i2i, _ = self._embed(images=[image_path])
         img_ref, _ = self._embed(images=[reference_image]) if reference_image else (None, None)
         _, txt_e = self._embed(texts=[product_text])
@@ -70,9 +93,21 @@ class CLIPVisionModel(VisionModel):
         i2i = float(cos(img_i2i, img_ref)) if img_ref is not None else 0.0
         i2t = float(cos(img_i2i, txt_e))
         combined = 0.6 * i2i + 0.4 * i2t
+        category_consistent = i2i >= CATEGORY_THRESHOLD
         return ProductVerification(
-            match=combined >= 0.70, similarity=round(combined, 3),
+            match=category_consistent,
+            similarity=round(combined, 3),
             image_similarity=round(i2i, 3), text_similarity=round(i2t, 3),
-            threshold=0.70, model=self.name, mode="real",
-            reason="CLIP dual-similarity check (image-to-image 60% + image-to-text 40%).",
+            threshold=CATEGORY_THRESHOLD, model=self.name, mode="real",
+            instance_verified=None,
+            category_consistent=category_consistent,
+            basis="clip_category_consistency",
+            reason=(
+                f"Image-to-image similarity {i2i:.3f} against the listing "
+                f"{'meets' if category_consistent else 'falls below'} the category "
+                f"threshold {CATEGORY_THRESHOLD}: the photograph "
+                f"{'is' if category_consistent else 'is not'} consistent with the "
+                f"transacted product category. Model identity is NOT established "
+                f"from the image - CLIP separates categories, not individual units - "
+                f"so SKU or serial evidence is required for a wrong-item claim."),
         )

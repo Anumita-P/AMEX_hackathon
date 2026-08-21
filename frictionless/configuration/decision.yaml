@@ -4,8 +4,26 @@
 # ============================================================================
 version: "1.0"
 
-# Classification gate (Layer 1): below this confidence -> human classification
-classification_confidence_gate: 0.65
+# Classification gate (Layer 1): below this confidence -> human classification.
+# Gates are PER BACKEND because different classifiers emit confidence on
+# different scales; a single constant applied to both is what made every REAL
+# case fall below the gate (defect D0, docs/RAG_GROUNDING.md).
+#   DeterministicClassifier  -> top/(top+second+2.0)+0.28, ranges 0.82-0.97
+#   Grounded BART-MNLI       -> top-vs-runner-up margin, ranges ~0.35-0.85
+# 0.60 for the grounded backend is a measured operating point: above it,
+# 82% type / 88% category accuracy on n=26; below it, 56% -> routed to a human.
+#
+# Measured curve for the adopted backend (18 held-out cases):
+#   gate 0.50 -> 18 above, type 89%, category 100%
+#   gate 0.60 -> 16 above, type 88%, category 100%   <-- adopted
+#   gate 0.70 -> 10 above, type 100%, category 100%  (covers only 56% of cases)
+# 0.60 keeps 89% of cases automated at perfect category accuracy. Raising it to
+# 0.70 buys exact-type perfection at the cost of sending a third more cases to a
+# human for no category-level gain.
+classification_confidence_gate: 0.65        # default / legacy backends
+classification_gates:
+  "deberta-v3-large-zeroshot-v2.0 (grounded prompt, margin-calibrated)": 0.60
+  "bart-large-mnli (grounded prompt, margin-calibrated)": 0.60
 
 # Decision bands. Checked top-down; first matching band wins.
 # (Bands are calibrated so that a clear, complete evidence lead of ~+0.40

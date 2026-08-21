@@ -64,14 +64,35 @@ def test_clip_adapter_raises_clear_error_for_missing_asset():
 
 
 def test_blip_adapter_resolves_web_paths():
+    """Path resolution must happen before Image.open - the original intent.
+
+    The adapter's internals changed after measurement: asking BLIP-VQA a
+    three-way severity question and string-matching the answer produced results
+    anti-correlated with ground truth (P(damaged)=0.34 for a cracked screen,
+    0.97 for an undamaged box), so severity is now derived from the model's own
+    yes/no probabilities via `_p_yes`. This test therefore stubs `_p_yes` and
+    `_answer` instead of `_ask`, but asserts exactly what it always did: a
+    stored web path is resolved to a real file before the image is opened.
+    """
     m = blip_vqa_model.BLIPVQADamageAssessmentModel.__new__(
         blip_vqa_model.BLIPVQADamageAssessmentModel)  # skip weight load
-    m._ask = lambda img, q: {"Is the item damaged?": "yes",
-                             "What type of damage is visible on the item?": "cracked screen",
-                             "Is the damage severe, moderate, or minor?": "moderate"}.get(q, "yes")
+    seen = {}
+
+    def fake_p_yes(img, question):
+        # the adapter must hand us an OPENED image, never a raw web path
+        assert hasattr(img, "convert"), f"adapter passed a raw path: {img!r}"
+        seen["opened"] = True
+        return {"Is the item damaged?": 0.95,
+                "Is the item broken or cracked?": 0.90,
+                "Is the item badly damaged?": 0.85}.get(question, 0.9)
+
+    m._p_yes = fake_p_yes
+    m._answer = lambda img, q: "cracked screen"
     d = m.assess("/assets/evidence_images/ev_laptop_damage.jpg", "laptop")
+    assert seen.get("opened") is True
     assert d.damaged is True
-    assert d.severity == "moderate"
+    assert d.severity == "severe"          # 0.925 * (0.35 + 0.60*0.85) -> severe band
+    assert d.confidence > 0.8              # a measured margin, not a constant
     assert d.mode == "real"
 
 
