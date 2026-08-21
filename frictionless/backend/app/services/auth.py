@@ -1,0 +1,175 @@
+"""Lightweight prototype authentication.
+
+Maps a small set of synthetic demo accounts to roles and, where applicable, to
+an existing merchant / card-member record. Issues a small HMAC-signed session
+token (no external dependency). This is a prototype credential system: it
+demonstrates authenticated, role-based access without claiming production
+security (no MFA / no external IdP).
+
+The token is the source of truth for :func:`app.services.access.resolve_actor`;
+query-param identity remains only as a backward-compatible fallback for tests.
+"""
+from __future__ import annotations
+
+import base64
+import hashlib
+import hmac
+import json
+import os
+import time
+
+SECRET = os.environ.get("AUTH_SECRET", "frictionless-dev-secret").encode()
+TOKEN_TTL = 60 * 60 * 24  # 24h (prototype)
+
+# Demo accounts mapped onto EXISTING synthetic records so each role has real
+# data to view. Every curated card member and merchant has a login so the
+# prototype behaves like a real multi-party system; analyst has no scoped id
+# (global view). All credentials are synthetic (see README "Demo accounts").
+DEMO_ACCOUNTS = [
+    # ---- Card Members (one per curated scenario) ----
+    {
+        "email": "rahul@example.com", "password": "demo123", "role": "card_member",
+        "user_id": "CM-1001", "card_member_id": "CM-1001", "merchant_id": None,
+        "display_name": "Rahul Sharma",
+    },
+    {
+        "email": "arjun@example.com", "password": "demo123", "role": "card_member",
+        "user_id": "CM-1002", "card_member_id": "CM-1002", "merchant_id": None,
+        "display_name": "Arjun Mehta",
+    },
+    {
+        "email": "priya@example.com", "password": "demo123", "role": "card_member",
+        "user_id": "CM-1003", "card_member_id": "CM-1003", "merchant_id": None,
+        "display_name": "Priya Nair",
+    },
+    {
+        "email": "meera@example.com", "password": "demo123", "role": "card_member",
+        "user_id": "CM-1004", "card_member_id": "CM-1004", "merchant_id": None,
+        "display_name": "Meera Iyer",
+    },
+    {
+        "email": "kabir@example.com", "password": "demo123", "role": "card_member",
+        "user_id": "CM-1005", "card_member_id": "CM-1005", "merchant_id": None,
+        "display_name": "Kabir Bose",
+    },
+    {
+        "email": "sara@example.com", "password": "demo123", "role": "card_member",
+        "user_id": "CM-1006", "card_member_id": "CM-1006", "merchant_id": None,
+        "display_name": "Sara Fernandes",
+    },
+    {
+        "email": "aditi@example.com", "password": "demo123", "role": "card_member",
+        "user_id": "CM-1007", "card_member_id": "CM-1007", "merchant_id": None,
+        "display_name": "Aditi Rao",
+    },
+    {
+        "email": "rohan@example.com", "password": "demo123", "role": "card_member",
+        "user_id": "CM-1008", "card_member_id": "CM-1008", "merchant_id": None,
+        "display_name": "Rohan Verma",
+    },
+    # ---- Merchants (one per curated scenario) ----
+    {
+        "email": "electromart@example.com", "password": "demo123", "role": "merchant",
+        "user_id": "M-2001", "card_member_id": None, "merchant_id": "M-2001",
+        "display_name": "ElectroMart",
+    },
+    {
+        "email": "urbankart@example.com", "password": "demo123", "role": "merchant",
+        "user_id": "M-2002", "card_member_id": None, "merchant_id": "M-2002",
+        "display_name": "UrbanKart",
+    },
+    {
+        "email": "cloudtune@example.com", "password": "demo123", "role": "merchant",
+        "user_id": "M-2003", "card_member_id": None, "merchant_id": "M-2003",
+        "display_name": "CloudTune Music",
+    },
+    {
+        "email": "aurorahome@example.com", "password": "demo123", "role": "merchant",
+        "user_id": "M-2004", "card_member_id": None, "merchant_id": "M-2004",
+        "display_name": "Aurora Home Decor",
+    },
+    {
+        "email": "gamehive@example.com", "password": "demo123", "role": "merchant",
+        "user_id": "M-2005", "card_member_id": None, "merchant_id": "M-2005",
+        "display_name": "GameHive Digital",
+    },
+    {
+        "email": "soundmax@example.com", "password": "demo123", "role": "merchant",
+        "user_id": "M-2006", "card_member_id": None, "merchant_id": "M-2006",
+        "display_name": "SoundMax Audio",
+    },
+    {
+        "email": "gradorchid@example.com", "password": "demo123", "role": "merchant",
+        "user_id": "M-2007", "card_member_id": None, "merchant_id": "M-2007",
+        "display_name": "Grand Orchid Hotel",
+    },
+    {
+        "email": "oakcraft@example.com", "password": "demo123", "role": "merchant",
+        "user_id": "M-2008", "card_member_id": None, "merchant_id": "M-2008",
+        "display_name": "OakCraft Studio",
+    },
+    # ---- Analyst ----
+    {
+        "email": "analyst@example.com", "password": "demo123", "role": "analyst",
+        "user_id": "ANALYST-1", "card_member_id": None, "merchant_id": None,
+        "display_name": "Operations Analyst",
+    },
+]
+
+
+def authenticate(email: str, password: str) -> dict | None:
+    email = (email or "").strip().lower()
+    for acc in DEMO_ACCOUNTS:
+        if acc["email"] == email and hmac.compare_digest(acc["password"], password or ""):
+            return acc
+    return None
+
+
+def _b64(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).decode().rstrip("=")
+
+
+def _unb64(s: str) -> bytes:
+    pad = "=" * (-len(s) % 4)
+    return base64.urlsafe_b64decode(s + pad)
+
+
+def create_token(account: dict) -> str:
+    payload = {
+        "sub": account["user_id"],
+        "role": account["role"],
+        "display_name": account["display_name"],
+        "merchant_id": account.get("merchant_id"),
+        "card_member_id": account.get("card_member_id"),
+        "exp": int(time.time()) + TOKEN_TTL,
+    }
+    body = _b64(json.dumps(payload).encode())
+    sig = hmac.new(SECRET, body.encode(), hashlib.sha256).hexdigest()
+    return f"{body}.{sig}"
+
+
+def verify_token(token: str) -> dict | None:
+    if not token or "." not in token:
+        return None
+    body, _, sig = token.partition(".")
+    expected = hmac.new(SECRET, body.encode(), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(expected, sig):
+        return None
+    try:
+        payload = json.loads(_unb64(body))
+    except Exception:
+        return None
+    if int(payload.get("exp", 0)) < int(time.time()):
+        return None
+    return payload
+
+
+def public_profile(account: dict) -> dict:
+    return {
+        "user_id": account["user_id"],
+        "role": account["role"],
+        "display_name": account["display_name"],
+        "merchant_id": account.get("merchant_id"),
+        "card_member_id": account.get("card_member_id"),
+        "email": account["email"],
+    }

@@ -1,0 +1,2030 @@
+<!doctype html><html><head><meta charset="utf-8"/>
+    <style>
+@page { size: A4; margin: 18mm 14mm 20mm 14mm; }
+* { box-sizing: border-box; }
+body { font-family: Inter, 'Segoe UI', system-ui, -apple-system, sans-serif;
+       color: #172033; font-size: 10.5px; line-height: 1.55; }
+h1 { font-size: 21px; color: #0B1628; border-bottom: 2px solid #1677FF; padding-bottom: 6px;
+     page-break-after: avoid; }
+h2 { font-size: 15px; color: #0B1628; margin-top: 18px; page-break-after: avoid; }
+h3 { font-size: 12.5px; color: #12233D; page-break-after: avoid; }
+h4 { font-size: 11px; color: #44506A; }
+p, li { font-size: 10.5px; }
+code, pre { font-family: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace; }
+pre { background: #0B1628; color: #D7E3F4; padding: 8px 10px; border-radius: 6px;
+      font-size: 9px; overflow-x: auto; page-break-inside: avoid; }
+pre.mermaid, div.mermaid { background: #fff; color: #172033; text-align: center;
+      page-break-inside: avoid; padding: 6px 0; }
+table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 9.5px;
+        page-break-inside: auto; }
+th { background: #EEF2F6; color: #12233D; text-align: left; }
+th, td { border: 1px solid #D5DDE8; padding: 4px 6px; vertical-align: top; }
+tr { page-break-inside: avoid; }
+img { max-width: 100%; border: 1px solid #D5DDE8; border-radius: 6px; margin: 6px 0;
+      page-break-inside: avoid; }
+blockquote { border-left: 3px solid #1677FF; background: #F2F7FF; margin: 8px 0;
+             padding: 6px 10px; color: #1259C4; page-break-inside: avoid; }
+hr { border: none; border-top: 1px solid #E2E8F0; margin: 14px 0; }
+.part { page-break-before: always; }
+.cover { page-break-after: always; text-align: center; padding-top: 60mm; }
+.cover .brand { font-size: 30px; font-weight: 800; letter-spacing: 2px; color: #0B1628; }
+.cover .sub { font-size: 14px; color: #1677FF; margin-top: 8px; }
+.cover .meta { margin-top: 30mm; font-size: 11px; color: #667085; line-height: 2; }
+.toc { page-break-after: always; }
+.toc h2 { border: none; }
+</style>
+    <script src="assets/mermaid.min.js"></script>
+    </head><body><div class="cover">
+      <div class="brand">FRICTIONLESS</div>
+      <div class="sub">Evidence-First Dispute &amp; Chargeback Resolution</div>
+      <div class="sub" style="color:#667085">Comprehensive Technical Documentation</div>
+      <div class="meta">American Express Codestreet Hackathon — Grand Finale Prototype<br/>
+      Team: Sayantika Chakraborty · Soham Shah · Anumita<br/>
+      Generated 2026-08-19 · Synthetic demo data · MVP security posture</div>
+    </div><div class="toc"><h2>Contents</h2><ol><li>Part 1 — Project Documentation</li><li>Part 2 — Architecture Deep Dive</li><li>Part 3 — Security, Privacy & Threat Model</li><li>Part 4 — API Reference</li><li>Part 5 — UI Guide</li><li>Part 6 — Developer Guide</li><li>Part 7 — Diagram Collection</li><li>Part 8 — Changelog</li></ol></div><section class="part"><h1 style="border:none;color:#1677FF;font-size:13px;">Part 1 — Project Documentation</h1><h1 id="frictionless-project-documentation-part-1-overview-lifecycle-journeys-quality">Frictionless — Project Documentation (Part 1: Overview, Lifecycle, Journeys, Quality)</h1>
+<blockquote>
+<p>Part 1 of the Frictionless technical documentation set.
+Status tags used throughout: <strong>[IMPLEMENTED]</strong>, <strong>[MVP]</strong>, <strong>[FUTURE]</strong>, <strong>[PRODUCTION RECOMMENDATION]</strong>.
+All data shown is synthetic demo data; identities are fictional.</p>
+</blockquote>
+<hr />
+<h2 id="section-1-executive-overview">Section 1 — Executive Overview</h2>
+<h3 id="11-what-frictionless-is">1.1 What Frictionless is</h3>
+<p>Frictionless is an <strong>evidence-orchestration and explainable decision-support system</strong> for
+credit-card dispute (chargeback) resolution. It is <em>not</em> "an AI that decides chargebacks":
+machine learning is used only to <em>understand</em> (classify text, verify images), while a
+deterministic, configurable rule engine <em>decides</em>, and humans handle uncertainty.</p>
+<blockquote>
+<p><strong>IMPORTANT</strong> — Positioning: <em>"ML for understanding. Rules for deciding. Humans for uncertainty."</em></p>
+</blockquote>
+<h3 id="12-the-problem-it-solves">1.2 The problem it solves</h3>
+<p>The traditional card-network dispute process is slow (industry figures of 30–45 days),
+opaque (neither party sees the evidence or reasoning), and inconsistent (analysts under
+time pressure reach different outcomes on identical cases). Each manual handoff costs
+analyst time and erodes trust for both card members and merchants. See Section 2.</p>
+<h3 id="13-why-automated-dispute-resolution-is-useful">1.3 Why automated dispute resolution is useful</h3>
+<p>By auto-gathering structured evidence <em>before</em> asking either party for anything, scoring
+every item independently, and applying transparent category-specific weights, the system
+compresses clear-cut cases from weeks to minutes while escalating genuinely ambiguous or
+suspicious cases to humans. The synthetic evaluation set shows the engine is
+<strong>escalation-first by design</strong>: it automates only when evidence is clear.</p>
+<h3 id="14-users">1.4 Users</h3>
+<table>
+<thead>
+<tr>
+<th>User</th>
+<th>Role</th>
+<th>Sees</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Card Member</strong></td>
+<td>the consumer filing a dispute</td>
+<td>their own disputes, decisions, refunds, plain-language "why"</td>
+</tr>
+<tr>
+<td><strong>Merchant</strong></td>
+<td>the business being disputed</td>
+<td>only their own disputes, evidence requested, representment</td>
+</tr>
+<tr>
+<td><strong>Analyst</strong></td>
+<td>internal operations</td>
+<td>the complete overview, 360° case workspace, overrides, fairness checks</td>
+</tr>
+</tbody>
+</table>
+<p>Role isolation is enforced <strong>server-side</strong> (Section 12; see <code>docs/SECURITY.md</code>).</p>
+<h3 id="15-what-the-system-does-end-to-end">1.5 What the system does end-to-end</h3>
+<p>Intake → classify (internal taxonomy) → map to network reason code → map required evidence →
+collect evidence → analyse images (Stage A/B) → score evidence → integrity check →
+fair-weighted decision → rule-grounded explanation → action → persist + audit. (Section 5.)</p>
+<h3 id="16-what-makes-it-different-from-a-rule-based-dashboard">1.6 What makes it different from a rule-based dashboard</h3>
+<ul>
+<li>Two-sided, symmetric design (merchant has equal standing and a real rebuttal window).</li>
+<li>Separation of concerns: classification, mapping, collection, scoring, integrity and
+  reasoning are independent layers; network rule changes are config-only.</li>
+<li>A dedicated <strong>Dispute Integrity</strong> engine that is advisory-only and <em>never</em> auto-denies.</li>
+<li>Transparent <strong>burden of proof</strong> on every case.</li>
+<li><strong>Evidence-first</strong>: auto-gathers structured evidence before prompting either party.</li>
+</ul>
+<h3 id="17-major-capabilities-implemented">1.7 Major capabilities [IMPLEMENTED]</h3>
+<p>10-stage live pipeline (SSE), 36-type zero-shot classification, network reason-code mapping,
+config-driven evidence matrix, deterministic evidence scoring, image verification + damage
+assessment, advisory integrity engine, fair-weighted decision with 5 outcomes, constrained
+explanations, role-based data isolation, PII masking, encrypted receipt uploads, role-scoped
+CSV/JSON reports, audit trail, counterfactual fairness check, analyst override + feedback loop.</p>
+<h3 id="18-current-mvp-scope-mvp">1.8 Current MVP scope [MVP]</h3>
+<p>Single FastAPI app + SQLite + React SPA; demo identity selectors instead of real auth;
+Fernet encryption-at-rest with a locally supplied key; CSV reports.</p>
+<h3 id="19-current-limitations">1.9 Current limitations</h3>
+<p>See Section 35 (Limitations) and <code>docs/LIMITATIONS.md</code>.</p>
+<h3 id="110-future-scalability-direction-future">1.10 Future scalability direction [FUTURE]</h3>
+<p>PostgreSQL + Neo4j + Kafka, JWT/session auth, managed KMS/S3 storage, GPU inference pool.
+See Section 26 and <code>docs/ARCHITECTURE.md</code>.</p>
+<h3 id="111-at-a-glance-architecture">1.11 At-a-glance architecture</h3>
+<div class="mermaid">flowchart TD
+    U1[Card Member] --&gt; FE[React SPA]
+    U2[Merchant] --&gt; FE
+    U3[Analyst] --&gt; FE
+    FE --&gt; API[FastAPI API layer]
+    API --&gt; AC[Access Context / demo identity]
+    AC --&gt; SVC[Dispute services: store / actions / reports]
+    SVC --&gt; DB[(SQLite)]
+    SVC --&gt; PIPE[10-stage pipeline]
+    PIPE --&gt; NLP[Classification spaCy + BART-MNLI or fallback]
+    PIPE --&gt; VIS[Image analysis CLIP/BLIP VQA Base or mock]
+    PIPE --&gt; DEC[Decision engine + integrity]
+    DEC --&gt; EXP[Explanation + audit]
+    SVC --&gt; SEC[Encrypted evidence store]
+</div>
+<p><em>Figure 1.1 — At-a-glance architecture (matches <code>backend/app</code> structure; see Part 2, Figure 2.1 for detail).</em></p>
+<hr />
+<h2 id="section-2-problem-statement-motivation">Section 2 — Problem Statement &amp; Motivation</h2>
+<table>
+<thead>
+<tr>
+<th>Motivation</th>
+<th>Implemented feature that addresses it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Manual processing is slow</td>
+<td>10-stage automated pipeline (Section 5)</td>
+</tr>
+<tr>
+<td>Evidence collection is manual</td>
+<td>Auto evidence mapping + collection (Section 8)</td>
+</tr>
+<tr>
+<td>Classification is inconsistent</td>
+<td>Zero-shot BART-MNLI + deterministic fallback (Section 7)</td>
+</tr>
+<tr>
+<td>Merchant response windows are opaque</td>
+<td>Response deadlines + recalculation on response (Part 5)</td>
+</tr>
+<tr>
+<td>Fairness / consistency</td>
+<td>Burden of proof, capped merchant history, cost-asymmetry, counterfactual check (Section 10, Part 3)</td>
+</tr>
+<tr>
+<td>Explainability</td>
+<td>Rule-grounded constrained explanations (Section 11)</td>
+</tr>
+<tr>
+<td>Auditability</td>
+<td>Immutable audit trail on every material action (Section 33)</td>
+</tr>
+<tr>
+<td>Privacy/security</td>
+<td>Role isolation, PII masking, encryption-at-rest (Part 3)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="section-5-end-to-end-dispute-lifecycle">Section 5 — End-to-End Dispute Lifecycle</h2>
+<p>Implemented in <code>backend/app/services/pipeline.py</code> (<code>run_pipeline_sync</code>, <code>stream_events</code>).
+Each stage: runs a real engine → persists → writes an audit event → emits an SSE event.</p>
+<div class="mermaid">flowchart TD
+    A[Input dispute] --&gt; B[01 Classification]
+    B --&gt; C[02 Network mapping]
+    C --&gt; D[03 Evidence mapping]
+    D --&gt; E[04 Evidence collection]
+    E --&gt; F[05 Image analysis]
+    F --&gt; G[06 Evidence scoring]
+    G --&gt; H[07 Dispute integrity]
+    H --&gt; I[08 Fair-weighted decision]
+    I --&gt; J[09 Explanation]
+    J --&gt; K[10 Action + persist]
+    K --&gt; L[Audit / state]
+</div>
+<p><em>Figure 1.2 — End-to-end lifecycle.</em></p>
+<p>Per-stage detail (code = module; storage = <code>disputes</code>/<code>evidence</code> columns; failure = exception → SSE <code>error</code>):</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Stage</th>
+<th>Code</th>
+<th>Model/rules</th>
+<th>Output stored</th>
+<th>Deterministic?</th>
+<th>UI surface</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01</td>
+<td>Classification</td>
+<td><code>engines/classifier.py</code></td>
+<td>spaCy + BART-MNLI or DeterministicClassifier</td>
+<td><code>internal_type</code>, <code>classification_confidence</code></td>
+<td>model (real) / deterministic (demo)</td>
+<td>pipeline row + workspace</td>
+</tr>
+<tr>
+<td>02</td>
+<td>Network mapping</td>
+<td><code>engines/network_mapping.py</code></td>
+<td>supplied YAML mapping</td>
+<td><code>reason_code</code>, <code>network</code></td>
+<td>deterministic</td>
+<td>pipeline row</td>
+</tr>
+<tr>
+<td>03</td>
+<td>Evidence mapping</td>
+<td><code>engines/evidence_engine.required_for</code></td>
+<td><code>configuration/evidence_rules.yaml</code></td>
+<td>(none)</td>
+<td>deterministic</td>
+<td>requirement count</td>
+</tr>
+<tr>
+<td>04</td>
+<td>Evidence collection</td>
+<td><code>engines/evidence_engine.collect</code></td>
+<td>requirement vs repository</td>
+<td>status <code>EVIDENCE_GATHERED</code></td>
+<td>deterministic</td>
+<td>completeness %</td>
+</tr>
+<tr>
+<td>05</td>
+<td>Image analysis</td>
+<td><code>engines/vision_engine.py</code></td>
+<td>CLIP / BLIP VQA Base or mocks</td>
+<td><code>evidence.ai_analysis_json</code></td>
+<td>model / mock</td>
+<td>evidence viewer</td>
+</tr>
+<tr>
+<td>06</td>
+<td>Evidence scoring</td>
+<td><code>engines/scoring.py</code></td>
+<td>BASE_RELIABILITY + image strength</td>
+<td><code>evidence.strength/band</code></td>
+<td>deterministic</td>
+<td>badges</td>
+</tr>
+<tr>
+<td>07</td>
+<td>Integrity</td>
+<td><code>engines/integrity.py</code></td>
+<td>weighted behavioural signals</td>
+<td><code>integrity_score/flag</code></td>
+<td>deterministic</td>
+<td>integrity panel</td>
+</tr>
+<tr>
+<td>08</td>
+<td>Decision</td>
+<td><code>engines/decision.py</code></td>
+<td>category weights + thresholds</td>
+<td><code>decision_score/action/confidence</code></td>
+<td>deterministic</td>
+<td>decision panel</td>
+</tr>
+<tr>
+<td>09</td>
+<td>Explanation</td>
+<td><code>engines/reasoning.py</code></td>
+<td>rule KB + contributions</td>
+<td><code>explanation</code>, <code>explanation_facts</code></td>
+<td>deterministic</td>
+<td>explanation</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Action</td>
+<td><code>services/pipeline.py</code></td>
+<td>status map</td>
+<td><code>status</code>, <code>decisions</code>, <code>refunds</code></td>
+<td>deterministic</td>
+<td>verdict banner</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="section-22-user-journeys">Section 22 — User Journeys</h2>
+<h3 id="221-card-member">22.1 Card Member</h3>
+<div class="mermaid">flowchart LR
+    A[Select identity] --&gt; B[View own disputes] --&gt; C[Open dispute] --&gt; D[View evidence count]
+    D --&gt; E[View decision] --&gt; F[Understand why] --&gt; G[Export my report]
+</div>
+<p><em>Figure 1.3 — Card member journey (all steps implemented; see Part 5).</em></p>
+<h3 id="222-merchant">22.2 Merchant</h3>
+<div class="mermaid">flowchart LR
+    A[Select merchant] --&gt; B[Own disputes] --&gt; C[Open case] --&gt; D[Review requested evidence]
+    D --&gt; E[Upload encrypted receipt] --&gt; F[Submit response] --&gt; G[Track recalc] --&gt; H[Export report]
+</div>
+<p><em>Figure 1.4 — Merchant journey.</em></p>
+<h3 id="223-analyst">22.3 Analyst</h3>
+<div class="mermaid">flowchart LR
+    A[Dashboard] --&gt; B[All disputes] --&gt; C[Inspect case] --&gt; D[Review evidence + AI] --&gt; E[Run AI Resolution]
+    E --&gt; F[Counterfactual] --&gt; G[Override] --&gt; H[Export report]
+</div>
+<p><em>Figure 1.5 — Analyst journey.</em></p>
+<hr />
+<h2 id="section-23-demo-mode">Section 23 — Demo Mode</h2>
+<ul>
+<li><strong>Synthetic data</strong>: <code>scripts/generate_synthetic.py</code> (seed 42) builds 10,000 evaluation
+  disputes; <code>data/curated_cases.json</code> provides 8 hand-built demo scenarios. <strong>[IMPLEMENTED]</strong></li>
+<li><strong>Demo identity selectors</strong>: <code>frontend/src/identity.ts</code> stores role + id in localStorage;
+  <code>api.ts</code> appends them to every request. <strong>[MVP]</strong> (stands in for JWT).</li>
+<li><strong>Scenarios scale</strong>: the Demo page renders whatever <code>/api/demo/cases</code> returns (currently 8);
+  nothing is hard-coded to a count, so 20/1,000+ works without code change. <strong>[IMPLEMENTED]</strong></li>
+<li><strong>Demo vs production auth</strong>: demo = query-param identity; production = JWT/session parsed in
+  <code>access.resolve_actor()</code> only. <strong>[FUTURE]</strong></li>
+</ul>
+<hr />
+<h2 id="section-24-testing">Section 24 — Testing</h2>
+<p><code>tests/</code> contains <strong>64 tests</strong> across 10 files (verified by running <code>pytest tests -q</code>):</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Count</th>
+<th>Verifies</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>test_api_smoke.py</td>
+<td>15</td>
+<td>API surface, pipeline SSE, override, counterfactual, feedback</td>
+</tr>
+<tr>
+<td>test_burden.py</td>
+<td>3</td>
+<td>burden-of-proof per category</td>
+</tr>
+<tr>
+<td>test_classification.py</td>
+<td>7</td>
+<td>taxonomy output, dropdown validation, gate</td>
+</tr>
+<tr>
+<td>test_decision.py</td>
+<td>6</td>
+<td>threshold bands, weights, refund</td>
+</tr>
+<tr>
+<td>test_evidence_mapping.py</td>
+<td>3</td>
+<td>requirements + completeness</td>
+</tr>
+<tr>
+<td>test_integrity.py</td>
+<td>3</td>
+<td>advisory-only, never-deny</td>
+</tr>
+<tr>
+<td>test_scoring.py</td>
+<td>5</td>
+<td>deterministic anchors (0.90/0.60/0.35, image 0.78)</td>
+</tr>
+<tr>
+<td>test_security.py</td>
+<td>12</td>
+<td>role isolation, IDOR, PII, encryption, reports</td>
+</tr>
+<tr>
+<td>test_state_and_isolation.py</td>
+<td>4</td>
+<td>state transitions, ground-truth isolation</td>
+</tr>
+<tr>
+<td>test_taxonomy_mapping.py</td>
+<td>6</td>
+<td>mapping, one-to-many, normalization</td>
+</tr>
+</tbody>
+</table>
+<div class="mermaid">flowchart TD
+    E2E[E2E: run_e2e.py] --&gt; INT[Integration: test_api_smoke / test_security]
+    INT --&gt; UNIT[Unit: engines + scoring + decision + integrity]
+</div>
+<p><em>Figure 1.6 — Testing pyramid.</em></p>
+<hr />
+<h2 id="section-30-complete-data-flow">Section 30 — Complete Data Flow</h2>
+<div class="mermaid">flowchart TD
+    U[User] --&gt; FE[Frontend] --&gt; API[API] --&gt; AC[Auth/Role Context]
+    AC --&gt; CS[Case service] --&gt; CL[Classification] --&gt; NM[Network Mapping]
+    NM --&gt; EM[Evidence Mapping] --&gt; EC[Evidence Collection] --&gt; IA[Image Analysis]
+    IA --&gt; ES[Evidence Scoring] --&gt; IN[Integrity] --&gt; FD[Fair Decision] --&gt; EX[Explanation]
+    EX --&gt; AC2[Action] --&gt; DB[Database/Audit] --&gt; RP[Report] --&gt; UI[UI]
+</div>
+<p><em>Figure 1.7 — Complete data flow; every box maps to a real module.</em></p>
+<hr />
+<h2 id="section-32-error-handling">Section 32 — Error Handling</h2>
+<table>
+<thead>
+<tr>
+<th>Error</th>
+<th>Where</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Invalid role / missing id</td>
+<td><code>access.resolve_actor</code></td>
+<td>400</td>
+</tr>
+<tr>
+<td>Not owner of dispute</td>
+<td><code>access.ensure_can_view</code></td>
+<td>uniform 404 (no existence leak)</td>
+</tr>
+<tr>
+<td>Analyst-only action by non-analyst</td>
+<td><code>access.ensure_analyst</code></td>
+<td>403</td>
+</tr>
+<tr>
+<td>No encryption key</td>
+<td><code>evidence.upload</code></td>
+<td>503 (refuses plaintext)</td>
+</tr>
+<tr>
+<td>Bad base64</td>
+<td><code>evidence.upload</code></td>
+<td>400</td>
+</tr>
+<tr>
+<td>Model unavailable</td>
+<td>factories</td>
+<td>transparent DEMO fallback + mode badge</td>
+</tr>
+<tr>
+<td>Missing critical evidence</td>
+<td><code>decision.run</code></td>
+<td>forces REQUEST_MORE_EVIDENCE / ESCALATE</td>
+</tr>
+<tr>
+<td>Frontend empty state</td>
+<td>portals</td>
+<td>"No disputes for this merchant/card member."</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="section-33-observability-audit">Section 33 — Observability &amp; Audit</h2>
+<p>Every material action writes an <code>audit_events</code> row (actor, action, entity, before/after JSON,
+reason, UTC ts). After resolution, an analyst can reconstruct the full trace from
+<code>GET /api/cases/{id}/audit</code>. <code>GET /api/system</code> reports AI mode, NLP backend, GPU info.
+Pipeline stage timings are included in each SSE event (<code>elapsed_ms</code>). See Part 5 Figure for the
+live audit trail UI.</p>
+<p><strong>Example decision trace (real, synthetic case D-2026-07821):</strong></p>
+<pre><code>16:04:12 pipeline resolution_started            {&quot;status&quot;: &quot;MERCHANT_WINDOW&quot;}
+16:04:12 pipeline classification_completed      {&quot;type&quot;: &quot;QD-01&quot;, &quot;confidence&quot;: 0.97}
+16:04:12 pipeline network_mapping_completed     {&quot;reason_code&quot;: &quot;4553&quot;}
+16:04:13 pipeline evidence_mapping_completed    {&quot;required&quot;: 6}
+16:04:14 pipeline evidence_collection_completed {&quot;available&quot;: 5, &quot;missing&quot;: 1, &quot;completeness&quot;: 83}
+16:04:15 pipeline image_analysed                match=true (customer damage photograph)
+16:04:16 pipeline evidence_scoring_completed    {&quot;STRONG&quot;: 2, &quot;MODERATE&quot;: 3, &quot;WEAK&quot;: 1}
+16:04:17 pipeline integrity_check_completed     {&quot;suspicion&quot;: 0.09, &quot;flag&quot;: false}
+16:04:18 pipeline decision_calculated           {&quot;score&quot;: 0.415, &quot;action&quot;: &quot;AUTO_APPROVE&quot;, &quot;confidence&quot;: 0.809}
+16:04:18 pipeline explanation_generated         {&quot;rule&quot;: &quot;AMEX-C32&quot;, &quot;constrained&quot;: true}
+16:04:19 pipeline action_issued                 {&quot;action&quot;: &quot;AUTO_APPROVE&quot;, &quot;refund&quot;: 75000, &quot;status&quot;: &quot;DECIDED&quot;}
+</code></pre>
+<hr />
+<h2 id="section-34-design-decisions">Section 34 — Design Decisions</h2>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Alternatives</th>
+<th>Why chosen</th>
+<th>MVP benefit</th>
+<th>Production trade-off</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FastAPI</td>
+<td>Flask, Django</td>
+<td>async SSE, typed validation, auto OpenAPI</td>
+<td>fast demo APIs</td>
+<td>add auth/observability middleware</td>
+</tr>
+<tr>
+<td>React SPA</td>
+<td>Vue, server-render</td>
+<td>rich 3-portal UX, recharts/lucide</td>
+<td>polished demo</td>
+<td>SSR/SEO not needed</td>
+</tr>
+<tr>
+<td>SQLite</td>
+<td>PostgreSQL</td>
+<td>zero-setup, offline</td>
+<td>instant demo</td>
+<td>swap to PG (services are storage-agnostic)</td>
+</tr>
+<tr>
+<td>Deterministic fallback</td>
+<td>always-on models</td>
+<td>offline + auditable</td>
+<td>runs anywhere</td>
+<td>real models optional</td>
+</tr>
+<tr>
+<td>BART-MNLI</td>
+<td>fine-tuned classifier</td>
+<td>zero-shot, no training data</td>
+<td>works day one</td>
+<td>fine-tune later</td>
+</tr>
+<tr>
+<td>CLIP / BLIP VQA Base</td>
+<td>custom CV</td>
+<td>cross-modal + VQA, local</td>
+<td>credible image pipeline on 4 GB</td>
+<td>GPU pool</td>
+</tr>
+<tr>
+<td>Fernet</td>
+<td>AES-GCM raw, KMS</td>
+<td>standard authenticated encryption</td>
+<td>simple + safe</td>
+<td>move to KMS envelope</td>
+</tr>
+<tr>
+<td>Demo selectors</td>
+<td>JWT now</td>
+<td>keeps MVP minimal</td>
+<td>instant role demos</td>
+<td>swap in resolve_actor</td>
+</tr>
+<tr>
+<td>Server-side filtering</td>
+<td>client hiding</td>
+<td>security correctness</td>
+<td>passes IDOR tests</td>
+<td>keep</td>
+</tr>
+<tr>
+<td>CSV reports</td>
+<td>PDF/BI</td>
+<td>minimal, dependency-free</td>
+<td>quick win</td>
+<td>add BI later</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="section-35-limitations">Section 35 — Limitations</h2>
+<ul>
+<li><strong>MVP</strong>: single process, in-memory config cache, no real auth, no rate limiting.</li>
+<li><strong>Security</strong>: demo identity is trust-based (query params); a real attacker could spoof roles
+  until JWT is introduced. Encryption key is a local env var (no rotation/KMS).</li>
+<li><strong>AI</strong>: real models require torch/transformers + weights; DEMO mode is deterministic and
+  must not be presented as neural inference.</li>
+<li><strong>Scalability</strong>: SQLite single-writer; no queue/worker; evidence stored on local disk.</li>
+<li><strong>Data</strong>: fully synthetic; no PII beyond synthetic masked fields.</li>
+<li><strong>Production gaps</strong>: no monitoring/APM, no key rotation, no multi-tenant isolation.</li>
+</ul>
+<hr />
+<h2 id="section-36-future-roadmap">Section 36 — Future Roadmap</h2>
+<ul>
+<li><strong>Phase 1 (current MVP)</strong> — everything in this document. [IMPLEMENTED]</li>
+<li><strong>Phase 2</strong> — JWT/session auth in <code>resolve_actor</code>; RBAC claims. [FUTURE]</li>
+<li><strong>Phase 3</strong> — PostgreSQL, S3 + KMS envelope encryption, secret manager. [FUTURE]</li>
+<li><strong>Phase 4</strong> — Kafka evidence workers, horizontal API scaling, Redis cache. [FUTURE]</li>
+<li><strong>Phase 5</strong> — fine-tuned classifier, calibrated vision thresholds. [FUTURE]</li>
+<li><strong>Phase 6</strong> — OpenTelemetry, dashboards, drift + fairness monitoring. [FUTURE]</li>
+</ul>
+<hr />
+<h2 id="section-37-glossary">Section 37 — Glossary</h2>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Definition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Dispute</td>
+<td>A card member's challenge to a transaction.</td>
+</tr>
+<tr>
+<td>Card Member</td>
+<td>The consumer (cardholder).</td>
+</tr>
+<tr>
+<td>Merchant</td>
+<td>The business that processed the transaction.</td>
+</tr>
+<tr>
+<td>Analyst</td>
+<td>Internal operator reviewing escalated cases.</td>
+</tr>
+<tr>
+<td>Reason Code</td>
+<td>Network-specific code (e.g. Amex 4553) for a dispute type.</td>
+</tr>
+<tr>
+<td>Evidence</td>
+<td>Any artefact (image/document/structured record) bearing on a dispute.</td>
+</tr>
+<tr>
+<td>Evidence Score</td>
+<td>strength/reliability/relevance grade (STRONG/MODERATE/WEAK).</td>
+</tr>
+<tr>
+<td>BART / MNLI</td>
+<td>Seq2seq model / Multi-Genre NLI used for zero-shot classification.</td>
+</tr>
+<tr>
+<td>CLIP</td>
+<td>Contrastive image-text model (product verification).</td>
+</tr>
+<tr>
+<td>BLIP VQA Base</td>
+<td>Visual-question-answering model (<code>Salesforce/blip-vqa-base</code>) for Stage-B damage VQA; replaced BLIP-2 OPT-2.7B.</td>
+</tr>
+<tr>
+<td>VQA</td>
+<td>Visual question answering.</td>
+</tr>
+<tr>
+<td>PII</td>
+<td>Personally identifiable information.</td>
+</tr>
+<tr>
+<td>RBAC / ABAC</td>
+<td>Role- / attribute-based access control.</td>
+</tr>
+<tr>
+<td>BOLA/IDOR</td>
+<td>Broken object-level authorization (accessing others' objects by id).</td>
+</tr>
+<tr>
+<td>Fernet</td>
+<td>Authenticated encryption scheme (AES-128-CBC + HMAC-SHA256).</td>
+</tr>
+<tr>
+<td>SSE</td>
+<td>Server-Sent Events (streaming pipeline updates).</td>
+</tr>
+<tr>
+<td>Audit Event</td>
+<td>Immutable record of a material action.</td>
+</tr>
+<tr>
+<td>Demo Mode</td>
+<td>deterministic inference; Real Mode = neural models.</td>
+</tr>
+</tbody>
+</table></section><section class="part"><h1 style="border:none;color:#1677FF;font-size:13px;">Part 2 — Architecture Deep Dive</h1><h1 id="frictionless-architecture-deep-dive-part-2">Frictionless — Architecture Deep Dive (Part 2)</h1>
+<p>Covers: system architecture (Sec. 3), repository tour (Sec. 4), database model (Sec. 16),
+state machine (Sec. 17), scalability (Sec. 26). All descriptions verified against the source.</p>
+<hr />
+<h2 id="section-3-system-architecture">Section 3 — System Architecture</h2>
+<h3 id="31-layered-flow">3.1 Layered flow</h3>
+<div class="mermaid">flowchart TD
+    subgraph FE[&quot;Frontend (React SPA, Vite)&quot;]
+        P1[Landing] P2[Analyst Dashboard] P3[Case Workspace] P4[Merchant Portal]
+        P5[Card Member Portal] P6[Demo Page]
+    end
+    subgraph API[&quot;FastAPI API layer (routers/)&quot;]
+        R1[cases] R2[evidence] R3[merchant] R4[analyst] R5[reports] R6[analytics]
+        R7[identities] R8[health/meta] R9[pipeline SSE]
+    end
+    AC[access.py — Actor / scoping / ownership]
+    subgraph SVC[&quot;Services&quot;]
+        S1[store] S2[pipeline] S3[actions] S4[audit] S5[crypto] S6[pii]
+    end
+    subgraph ENG[&quot;Engines (pure logic)&quot;]
+        E1[classifier] E2[network_mapping] E3[evidence_engine] E4[scoring]
+        E5[integrity] E6[decision] E7[reasoning] E8[burden] E9[fairness] E10[vision_engine]
+    end
+    subgraph MOD[&quot;Model adapters (models/)&quot;]
+        M1[BARTMNLIClassifier] M2[DeterministicClassifier] M3[CLIPVisionModel]
+        M4[MockVisionModel] M5[BLIPVQA] M6[MockDamage] M7[nlp_preprocess spaCy]
+    end
+    DB[(SQLite file)]
+    SEC[(data/secure_evidence *.enc)]
+
+    FE --&gt; API
+    API --&gt; AC --&gt; SVC
+    SVC --&gt; ENG
+    E1 --&gt; MOD
+    E10 --&gt; MOD
+    SVC --&gt; DB
+    S5 --&gt; SEC
+    API --&gt; FE
+</div>
+<p><em>Figure 2.1 — Detailed architecture (all boxes exist in <code>backend/app</code> and <code>frontend/src</code>).</em></p>
+<h3 id="32-component-responsibilities">3.2 Component responsibilities</h3>
+<ul>
+<li><strong>Routers</strong> translate HTTP ↔ services; declare the <code>Actor</code> dependency; map domain errors
+  to 400/403/404/503. They contain no scoring logic.</li>
+<li><strong>access.py</strong> is the single authorization seam (see Part 3).</li>
+<li><strong>store.py</strong> assembles the case bundle and applies SQL scoping + PII projection.</li>
+<li><strong>pipeline.py</strong> orchestrates the 10 stages; writes audit + SSE.</li>
+<li><strong>actions.py</strong> implements merchant response recalculation and analyst overrides.</li>
+<li><strong>engines/</strong> are pure functions over dicts — trivially unit-testable and storage-agnostic.</li>
+<li><strong>models/</strong> hold the adapter interfaces; factories choose REAL vs DEMO. Resolution is
+  <strong>per model/stage</strong>: BART, CLIP (Stage A) and BLIP VQA Base (Stage B) each load independently
+  and fall back to their deterministic mock on failure, so one failure never disables another
+  (<code>models/vision/factory.py::_try_clip/_try_blip_vqa</code>). The loaded state is reported honestly by
+  <code>/api/system</code> and the UI. On the RTX 3050 Ti (4 GB): BART REAL, CLIP REAL, BLIP VQA REAL
+  (BLIP VQA Base replaced the too-large BLIP-2 OPT-2.7B).</li>
+</ul>
+<h3 id="33-how-data-moves">3.3 How data moves</h3>
+<ol>
+<li>SPA issues requests with identity query params (<code>identity.ts</code> → <code>api.ts</code>).</li>
+<li><code>resolve_actor</code> builds the <code>Actor</code>; <code>scope_clauses</code> restricts SQL; <code>ensure_can_view</code>
+   guards single objects.</li>
+<li>Reads return projected bundles; writes (response/upload/override) re-validate ownership.</li>
+<li>The pipeline mutates <code>disputes</code>/<code>evidence</code>, inserts <code>decisions</code>/<code>refunds</code>, appends
+   <code>audit_events</code>, and streams stage events over SSE.</li>
+</ol>
+<hr />
+<h2 id="section-4-repository-codebase-tour">Section 4 — Repository / Codebase Tour</h2>
+<pre><code>frictionless/
+├── backend/app/
+│   ├── main.py            app factory, router registration, SPA + asset mounts, index migration  [infra]
+│   ├── config.py          paths, AI_MODE, .env loader, SECURE_EVIDENCE_DIR, YAML config caches    [infra]
+│   ├── db.py              SQLite schema, connect/q/q1, ensure_indexes, jdumps/jloads              [infra]
+│   ├── system_info.py     GPU detection (torch/nvidia-smi), resolve_ai_mode                        [infra]
+│   ├── routers/           cases, evidence, merchant, analyst, reports, analytics,
+│   │                      identities, health, meta, pipeline (SSE)                                 [api]
+│   ├── services/          access, store, pipeline, actions, audit, crypto, pii                    [core]
+│   ├── engines/           classifier, network_mapping, evidence_engine, scoring,
+│   │                      integrity, decision, reasoning, burden, fairness, vision_engine          [core]
+│   └── models/            classification/{base,bart_mnli,deterministic,factory},
+│                          vision/{base,clip_model,blip_vqa_model,mock,factory}, nlp_preprocess      [ml]
+├── frontend/src/          App routes, pages/*, components/* (nav, pipeline, viewer, shared),
+│                          api.ts, identity.ts, styles.css                                          [ui]
+├── configuration/         taxonomy.yaml, network_mapping.yaml, evidence_rules.yaml,
+│                          decision.yaml, rules_kb.yaml                                             [config]
+├── data/                  curated_cases.json, amex_disputes.db (generated), secure_evidence/       [data]
+├── demo_assets/           evidence_images/*.jpg, evidence_documents/*.svg                          [data]
+├── scripts/               build_db, generate_synthetic, validate_data, run_e2e, run_evaluation,
+│                          tune_cases, make_doc_svgs, capture_screenshots, *.ps1                    [tooling]
+├── validation/            data_quality_report.json, taxonomy_validation_report.md                  [qa]
+├── evaluation/            results.json                                                             [qa]
+├── tests/                 10 test files, 64 tests                                                  [qa]
+└── docs/                  this documentation set                                                   [docs]
+</code></pre>
+<h3 id="41-key-functions-representative-excerpts">4.1 Key functions (representative excerpts)</h3>
+<p><code>services/access.py</code> — the authorization seam:</p>
+<pre><code class="language-python">def scope_clauses(actor, alias=&quot;d&quot;):            # SQL filter, one place only
+    if actor.is_analyst:    return [], []
+    if actor.is_merchant:   return [f&quot;{alias}.merchant_id = ?&quot;], [actor.merchant_id]
+    return [f&quot;{alias}.card_member_id = ?&quot;], [actor.card_member_id]
+
+def ensure_can_view(dispute, actor):            # uniform 404 — no existence leak
+    if dispute is None: raise HTTPException(404, &quot;case not found&quot;)
+    ...
+</code></pre>
+<p><code>engines/decision.py</code> — weighted scoring (see Section 10 in Part 1 for the math summary and
+Part 3/this doc for full formulas):</p>
+<pre><code class="language-python">for dim, weight in weights.items():             # per-category weights from decision.yaml
+    s, note = signals[dim]
+    score += weight * s                         # signal ∈ [-1, +1]
+action = action_for_score(score, thresholds)    # band table, configurable
+</code></pre>
+<p><code>services/pipeline.py</code> — every stage persists + audits before streaming (excerpt in Part 1 §5).</p>
+<p><code>services/crypto.py</code> — Fernet from env; refuses plaintext when unconfigured:</p>
+<pre><code class="language-python">def encrypt_bytes(data):
+    f = _fernet()
+    if f is None: raise RuntimeError(&quot;EVIDENCE_ENCRYPTION_KEY is not configured; refusing to store plaintext&quot;)
+    return f.encrypt(data)
+</code></pre>
+<hr />
+<h2 id="section-16-database-data-model">Section 16 — Database / Data Model</h2>
+<h3 id="161-tables-all-exist-in-dbpy-schema">16.1 Tables (all exist in <code>db.py</code> SCHEMA)</h3>
+<table>
+<thead>
+<tr>
+<th>Table</th>
+<th>Purpose</th>
+<th>Key fields</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>card_members</td>
+<td>consumers</td>
+<td>id, name, member_since, city, email_masked</td>
+</tr>
+<tr>
+<td>merchants</td>
+<td>businesses</td>
+<td>id, name, category, dispute_rate, response_rate</td>
+</tr>
+<tr>
+<td>products</td>
+<td>catalogue</td>
+<td>id, merchant_id, name, sku, price_inr, listing_image</td>
+</tr>
+<tr>
+<td>transactions</td>
+<td>charges</td>
+<td>id, card_member_id, merchant_id, product_id, amount_inr, txn_ts, auth_code</td>
+</tr>
+<tr>
+<td>shipments</td>
+<td>delivery proof</td>
+<td>id, transaction_id, carrier, tracking_no, status, gps_near_address, signed</td>
+</tr>
+<tr>
+<td>policies</td>
+<td>merchant policies</td>
+<td>id, merchant_id, supports_claim, window_days</td>
+</tr>
+<tr>
+<td>disputes</td>
+<td>core case</td>
+<td>id, case_no, card_member_id, merchant_id, internal_type, reason_code, status, decision_score/action/confidence, explanation(<em>facts), integrity</em>*, ctx_json, curated, demo_key</td>
+</tr>
+<tr>
+<td>evidence</td>
+<td>artefacts</td>
+<td>id, dispute_id, item, kind(image/document/structured/upload), source, asset_path, data_json, verified, strength, band, ai_analysis_json</td>
+</tr>
+<tr>
+<td>merchant_responses</td>
+<td>representments</td>
+<td>id, dispute_id, statement, evidence_added_json</td>
+</tr>
+<tr>
+<td>decisions</td>
+<td>decision history</td>
+<td>id, dispute_id, score, confidence, action, origin</td>
+</tr>
+<tr>
+<td>analyst_actions</td>
+<td>overrides</td>
+<td>id, dispute_id, analyst, action_taken, original_action, new_action, reason</td>
+</tr>
+<tr>
+<td>feedback</td>
+<td>learning loop</td>
+<td>id, dispute_id, ai_action, analyst_action, agreement</td>
+</tr>
+<tr>
+<td>audit_events</td>
+<td>immutable trail</td>
+<td>id, ts, actor, action, entity_type, entity_id, before/after_json, reason</td>
+</tr>
+<tr>
+<td>refunds</td>
+<td>refund records</td>
+<td>id, dispute_id, amount_inr, status</td>
+</tr>
+<tr>
+<td>internal_dispute_types</td>
+<td>36-type taxonomy</td>
+<td>code, label, category</td>
+</tr>
+<tr>
+<td>network_reason_codes</td>
+<td>Amex codes</td>
+<td>network, code, label</td>
+</tr>
+<tr>
+<td>network_mappings</td>
+<td>supplied mapping</td>
+<td>network, internal_code, reason_codes_json, discrepancy</td>
+</tr>
+<tr>
+<td>evidence_rules</td>
+<td>requirement matrix</td>
+<td>type_code, item, kind, source, critical</td>
+</tr>
+<tr>
+<td>ground_truth</td>
+<td>evaluation-only labels</td>
+<td>dispute_id, true_type, fair_outcome (never read by engines)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="162-er-diagram">16.2 ER diagram</h3>
+<div class="mermaid">erDiagram
+    card_members ||--o{ disputes : files
+    merchants ||--o{ disputes : disputed
+    merchants ||--o{ products : sells
+    products ||--o{ transactions : for
+    card_members ||--o{ transactions : makes
+    transactions ||--o| shipments : delivered_by
+    disputes ||--o{ evidence : supported_by
+    disputes ||--o{ merchant_responses : receives
+    disputes ||--o{ decisions : results_in
+    disputes ||--o{ analyst_actions : overridden_by
+    disputes ||--o{ feedback : trains
+    disputes ||--o{ refunds : refunds
+    disputes ||--o{ audit_events : audited_by
+    internal_dispute_types ||--o{ network_mappings : maps_to
+    network_mappings }o--|| network_reason_codes : references
+</div>
+<p><em>Figure 2.2 — ER diagram (simplified to implemented tables).</em></p>
+<h3 id="163-indexes-and-why-they-matter">16.3 Indexes and why they matter</h3>
+<p><code>idx_disputes_merchant(merchant_id)</code> and <code>idx_disputes_card_member(card_member_id)</code> back the
+role-scoped list/report queries, keeping them O(log n) as the dataset grows 8 → 10,000+.
+<code>idx_disputes_status</code>, <code>idx_evidence_dispute</code>, <code>idx_audit_entity</code> back dashboard, bundle and
+trail queries. Added idempotently via <code>db.ensure_indexes()</code> at startup (migrates old DBs).</p>
+<hr />
+<h2 id="section-17-state-machine-workflow">Section 17 — State Machine / Workflow</h2>
+<p>States (from <code>pipeline.py</code> STATUS_AFTER_ACTION + intake + analyst actions):</p>
+<table>
+<thead>
+<tr>
+<th>State</th>
+<th>Entered by</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FILED</td>
+<td>intake API</td>
+<td>dispute created</td>
+</tr>
+<tr>
+<td>MERCHANT_WINDOW</td>
+<td>seeded curated data</td>
+<td>awaiting merchant</td>
+</tr>
+<tr>
+<td>CLASSIFIED</td>
+<td>stage 01</td>
+<td>internal type assigned</td>
+</tr>
+<tr>
+<td>EVIDENCE_GATHERED</td>
+<td>stage 04</td>
+<td>collection complete</td>
+</tr>
+<tr>
+<td>DECIDED</td>
+<td>stage 10 (AUTO_APPROVE/AUTO_DENY/REPRESENT)</td>
+<td>automated outcome</td>
+</tr>
+<tr>
+<td>REQUESTED_EVIDENCE</td>
+<td>stage 10</td>
+<td>more evidence needed</td>
+</tr>
+<tr>
+<td>ESCALATED</td>
+<td>stage 10 or integrity flag</td>
+<td>human review</td>
+</tr>
+<tr>
+<td>RESOLVED</td>
+<td>analyst action</td>
+<td>final human outcome</td>
+</tr>
+</tbody>
+</table>
+<div class="mermaid">stateDiagram-v2
+    [*] --&gt; FILED
+    [*] --&gt; MERCHANT_WINDOW
+    FILED --&gt; CLASSIFIED
+    MERCHANT_WINDOW --&gt; CLASSIFIED
+    CLASSIFIED --&gt; EVIDENCE_GATHERED
+    EVIDENCE_GATHERED --&gt; DECIDED
+    EVIDENCE_GATHERED --&gt; REQUESTED_EVIDENCE
+    EVIDENCE_GATHERED --&gt; ESCALATED
+    REQUESTED_EVIDENCE --&gt; DECIDED
+    REQUESTED_EVIDENCE --&gt; ESCALATED
+    REQUESTED_EVIDENCE --&gt; RESOLVED
+    ESCALATED --&gt; RESOLVED
+    DECIDED --&gt; RESOLVED
+</div>
+<p><em>Figure 2.3 — State machine (transition table asserted in <code>tests/test_state_and_isolation.py</code>).</em></p>
+<p>Triggers: AI pipeline drives FILED/MERCHANT_WINDOW → … → DECIDED/REQUESTED/ESCALATED;
+merchant response triggers recalculation (may change action); analyst actions finalize to
+RESOLVED. Integrity flags convert automated outcomes into ESCALATED (never DENIED).</p>
+<hr />
+<h2 id="section-26-scalability">Section 26 — Scalability</h2>
+<h3 id="current-implementation">CURRENT IMPLEMENTATION</h3>
+<ul>
+<li><strong>Indexes</strong> on merchant_id/card_member_id/status/evidence/audit (16.3).</li>
+<li><strong>Server-side SQL filtering</strong> (no client-side global downloads).</li>
+<li><strong>Shared SQLite</strong> single file; WAL mode; <code>LIMIT 400</code> on list queries.</li>
+<li><strong>Deterministic engines</strong> are pure CPU functions (~ms per decision).</li>
+<li><strong>No caching layer</strong>; config cached in memory after first YAML read.</li>
+<li><strong>Async SSE</strong> streams pipeline results without blocking other requests.</li>
+<li><strong>Evidence storage</strong>: static demo assets + encrypted uploads on local disk.</li>
+</ul>
+<h3 id="future-scalability-plan-future">FUTURE SCALABILITY PLAN [FUTURE]</h3>
+<ul>
+<li>PostgreSQL (writes) + read replicas; Neo4j for relationship signals.</li>
+<li>Kafka for async evidence gathering; worker pools for vision inference.</li>
+<li>S3 object storage + KMS envelope encryption; CDN for static demo assets.</li>
+<li>Horizontal FastAPI replicas behind a load balancer; Redis for config/session cache.</li>
+<li>Pagination on list/report endpoints beyond current LIMIT. [PRODUCTION RECOMMENDATION]</li>
+</ul></section><section class="part"><h1 style="border:none;color:#1677FF;font-size:13px;">Part 3 — Security, Privacy & Threat Model</h1><h1 id="frictionless-security-privacy-threat-model-part-3">Frictionless — Security, Privacy &amp; Threat Model (Part 3)</h1>
+<p>Covers: role-based access &amp; data isolation (Sec. 12), PII/privacy (Sec. 13),
+encryption &amp; secure evidence (Sec. 14), threat model (Sec. 25).
+Everything below describes the <strong>implemented MVP</strong> unless tagged <strong>[FUTURE]</strong> /
+<strong>[PRODUCTION RECOMMENDATION]</strong>. See also <code>docs/LIMITATIONS.md</code>.</p>
+<hr />
+<h2 id="section-12-role-based-access-data-isolation">Section 12 — Role-Based Access &amp; Data Isolation</h2>
+<h3 id="121-model">12.1 Model</h3>
+<p>Three roles with server-side scoping. The single source of truth is
+<code>backend/app/services/access.py</code>:</p>
+<ul>
+<li><code>resolve_actor(role, merchant_id, card_member_id)</code> — FastAPI dependency. <strong>Today</strong> the
+  identity arrives as query params set by the demo selectors <strong>[MVP]</strong>; <strong>later</strong> only this
+  function changes to parse a JWT/session <strong>[FUTURE]</strong>.</li>
+<li><code>scope_clauses(actor, alias)</code> — returns the SQL WHERE fragment for list/report queries.</li>
+<li><code>ensure_can_view(dispute, actor)</code> — ownership check on a single object.</li>
+<li><code>ensure_analyst(actor)</code> — 403 for analyst-only endpoints.</li>
+</ul>
+<blockquote>
+<p><strong>SECURITY</strong> — Ownership failures return a <strong>uniform 404</strong> (<code>"case not found"</code>), not 403,
+so an attacker cannot probe whether another party's dispute exists (anti-enumeration).</p>
+</blockquote>
+<div class="mermaid">flowchart TD
+    REQ[Request with role + id params] --&gt; RA[resolve_actor]
+    RA --&gt;|analyst| ALL[no SQL restriction]
+    RA --&gt;|merchant| M[WHERE d.merchant_id = ?]
+    RA --&gt;|card_member| C[WHERE d.card_member_id = ?]
+    M --&gt; Q[Scoped SQL query]
+    C --&gt; Q
+    ALL --&gt; Q
+    Q --&gt; P[PII projection]
+    OBJ[Single-object access] --&gt; OC[ensure_can_view]
+    OC --&gt;|not owner| X[404 — no existence leak]
+</div>
+<p><em>Figure 3.1 — Role scoping and ownership enforcement.</em></p>
+<h3 id="122-role-access-matrix-implemented-only">12.2 Role-access matrix (implemented only)</h3>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Analyst</th>
+<th>Merchant</th>
+<th>Card Member</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Global dashboard/analytics</td>
+<td>✅</td>
+<td>❌</td>
+<td>❌</td>
+</tr>
+<tr>
+<td>List all disputes</td>
+<td>✅</td>
+<td>own only</td>
+<td>own only</td>
+</tr>
+<tr>
+<td>Case detail</td>
+<td>✅</td>
+<td>own only</td>
+<td>own only</td>
+</tr>
+<tr>
+<td>Evidence view</td>
+<td>✅</td>
+<td>own only</td>
+<td>own (summary)</td>
+</tr>
+<tr>
+<td>Encrypted receipt upload</td>
+<td>—</td>
+<td>own cases</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Encrypted download</td>
+<td>own scope</td>
+<td>own only</td>
+<td>own only</td>
+</tr>
+<tr>
+<td>Merchant response</td>
+<td>(demo allowed)</td>
+<td>own only</td>
+<td>❌</td>
+</tr>
+<tr>
+<td>Override / counterfactual / feedback</td>
+<td>✅</td>
+<td>❌ (403)</td>
+<td>❌ (403)</td>
+</tr>
+<tr>
+<td>Reports (summary + CSV)</td>
+<td>global</td>
+<td>own only</td>
+<td>own only</td>
+</tr>
+<tr>
+<td>Identity directory</td>
+<td>✅</td>
+<td>✅ (selector)</td>
+<td>✅ (selector)</td>
+</tr>
+</tbody>
+</table>
+<p>Enforcement points (verified by <code>tests/test_security.py</code>):
+* <code>GET /api/cases</code> — <code>scope_clauses</code> in <code>store.list_cases</code>.
+* <code>GET /api/cases/{id}</code>, <code>/api/evidence/{id}</code>, <code>/api/evidence/{id}/download</code>,
+  <code>/api/cases/{id}/audit</code> — <code>ensure_can_view</code>.
+* <code>POST /api/cases/{id}/merchant-response</code> — <code>ensure_can_view</code>.
+* <code>POST /api/cases/{id}/analyst-action</code>, <code>/counterfactual</code>, <code>GET /api/feedback</code> — <code>ensure_analyst</code>.
+* <code>GET /api/reports/*</code> — <code>scope_clauses</code> (server-side; never client-filtered).</p>
+<hr />
+<h2 id="section-13-pii-privacy">Section 13 — PII / Privacy</h2>
+<h3 id="131-what-pii-exists">13.1 What PII exists</h3>
+<p>Synthetic only: <code>card_members.name</code>, <code>email_masked</code>, <code>city</code>; transaction cities. <strong>No phone
+numbers and no street addresses exist in the schema</strong> (nothing to leak).</p>
+<h3 id="132-masking-helpers-servicespiipy">13.2 Masking helpers (<code>services/pii.py</code>)</h3>
+<pre><code class="language-python">mask_name(&quot;Rahul Sharma&quot;) -&gt; &quot;R•••• S•••••&quot;
+mask_email(&quot;ra•••@example.com&quot;) -&gt; &quot;r***@example.com&quot;
+mask_phone(&quot;+91 98765 43210&quot;) -&gt; &quot;******3210&quot;
+</code></pre>
+<h3 id="133-role-specific-projection-project_card_member-project_list_row">13.3 Role-specific projection (<code>project_card_member</code>, <code>project_list_row</code>)</h3>
+<ul>
+<li><strong>Merchant viewing a case</strong>: member name masked, email re-masked, <code>city</code> removed.</li>
+<li><strong>Merchant list rows</strong>: <code>customer_name</code> masked.</li>
+<li><strong>CSV exports</strong>: customer names masked for <strong>every</strong> role.</li>
+<li><strong>Card member</strong>: sees own record (own-name visibility is expected).</li>
+<li><strong>Analyst</strong>: full records in-app (operational need); exports still masked.</li>
+</ul>
+<h3 id="134-logging-considerations">13.4 Logging considerations</h3>
+<p>Audit rows carry amounts/statuses/actions, not contact details. Merchant statements are
+business content (truncated to 120 chars in audit), not PII fields.</p>
+<h3 id="135-implemented-vs-recommended">13.5 Implemented vs recommended</h3>
+<table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Masked email in DB; masking on projection; no phone/address</td>
+<td>[IMPLEMENTED]</td>
+</tr>
+<tr>
+<td>Uniform 404 anti-enumeration</td>
+<td>[IMPLEMENTED]</td>
+</tr>
+<tr>
+<td>Field-level encryption of PII columns</td>
+<td>[FUTURE]</td>
+</tr>
+<tr>
+<td>Data retention / deletion workflows</td>
+<td>[PRODUCTION RECOMMENDATION]</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="section-14-encryption-secure-evidence">Section 14 — Encryption &amp; Secure Evidence</h2>
+<h3 id="141-mechanism">14.1 Mechanism</h3>
+<p><code>services/crypto.py</code> uses <strong>Fernet</strong> (AES-128-CBC + HMAC-SHA256, authenticated encryption).
+Key source: env var <code>EVIDENCE_ENCRYPTION_KEY</code>, optionally loaded from a git-ignored <code>.env</code>
+(<code>config._load_dotenv</code>; real env vars win). The key is <strong>never hard-coded</strong> and <code>.env.example</code>
+contains no secret.</p>
+<h3 id="142-upload-flow-post-apievidenceupload">14.2 Upload flow (<code>POST /api/evidence/upload</code>)</h3>
+<ol>
+<li>Ownership validated (<code>ensure_can_view</code>).</li>
+<li>If <code>EVIDENCE_ENCRYPTION_KEY</code> unset → <strong>503</strong> (refuses to store plaintext; never pretends).</li>
+<li>Base64 body decoded (400 if invalid/empty).</li>
+<li><code>Fernet.encrypt</code> → written to <code>data/secure_evidence/{evidence_id}.enc</code> (git-ignored).</li>
+<li>Evidence row inserted with <code>kind='upload'</code>, <code>asset_path=NULL</code>,
+   <code>data_json={stored:"encrypted-at-rest", algorithm, original_filename, size_bytes}</code>.</li>
+<li>Audit event <code>evidence_uploaded_encrypted</code>.</li>
+</ol>
+<h3 id="143-download-flow-get-apievidenceiddownload">14.3 Download flow (<code>GET /api/evidence/{id}/download</code>)</h3>
+<p>Ownership validated → blob read → <code>Fernet.decrypt</code> → streamed with
+<code>Content-Disposition</code> using the original filename. Non-upload kinds → 404.
+Demo static assets (<code>/assets/...</code>) are <strong>not</strong> served through this endpoint and remain
+clearly separate, unencrypted demo material.</p>
+<div class="mermaid">flowchart TD
+    M[Merchant] --&gt; U[Upload receipt base64]
+    U --&gt; A[Authorization: ensure_can_view]
+    A --&gt;|not owner| X[404]
+    A --&gt; K{Key configured?}
+    K --&gt;|no| E503[503 — refuses plaintext]
+    K --&gt;|yes| ENC[Fernet encrypt]
+    ENC --&gt; ST[(data/secure_evidence/*.enc)]
+    D[Download request] --&gt; A2[Ownership validation]
+    A2 --&gt; DEC[Fernet decrypt] --&gt; DL[Stream original bytes]
+</div>
+<p><em>Figure 3.2 — Encrypted upload/download flow.</em></p>
+<blockquote>
+<p><strong>MVP NOTE</strong> — This is encryption-at-rest with a single local key.
+<strong>PRODUCTION NOTE</strong> — use a managed KMS/HSM with envelope encryption, per-tenant data keys,
+key rotation and access logging; store objects in S3 with bucket policies.</p>
+</blockquote>
+<hr />
+<h2 id="section-25-security-threat-model-mvp">Section 25 — Security Threat Model (MVP)</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Threat</th>
+<th>Attack surface</th>
+<th>Current mitigation</th>
+<th>Remaining limitation</th>
+<th>Production recommendation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Unauthorized dispute access (BOLA/IDOR)</td>
+<td><code>GET /api/cases/{id}</code></td>
+<td><code>ensure_can_view</code> → uniform 404</td>
+<td>identity is spoofable query params</td>
+<td>JWT + server-side claims</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Cross-merchant data access</td>
+<td>list/report endpoints</td>
+<td><code>scope_clauses</code> SQL filter</td>
+<td>same as above</td>
+<td>JWT + tenant claim</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Manipulated IDs in URLs</td>
+<td>all object endpoints</td>
+<td>ownership checks everywhere</td>
+<td>—</td>
+<td>keep + automated IDOR tests</td>
+</tr>
+<tr>
+<td>4</td>
+<td>PII leakage in responses</td>
+<td>bundles/exports</td>
+<td>masking + projection</td>
+<td>analyst sees names in-app</td>
+<td>field-level ACLs</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Unencrypted evidence at rest</td>
+<td>uploads</td>
+<td>Fernet + 503-if-no-key</td>
+<td>single local key, no rotation</td>
+<td>KMS envelope encryption</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Unauthorized file download</td>
+<td>download endpoint</td>
+<td>ownership before decrypt</td>
+<td>—</td>
+<td>signed URLs + audit</td>
+</tr>
+<tr>
+<td>7</td>
+<td>API misuse / abuse</td>
+<td>all endpoints</td>
+<td>none (no rate limiting)</td>
+<td>open CORS <code>*</code> for dev</td>
+<td>rate limits, locked CORS</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Sensitive info in logs</td>
+<td>audit trail</td>
+<td>no PII fields stored</td>
+<td>statements truncated only</td>
+<td>log DLP scanning</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Model-supply-chain risk</td>
+<td>real-model downloads</td>
+<td>DEMO default; models optional</td>
+<td>HF downloads unverified</td>
+<td>pinned hashes, private registry</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong>SECURITY</strong> — This is an MVP. It passes IDOR/PII/encryption tests but is <strong>not</strong> a
+production security posture: no authentication strength, no rate limiting, open CORS.</p>
+</blockquote></section><section class="part"><h1 style="border:none;color:#1677FF;font-size:13px;">Part 4 — API Reference</h1><h1 id="frictionless-api-reference-part-4">Frictionless — API Reference (Part 4)</h1>
+<p>Base URL (local): <code>http://127.0.0.1:8000</code>. Interactive docs: <code>/docs</code> (Swagger), <code>/redoc</code>.
+Source of truth: live OpenAPI spec (<code>/openapi.json</code>) — 28 endpoints.</p>
+<p><strong>Identity parameters (all role-aware endpoints):</strong> <code>role=analyst|merchant|card_member</code>
+(default <code>analyst</code>), plus <code>merchant_id</code> (required for <code>role=merchant</code>) or <code>card_member_id</code>
+(required for <code>role=card_member</code>). Missing/invalid → 400. Not owner → uniform <strong>404</strong>.</p>
+<hr />
+<h2 id="group-cases">Group: Cases</h2>
+<h3 id="get-apicases"><code>GET /api/cases</code></h3>
+<p>List disputes, scoped server-side. Params: <code>portal</code>, <code>curated</code>, identity.
+Response: <code>{count, cases[], role, synthetic_data}</code>. Example (merchant):</p>
+<pre><code class="language-json">{&quot;count&quot;: 1, &quot;role&quot;: &quot;merchant&quot;, &quot;cases&quot;: [{&quot;id&quot;:&quot;D-…&quot;,&quot;case_no&quot;:&quot;D-2026-07821&quot;,
+ &quot;merchant_id&quot;:&quot;M-2001&quot;,&quot;customer_name&quot;:&quot;R•••• S•••••&quot;,&quot;amount_inr&quot;:75000}]}
+</code></pre>
+<h3 id="get-apicasescase_id"><code>GET /api/cases/{case_id}</code></h3>
+<p>Full bundle (dispute, card_member [projected], merchant, transaction, product, shipment,
+policy, evidence[], merchant_responses[], decisions[], analyst_overrides[], audit_trail[]).
+Errors: 404 unknown or not-owned.</p>
+<h3 id="get-apicasesby-demodemo_key"><code>GET /api/cases/by-demo/{demo_key}</code></h3>
+<p>Resolve curated demo key → bundle (ownership still enforced). 404 otherwise.</p>
+<h3 id="post-apidisputes"><code>POST /api/disputes</code></h3>
+<p>Intake. Body: <code>{description, dropdown_selection, amount_inr, customer_name?, merchant_name?, product_name?}</code>.
+Response: <code>{id, status:"FILED", quick_classification_hint, hint_confidence}</code>. Errors: 400 non-positive amount.</p>
+<h3 id="get-apicasescase_idresolvestream-sse"><code>GET /api/cases/{case_id}/resolve/stream</code>  (SSE)</h3>
+<p>Runs the 10-stage pipeline; events <code>start</code>, <code>stage</code> (×10), <code>complete</code>. Each <code>stage</code> payload:
+<code>{seq, stage, title, detail, result, elapsed_ms}</code>. Errors: stream <code>error</code> event on failure.
+The <code>image_analysis</code> stage <code>detail</code> reports per-stage model status, e.g.
+<code>"3 image(s) analysed - Stage A · Product Verification — REAL · CLIP ViT-L/14 | Stage B ·
+Damage Assessment — DEMO · MockDamageAssessmentModel"</code> (values reflect the actual runtime).</p>
+<h3 id="get-apicasescase_idaudit"><code>GET /api/cases/{case_id}/audit</code></h3>
+<p>Audit trail. Ownership enforced. Response: <code>{events[]}</code>.</p>
+<h3 id="post-apicasescase_idmerchant-response"><code>POST /api/cases/{case_id}/merchant-response</code></h3>
+<p>Body: <code>{statement, evidence:[{item,kind,title,asset_path?,data?}]}</code>. Ownership enforced.
+Response: <code>{response_id, evidence_added[], recalculation:{score,action,confidence,before}}</code>.
+Errors: 400 empty statement; 404 unknown/not-owned.</p>
+<h3 id="post-apicasescase_idanalyst-action-analyst-only"><code>POST /api/cases/{case_id}/analyst-action</code>  (analyst only)</h3>
+<p>Body: <code>{analyst?, action: accept|modify|override|request_more_evidence|escalate, new_action?, reason?}</code>.
+Errors: 403 non-analyst; 400 invalid action or missing reason/new_action for modify/override;
+409 modify/override with no prior AI decision.</p>
+<h3 id="post-apicasescase_idcounterfactual-analyst-only"><code>POST /api/cases/{case_id}/counterfactual</code>  (analyst only)</h3>
+<p>Response: <code>{original, counterfactual, swapped_attributes, invariant, verdict, policy}</code>.
+409 if not yet classified.</p>
+<h3 id="get-apidemocases"><code>GET /api/demo/cases</code></h3>
+<p>Curated scenarios (data-driven; not a fixed count). Response: <code>{count, cases[]}</code>.</p>
+<hr />
+<h2 id="group-evidence">Group: Evidence</h2>
+<h3 id="get-apievidenceevidence_id"><code>GET /api/evidence/{evidence_id}</code></h3>
+<p>Detail incl. <code>data</code>, <code>ai_analysis</code>, <code>case</code>. Ownership enforced via parent dispute. 404 otherwise.</p>
+<h3 id="post-apievidenceupload"><code>POST /api/evidence/upload</code></h3>
+<p>Body: <code>{dispute_id, filename, content_b64, title?, item?}</code>. Response:
+<code>{id, stored:"encrypted-at-rest", algorithm:"Fernet (AES-128-CBC + HMAC-SHA256)", size_bytes}</code>.
+Errors: 404 not-owned; 400 bad base64/empty; 503 no encryption key.</p>
+<h3 id="get-apievidenceevidence_iddownload"><code>GET /api/evidence/{evidence_id}/download</code></h3>
+<p>Decrypt + stream (<code>application/octet-stream</code>). 404 for non-upload kinds / not-owned.</p>
+<hr />
+<h2 id="group-merchant-analyst-feedback">Group: Merchant / Analyst / Feedback</h2>
+<p>Covered above (<code>merchant-response</code>, <code>analyst-action</code>, <code>counterfactual</code>) plus:</p>
+<h3 id="get-apifeedback-analyst-only"><code>GET /api/feedback</code>  (analyst only)</h3>
+<p><code>{records[], total, agreement_rate, note}</code> — AI recommendation vs analyst final.</p>
+<hr />
+<h2 id="group-reports">Group: Reports</h2>
+<h3 id="get-apireportssummary"><code>GET /api/reports/summary</code></h3>
+<p>Scoped metrics: <code>{role, merchant_id?, card_member_id?, total_disputes, total_amount_inr,
+total_refunds_inr, pending, resolved, auto_approved, escalated_human_review, outcomes[],
+by_dispute_type[], by_reason_code[]}</code>.</p>
+<h3 id="get-apireportsdisputescsv"><code>GET /api/reports/disputes.csv</code></h3>
+<p>CSV attachment; columns: <code>case_no, filed_at, internal_type, reason_code, network, status,
+decision_action, amount_at_risk, refund_amount, decision_confidence, merchant_name, customer_ref</code>
+(customer masked for all roles).</p>
+<hr />
+<h2 id="group-analytics-analyst-oriented-global">Group: Analytics (analyst-oriented; global)</h2>
+<ul>
+<li><code>GET /api/analytics/summary</code> — command-center KPIs.</li>
+<li><code>GET /api/analytics/distributions</code> — <code>by_action, by_category, by_type, confidence_hist,
+  integrity, integrity_suspicion_hist, completeness_hist, resolution_time</code>.</li>
+<li><code>GET /api/analytics/trend</code> — daily filed vs auto (30 days).</li>
+</ul>
+<hr />
+<h2 id="group-identity-demo-selectors">Group: Identity (demo selectors)</h2>
+<ul>
+<li><code>GET /api/identities/merchants</code> → <code>{count, merchants:[{id,name,dispute_count}]}</code>.</li>
+<li><code>GET /api/identities/card-members</code> → <code>{count, card_members:[{id,name,dispute_count}]}</code>.</li>
+</ul>
+<blockquote>
+<p><strong>MVP NOTE</strong> — these directories exist only to power the demo selectors; a production
+deployment would remove them and derive identity from the authenticated token.</p>
+</blockquote>
+<hr />
+<h2 id="group-system-meta">Group: System / Meta</h2>
+<ul>
+<li><code>GET /api/health</code> → <code>{status:"ok", product, tagline, synthetic_data:true, offline_first:true}</code>.</li>
+<li><code>GET /api/system</code> → honest per-stage AI state. <code>ai</code> includes <code>requested_mode</code>,
+  <code>effective_mode</code>, <code>classification_backend</code>, <code>vision_backend</code> (a per-stage string derived from
+  the <strong>loaded</strong> factory state, e.g. <code>"Stage A: CLIP ViT-L/14 (real) + Stage B:
+  MockDamageAssessmentModel (demo)"</code>), <code>vision_stages.{A,B}.{name,model,mode}</code>, <code>torch_installed</code>,
+  <code>transformers_installed</code>, <code>gpu.{cuda_available,gpu_name,vram_gb,source}</code>, <code>offline_first</code>,
+  <code>external_api_dependency</code>. <code>vision</code> mirrors the per-stage <code>product_verification</code>/<code>damage_assessment</code>
+  <code>{model,mode}</code> plus legacy flat fields. A stage is reported <code>real</code> <strong>only</strong> if that model loaded.</li>
+<li><code>GET /api/taxonomy</code> → 36 internal types (6 categories).</li>
+<li><code>GET /api/network-codes</code> → Amex reason-code catalogue.</li>
+<li><code>GET /api/mapping</code> → supplied mapping + loaded rows.</li>
+<li><code>GET /api/validation/taxonomy-report</code> → markdown discrepancy report.</li>
+<li><code>GET /api/validation/data-quality</code> → data-quality JSON (9 checks).</li>
+</ul></section><section class="part"><h1 style="border:none;color:#1677FF;font-size:13px;">Part 5 — UI Guide</h1><h1 id="frictionless-ui-guide-part-5">Frictionless — UI Guide (Part 5)</h1>
+<p>All screenshots are <strong>real captures</strong> of the running application (post role-isolation),
+1366×768 unless noted, produced by <code>scripts/capture_screenshots.py</code> into <code>docs/figures/</code>.</p>
+<p>Routes (React Router): <code>/</code> landing · <code>/analyst</code> · <code>/analyst/case/:id</code> · <code>/demo</code> ·
+<code>/merchant</code> · <code>/merchant/case/:id</code> · <code>/cardmember</code> · <code>/cardmember/case/:id</code>.</p>
+<hr />
+<h2 id="section-19-page-by-page">Section 19 — Page-by-page</h2>
+<h3 id="191-landing-target-everyone">19.1 Landing (<code>/</code>) — target: everyone</h3>
+<p>Dark navy hero with headline <em>"Resolve disputes in minutes, not weeks."</em>, CTAs
+<em>Open Analyst Console</em> / <em>Explore Demo Cases</em>, four principle chips, the 10-layer pipeline
+strip, three audience cards, and the honesty notice (synthetic data + DEMO MODE labelling).
+Header (all pages): wordmark <strong>FRICTIONLESS / Dispute Resolution Intelligence</strong>, nav links,
+and the subtle <code>DEMO MODE · SYNTHETIC DATA</code> indicator (opens the system drawer).</p>
+<p><img alt="Landing" src="figures/fig01_landing.png" />
+<em>Figure 5.1 — Landing page.</em></p>
+<h3 id="192-analyst-dashboard-analyst-target-analyst">19.2 Analyst Dashboard (<code>/analyst</code>) — target: analyst</h3>
+<p>Metrics strip (total disputes, auto-resolved %, escalated, awaiting merchant, amount at risk,
+avg resolution, analyst hours saved, integrity flags). Chart row 1: filed-vs-auto trend,
+resolution donut (5 outcomes), categories bar. Row 2: evidence completeness, integrity
+suspicion histogram, confidence distribution. Bottom: curated demo cases table + feedback loop
+panel. Buttons: <strong>Export report (CSV)</strong> (downloads <code>/api/reports/disputes.csv</code>) and
+<strong>Run Live Demo</strong> (→ <code>/demo</code>). Clicking a case row opens the Case Workspace.</p>
+<p><img alt="Analyst dashboard" src="figures/fig13_analyst_dashboard.png" />
+<em>Figure 5.2 — Operations Command Center (1440×900).</em></p>
+<h3 id="193-demo-page-demo-target-presenter">19.3 Demo Page (<code>/demo</code>) — target: presenter</h3>
+<p>Compact scenario chips (title, party, amount, outcome badge) rendered from
+<code>/api/demo/cases</code> — data-driven, not hard-coded. Selecting a chip mounts the analyst
+Case Workspace for that case.</p>
+<p><img alt="Demo page" src="figures/fig22_demo_page.png" />
+<em>Figure 5.3 — Demo scenario selector.</em></p>
+<h3 id="194-case-workspace-caseid-all-three-roles">19.4 Case Workspace (<code>/*/case/:id</code>) — all three roles</h3>
+<p>Header: case number + action badge + integrity badge + status tag; parties line
+(member → merchant · product · amount); metadata row (filed, transaction, channel,
+dispute type, reason code, merchant dispute rate); analyst-only <strong>RUN AI RESOLUTION</strong>.
+Three columns: left = case overview, classification, burden of proof; center = evidence
+investigation grid (click → viewer), merchant response panel (merchant role) with
+<strong>encrypted receipt upload</strong>, audit trail; right = decision panel (score, action,
+confidence, refund, diverging contribution bars), integrity notice, explanation,
+analyst-only counterfactual + override form.</p>
+<p><img alt="Case workspace" src="figures/fig18_case_workspace_analyst.png" />
+<em>Figure 5.4 — Analyst case workspace, pre-decision.</em></p>
+<p><strong>Evidence viewer.</strong> Clicking a tile opens the modal: image stage with zoom controls;
+side panel with verification status, acquired date, strength, band, and — once scored —
+the AI assessment block — an aggregate badge plus <strong>per-stage</strong> REAL/DEMO badges and model names
+(Stage A · Product Verification, Stage B · Damage Assessment), Stage A match/similarity/threshold,
+Stage B damaged/severity/confidence + description. A stage shows REAL only if that model loaded.</p>
+<p><img alt="Evidence viewer pre-analysis" src="figures/fig08_evidence_analysis.png" />
+<em>Figure 5.5 — Evidence viewer before the pipeline (strength unscored).</em></p>
+<p><img alt="Evidence AI analysis" src="figures/fig08b_evidence_ai_analysis.png" />
+<em>Figure 5.6 — Evidence viewer after scoring: strength 0.87 STRONG, Stage A match 0.82 ≥ 0.70,
+Stage B SEVERE @ 0.86. Per-stage badges show each model's actual mode. Captured on a CPU host
+(both DEMO); on the RTX 3050 Ti both stages run REAL — Stage A CLIP ViT-L/14, Stage B
+BLIP VQA Base (<code>Salesforce/blip-vqa-base</code>).</em></p>
+<p><strong>Live pipeline.</strong> RUN AI RESOLUTION opens the overlay: numbered 10-stage timeline streaming
+via SSE; each row shows detail + elapsed ms; verdict banner on completion.</p>
+<p><img alt="Pipeline running" src="figures/fig19_ai_resolution_running.png" />
+<em>Figure 5.7 — Pipeline overlay (stages streaming).</em></p>
+<p><img alt="Verdict overlay" src="figures/fig20_decision_verdict_overlay.png" />
+<em>Figure 5.8 — Completed pipeline: RESOLVED IN FAVOUR OF CARD MEMBER · +0.41 · 81% · ₹75,000.</em></p>
+<p><img alt="Decision panel" src="figures/fig20b_decision_result_panel.png" />
+<em>Figure 5.9 — Post-decision workspace with contribution bars and explanation.</em></p>
+<h3 id="195-merchant-portal-merchant-target-merchant">19.5 Merchant Portal (<code>/merchant</code>) — target: merchant</h3>
+<p><strong>Select merchant</strong> dropdown (from <code>/api/identities/merchants</code>), "Showing disputes for: X ·
+scoped server-side", metrics strip, disputes table (member name masked), <strong>Export report (CSV)</strong>.
+Clicking a row opens the merchant Case Workspace (response window, evidence checklist,
+encrypted upload, submit response → recalculation message).</p>
+<p><img alt="Merchant portal" src="figures/fig14_merchant_portal.png" />
+<em>Figure 5.10 — Merchant portal scoped to ElectroMart; member shown as "R•••• S•••••".</em></p>
+<p><img alt="Merchant case upload" src="figures/fig07_merchant_case_evidence_upload.png" />
+<em>Figure 5.11 — Merchant case workspace with response form + encrypted upload.</em></p>
+<p><img alt="Merchant scoping at scale" src="figures/fig15_merchant_scoped_scale.png" />
+<em>Figure 5.12 — Merchant with 198 synthetic disputes: server-side scoping at scale.</em></p>
+<h3 id="196-card-member-portal-cardmember-target-card-member">19.6 Card Member Portal (<code>/cardmember</code>) — target: card member</h3>
+<p><strong>Select card member</strong> dropdown, own-disputes metrics, table, export button. Case view is the
+simplified trust-first layout: timeline, decision, refund, plain-language "why", evidence list —
+no scores, model names or internal taxonomy.</p>
+<p><img alt="Card member portal" src="figures/fig16_cardmember_portal.png" />
+<em>Figure 5.13 — Card member portal with selector.</em></p>
+<p><img alt="Card member case" src="figures/fig17_cardmember_scoped.png" />
+<em>Figure 5.14 — Card member case view (plain language).</em></p>
+<h3 id="197-system-drawer">19.7 System drawer</h3>
+<p>The header indicator opens the drawer: requested/effective AI mode, classification backend,
+<strong>per-stage</strong> vision backends (Stage A / Stage B each with model + real/demo), NLP backend,
+torch/transformers flags, CUDA/GPU details, offline-first notice. Values come from
+<code>GET /api/system</code> and reflect the <em>actually loaded</em> models. This is the only place hardware
+details appear (Section 9 requirement).</p>
+<p><img alt="System drawer" src="figures/fig_sys_drawer.png" />
+<em>Figure 5.15 — System &amp; model diagnostics drawer.</em></p>
+<h3 id="198-states">19.8 States</h3>
+<ul>
+<li>Loading: "Loading case…" / "Loading command center…" text.</li>
+<li>Empty: "No disputes for this merchant/card member." table row.</li>
+<li>Errors: notices with the API error message; missing identity → link back to portal.</li>
+</ul>
+<hr />
+<h2 id="section-21-ui-design-system">Section 21 — UI Design System</h2>
+<table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>Implementation (<code>frontend/src/styles.css</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Fonts</td>
+<td>Inter Variable (body) + Manrope Variable (headings), bundled via @fontsource (offline)</td>
+</tr>
+<tr>
+<td>Type scale</td>
+<td>page 24px; section 13–15px; body 12.5–13px; labels 10–11px uppercase; tabular numerals</td>
+</tr>
+<tr>
+<td>Palette</td>
+<td>navy <code>#0B1628/#12233D</code>; blue <code>#1677FF</code>; success <code>#0B8F6A</code>; warning <code>#C88719</code>; danger <code>#C83A3A</code>; neutrals <code>#F5F7FA/#EEF2F6</code>; text <code>#172033/#667085/#98A2B3</code></td>
+</tr>
+<tr>
+<td>Surfaces</td>
+<td><code>.panel</code> 1px borders, 8px radius, no heavy shadows; dividers over card stacks</td>
+</tr>
+<tr>
+<td>Status</td>
+<td>small 4px-radius badges: approve=green, deny/represent=red, request=amber, escalate=blue</td>
+</tr>
+<tr>
+<td>Evidence</td>
+<td>compact 52px thumbnails; STRONG/MODERATE/WEAK tinted chips</td>
+</tr>
+<tr>
+<td>Decision</td>
+<td>diverging centre-line contribution bars (green +/red −)</td>
+</tr>
+<tr>
+<td>Density</td>
+<td>tight rows so a case fits above the fold at 1366×768</td>
+</tr>
+<tr>
+<td>Responsive</td>
+<td>workspace collapses to single column &lt;1180px; metrics wrap</td>
+</tr>
+<tr>
+<td>A11y</td>
+<td>semantic headings, focus rings on inputs, icon+text buttons, contrast-safe tones</td>
+</tr>
+</tbody>
+</table>
+<p>Design rationale: an enterprise dispute-operations console — restraint, alignment and
+information density over decorative cards (see brief §17–21).</p></section><section class="part"><h1 style="border:none;color:#1677FF;font-size:13px;">Part 6 — Developer Guide</h1><h1 id="frictionless-developer-guide-part-6">Frictionless — Developer Guide (Part 6)</h1>
+<p>Setup, configuration, running, testing, troubleshooting. Windows-first (ASUS TUF / NVIDIA),
+but identical flow on Linux/macOS.</p>
+<hr />
+<h2 id="section-27-configuration">Section 27 — Configuration</h2>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Purpose</th>
+<th>Default</th>
+<th>Required</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AI_MODE</code></td>
+<td><code>auto</code> / <code>real</code> / <code>demo</code> model selection</td>
+<td><code>auto</code></td>
+<td>no</td>
+<td><code>demo</code></td>
+</tr>
+<tr>
+<td><code>DISPUTE_DB</code></td>
+<td>SQLite path</td>
+<td><code>data/amex_disputes.db</code></td>
+<td>no</td>
+<td><code>data/demo.db</code></td>
+</tr>
+<tr>
+<td><code>STAGE_DELAY</code></td>
+<td>SSE pacing seconds/stage</td>
+<td><code>0.85</code></td>
+<td>no</td>
+<td><code>0.5</code></td>
+</tr>
+<tr>
+<td><code>PIPELINE_FAST</code></td>
+<td><code>1</code> = zero pacing (tests)</td>
+<td><code>0</code></td>
+<td>no</td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td><code>EVIDENCE_ENCRYPTION_KEY</code></td>
+<td>Fernet key for encrypted uploads</td>
+<td>unset</td>
+<td>for uploads only</td>
+<td>(generate, keep secret)</td>
+</tr>
+</tbody>
+</table>
+<p><code>config.py</code> also caches the YAML configs (<code>configuration/*.yaml</code>): taxonomy, network mapping,
+evidence rules, decision thresholds/weights, rules KB. <code>.env</code> is loaded with
+<code>setdefault</code> semantics (real env vars win). <strong>Never commit <code>.env</code></strong> — see <code>.env.example</code>.</p>
+<p>Decision thresholds (<code>configuration/decision.yaml</code>): AUTO_APPROVE ≥ 0.40; RME 0.20–0.40;
+ESCALATE −0.25–0.20; REPRESENT −0.70–−0.25; AUTO_DENY ≤ −0.70. Classification gate 0.65.</p>
+<hr />
+<h2 id="section-28-installation-setup-windows-powershell">Section 28 — Installation &amp; Setup (Windows PowerShell)</h2>
+<pre><code class="language-powershell">winget install Python.Python.3.12
+winget install OpenJS.NodeJS.LTS
+# new terminal
+cd C:\path\to\frictionless
+py -3.12 -m venv .venv ; .\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+python -m spacy download en_core_web_sm        # optional; regex fallback otherwise
+
+# encryption key (local only)
+copy .env.example .env
+python -c &quot;from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())&quot;
+# paste the key into .env as EVIDENCE_ENCRYPTION_KEY=...
+
+# database + validation
+python scripts\build_db.py --synthetic 10000
+python scripts\validate_data.py
+python scripts\run_evaluation.py
+
+# frontend
+cd frontend ; npm install ; npm run build ; cd ..
+
+# backend
+cd backend ; uvicorn app.main:app --host 127.0.0.1 --port 8000
+# open http://127.0.0.1:8000
+</code></pre>
+<p>Optional GPU/real models: <code>pip install torch --index-url https://download.pytorch.org/whl/cu121</code>,
+<code>pip install transformers</code>, then <code>$env:AI_MODE="real"</code>.</p>
+<p><strong>Common errors:</strong> <code>uvicorn: command not found</code> → activate venv; <code>Database not found</code> →
+run build_db; blank page → rebuild frontend + hard refresh; encryption 503 → key not set.</p>
+<hr />
+<h2 id="section-29-running-the-system">Section 29 — Running the System</h2>
+<ul>
+<li><strong>Quick start:</strong> <code>pip install -r requirements.txt</code> → <code>python scripts\build_db.py --synthetic 10000</code>
+  → <code>cd frontend; npm i; npm run build</code> → <code>cd backend; uvicorn app.main:app --port 8000</code>.</li>
+<li><strong>Demo setup:</strong> open <code>/demo</code>, pick a scenario, click RUN AI RESOLUTION.
+  Helper: <code>scripts\start.ps1</code>, one-shot <code>scripts\setup.ps1</code>, verifier <code>scripts\verify.ps1</code>.</li>
+<li><strong>AI Real Mode:</strong> install torch+transformers; first run downloads BART-MNLI / CLIP / BLIP VQA Base
+  (cached in <code>%USERPROFILE%\.cache\huggingface</code>); UI badge flips to REAL MODE.</li>
+<li><strong>AI Demo Mode:</strong> default; deterministic inference, fully offline, labelled in the UI.</li>
+<li><strong>GPU Mode:</strong> <code>system_info.gpu_info()</code> probes <code>torch.cuda</code> then <code>nvidia-smi</code>; results appear
+  only in the system drawer and <code>/api/system</code> — never in primary UI.</li>
+</ul>
+<hr />
+<h2 id="testing-see-also-part-1-24">Testing (see also Part 1 §24)</h2>
+<pre><code class="language-powershell">pytest tests -q                                   # 64 unit/integration/security tests
+python scripts\run_e2e.py http://127.0.0.1:8000   # live E2E (intake→…→override→audit)
+$env:PIPELINE_FAST=&quot;1&quot;; python scripts\tune_cases.py   # prints all curated outcomes
+</code></pre>
+<p>Security tests to know: role isolation, cross-merchant/card-member IDOR (uniform 404),
+merchant/cardmember report scoping, PII masking, Fernet key from env, upload refusal without
+key, encrypted round-trip + cross-merchant download 404, pipeline regression.</p></section><section class="part"><h1 style="border:none;color:#1677FF;font-size:13px;">Part 7 — Diagram Collection</h1><h1 id="frictionless-diagram-collection-part-7">Frictionless — Diagram Collection (Part 7)</h1>
+<p>All diagrams correspond to implemented components (verified against <code>backend/app</code> and
+<code>frontend/src</code>). Diagrams also appear inline in Parts 1–6; this file is the consolidated set.</p>
+<h2 id="d1-system-architecture">D1 — System architecture</h2>
+<div class="mermaid">flowchart TD
+    FE[React SPA] --&gt; API[FastAPI routers]
+    API --&gt; AC[access.py Actor]
+    AC --&gt; ST[store.py]
+    AC --&gt; RP[reports.py]
+    AC --&gt; EV[evidence router]
+    ST --&gt; DB[(SQLite)]
+    API --&gt; PL[pipeline.py SSE]
+    PL --&gt; EN[engines: classify/map/collect/score/integrity/decide/explain]
+    EN --&gt; MD[model adapters REAL/DEMO]
+    EV --&gt; CR[crypto.py] --&gt; FS[(secure_evidence/*.enc)]
+    ST --&gt; AU[audit.py] --&gt; DB
+</div>
+<h2 id="d2-ai-model-pipeline-independent-per-stage-fallback">D2 — AI model pipeline (independent per-stage fallback)</h2>
+<div class="mermaid">flowchart TD
+    T[description] --&gt; BQ{BART loads?}
+    BQ --&gt;|yes| BR[BART-large-MNLI · REAL]
+    BQ --&gt;|no| BD[DeterministicClassifier · DEMO]
+    BR --&gt; CLS[classification + confidence]
+    BD --&gt; CLS
+    I[image evidence] --&gt; AQ{CLIP loads?}
+    AQ --&gt;|yes| AR[CLIP ViT-L/14 · REAL · Stage A]
+    AQ --&gt;|no| AD[MockVisionModel · DEMO · Stage A]
+    I --&gt; BQ2{BLIP VQA Base loads?}
+    BQ2 --&gt;|yes| BR2[BLIP VQA Base · REAL · Stage B]
+    BQ2 --&gt;|no| BD2[MockDamage · DEMO · Stage B]
+    AR --&gt; VA[verification]
+    AD --&gt; VA
+    BR2 --&gt; DA[damage assessment]
+    BD2 --&gt; DA
+    VA --&gt; EA[evidence analysis]
+    DA --&gt; EA
+    EA --&gt; DEC[decision engine]
+</div>
+<p><em>CLIP (Stage A) and BLIP VQA Base (Stage B) load independently — a VQA failure never disables
+CLIP. Tested RTX 3050 Ti (4 GB): BART REAL, CLIP REAL, BLIP VQA Base REAL (blip-vqa-base replaced
+the too-large BLIP-2 OPT-2.7B).</em></p>
+<h2 id="d2b-per-model-load-fallback">D2b — Per-model load / fallback</h2>
+<div class="mermaid">flowchart TD
+    M{Model available\nand loads?} --&gt;|yes| R[REAL]
+    M --&gt;|no| D[DEMO fallback]
+</div>
+<h2 id="d3-evidence-lifecycle">D3 — Evidence lifecycle</h2>
+<div class="mermaid">flowchart TD
+    TY[internal type] --&gt; RQ[required evidence rules.yaml]
+    RQ --&gt; CO[collect vs repository]
+    CO --&gt; VE[verification flags]
+    VE --&gt; SC[scoring: strength/band]
+    SC --&gt; DE[decision contributions]
+    UP[upload] --&gt; EN[Fernet encrypt] --&gt; ST[(.enc store)]
+    ST --&gt; DL[authorized decrypt]
+</div>
+<h2 id="d4-decision-engine">D4 — Decision engine</h2>
+<div class="mermaid">flowchart TD
+    S[scored evidence] --&gt; DIM[per-category dimension signals -1..+1]
+    DIM --&gt; W[weights × signals] --&gt; SC[score -1..+1]
+    SC --&gt; MC{missing critical?}
+    MC --&gt;|yes| RME[REQUEST_MORE_EVIDENCE / ESCALATE]
+    MC --&gt;|no| TH[threshold bands]
+    TH --&gt; FL{integrity flag?}
+    FL --&gt;|yes| ES[ESCALATE never deny]
+    FL --&gt;|no| ACT[AUTO_APPROVE / RME / ESCALATE / REPRESENT / AUTO_DENY]
+    ACT --&gt; CF[confidence model] --&gt; OUT[action + refund]
+</div>
+<h2 id="d5-role-based-access">D5 — Role-based access</h2>
+<div class="mermaid">flowchart TD
+    R[request role+id] --&gt; A[resolve_actor]
+    A --&gt;|analyst| ALL[full access]
+    A --&gt;|merchant| MS[SQL merchant_id = ?]
+    A --&gt;|card_member| CS[SQL card_member_id = ?]
+    MS --&gt; O[ensure_can_view per object]
+    CS --&gt; O
+    O --&gt;|not owner| X[404 uniform]
+</div>
+<h2 id="d6-encryption-flow">D6 — Encryption flow</h2>
+<div class="mermaid">flowchart TD
+    U[upload base64] --&gt; AU[authz] --&gt; K{key?}
+    K --&gt;|no| E[503]
+    K --&gt;|yes| F[encrypt] --&gt; S[(.enc)]
+    D[download] --&gt; AU2[authz] --&gt; G[decrypt] --&gt; R[stream]
+</div>
+<h2 id="d7-database-er-implemented-tables">D7 — Database ER (implemented tables)</h2>
+<div class="mermaid">erDiagram
+    card_members ||--o{ disputes : files
+    merchants ||--o{ disputes : disputed
+    transactions ||--o| disputes : triggers
+    disputes ||--o{ evidence : has
+    disputes ||--o{ decisions : results
+    disputes ||--o{ merchant_responses : receives
+    disputes ||--o{ analyst_actions : overridden
+    disputes ||--o{ feedback : trains
+    disputes ||--o{ refunds : refunds
+    disputes ||--o{ audit_events : audited
+</div>
+<h2 id="d8-state-machine">D8 — State machine</h2>
+<div class="mermaid">stateDiagram-v2
+    [*] --&gt; FILED
+    [*] --&gt; MERCHANT_WINDOW
+    FILED --&gt; CLASSIFIED
+    MERCHANT_WINDOW --&gt; CLASSIFIED
+    CLASSIFIED --&gt; EVIDENCE_GATHERED
+    EVIDENCE_GATHERED --&gt; DECIDED
+    EVIDENCE_GATHERED --&gt; REQUESTED_EVIDENCE
+    EVIDENCE_GATHERED --&gt; ESCALATED
+    REQUESTED_EVIDENCE --&gt; DECIDED
+    REQUESTED_EVIDENCE --&gt; ESCALATED
+    REQUESTED_EVIDENCE --&gt; RESOLVED
+    ESCALATED --&gt; RESOLVED
+    DECIDED --&gt; RESOLVED
+</div>
+<h2 id="d9d16-sequence-diagrams">D9–D16 — Sequence diagrams</h2>
+<h3 id="d9-createload-a-dispute">D9 Create/load a dispute</h3>
+<div class="mermaid">sequenceDiagram
+    participant U as User
+    participant FE as Frontend
+    participant API as FastAPI
+    participant DB as SQLite
+    U-&gt;&gt;FE: open /api-driven page
+    FE-&gt;&gt;API: GET /api/cases?role=… (+identity)
+    API-&gt;&gt;API: resolve_actor → scope_clauses
+    API-&gt;&gt;DB: scoped SELECT
+    DB--&gt;&gt;API: rows
+    API--&gt;&gt;FE: projected cases
+</div>
+<h3 id="d10-run-ai-resolution">D10 Run AI resolution</h3>
+<div class="mermaid">sequenceDiagram
+    participant FE
+    participant API
+    participant PL as pipeline.py
+    participant EN as engines
+    participant DB
+    FE-&gt;&gt;API: GET /api/cases/{id}/resolve/stream
+    API-&gt;&gt;PL: stream_events
+    loop 10 stages
+        PL-&gt;&gt;EN: run stage
+        EN--&gt;&gt;PL: result
+        PL-&gt;&gt;DB: persist + audit
+        PL--&gt;&gt;FE: SSE stage event
+    end
+    PL--&gt;&gt;FE: complete {action,score,confidence,refund}
+</div>
+<h3 id="d11-merchant-submits-evidence">D11 Merchant submits evidence</h3>
+<div class="mermaid">sequenceDiagram
+    participant M as Merchant UI
+    participant API
+    participant AC as actions.py
+    participant DB
+    M-&gt;&gt;API: POST merchant-response (role=merchant)
+    API-&gt;&gt;AC: ensure_can_view → merchant_response
+    AC-&gt;&gt;DB: insert response + evidence
+    AC-&gt;&gt;AC: recalculate (score→decision)
+    AC-&gt;&gt;DB: update dispute + decisions + audit
+    AC--&gt;&gt;M: recalculation result
+</div>
+<h3 id="d12-card-member-views-a-dispute">D12 Card member views a dispute</h3>
+<div class="mermaid">sequenceDiagram
+    participant C as Card Member UI
+    participant API
+    participant DB
+    C-&gt;&gt;API: GET /api/cases/{id} (role=card_member)
+    API-&gt;&gt;API: ensure_can_view
+    alt not owner
+        API--&gt;&gt;C: 404
+    else owner
+        API-&gt;&gt;DB: bundle
+        API--&gt;&gt;C: projected bundle (plain-language fields)
+    end
+</div>
+<h3 id="d13-analyst-reviews-a-case">D13 Analyst reviews a case</h3>
+<div class="mermaid">sequenceDiagram
+    participant A as Analyst UI
+    participant API
+    participant DB
+    A-&gt;&gt;API: GET case + audit (role=analyst)
+    API--&gt;&gt;A: full bundle
+    A-&gt;&gt;API: POST counterfactual
+    API--&gt;&gt;A: invariant=true
+    A-&gt;&gt;API: POST analyst-action (reason)
+    API-&gt;&gt;DB: analyst_actions + feedback + audit
+    API--&gt;&gt;A: final_action
+</div>
+<h3 id="d14-report-generation">D14 Report generation</h3>
+<div class="mermaid">sequenceDiagram
+    participant U as Any role UI
+    participant API as reports.py
+    participant DB
+    U-&gt;&gt;API: GET /api/reports/disputes.csv?role=…
+    API-&gt;&gt;API: scope_clauses(actor)
+    API-&gt;&gt;DB: scoped SELECT
+    DB--&gt;&gt;API: rows
+    API--&gt;&gt;U: CSV (customer names masked)
+</div>
+<h3 id="d15-encrypted-evidence-uploaddownload">D15 Encrypted evidence upload/download</h3>
+<div class="mermaid">sequenceDiagram
+    participant M as Merchant UI
+    participant API as evidence router
+    participant CR as crypto.py
+    participant FS as secure_evidence/
+    M-&gt;&gt;API: POST upload (base64)
+    API-&gt;&gt;API: ensure_can_view
+    API-&gt;&gt;CR: encrypt_bytes
+    CR-&gt;&gt;FS: write .enc
+    API-&gt;&gt;FS: (row asset_path=NULL, kind=upload)
+    API--&gt;&gt;M: {stored:&quot;encrypted-at-rest&quot;}
+    M-&gt;&gt;API: GET download
+    API-&gt;&gt;API: ensure_can_view
+    API-&gt;&gt;CR: decrypt_bytes
+    CR--&gt;&gt;API: plaintext
+    API--&gt;&gt;M: octet-stream
+</div>
+<h3 id="d16-role-scoped-api-request-generic">D16 Role-scoped API request (generic)</h3>
+<div class="mermaid">sequenceDiagram
+    participant FE
+    participant API
+    participant AC as access.py
+    FE-&gt;&gt;API: request + role/merchant_id/card_member_id
+    API-&gt;&gt;AC: resolve_actor
+    alt invalid
+        AC--&gt;&gt;API: 400
+    end
+    API-&gt;&gt;AC: scope_clauses / ensure_can_view / ensure_analyst
+    alt denied
+        AC--&gt;&gt;API: 404/403
+    end
+    API--&gt;&gt;FE: scoped response
+</div></section><section class="part"><h1 style="border:none;color:#1677FF;font-size:13px;">Part 8 — Changelog</h1><h1 id="frictionless-changelog-part-8">Frictionless — Changelog (Part 8)</h1>
+<h2 id="120-blip-vqa-base-replaces-blip-2-current">1.2.0 — BLIP VQA Base replaces BLIP-2 (current)</h2>
+<h3 id="changed">Changed</h3>
+<ul>
+<li><code>backend/app/models/vision/blip_vqa_model.py</code> (NEW adapter <code>BLIPVQADamageAssessmentModel</code>)
+  uses <code>BlipProcessor</code> + <code>BlipForQuestionAnswering</code> from <code>Salesforce/blip-vqa-base</code>
+  (CUDA fp16 when available, else CPU fp32; no offloading/quantization), preserving the
+  <code>DamageAssessmentModel.assess(...)</code> interface and the four VQA intents.</li>
+<li><code>backend/app/models/vision/factory.py</code> — <code>_try_blip_vqa()</code> loads the new adapter
+  independently; reporting adds per-stage <code>checkpoint</code> fields.</li>
+<li><code>backend/app/models/vision/clip_model.py</code> — minimal inference bug-fix so CLIP runs REAL
+  under current transformers (single-modality embedding via full forward); model unchanged.</li>
+<li><code>backend/app/models/vision/base.py</code>, <code>mock.py</code> — docstring/<code>checkpoint</code> attrs for reporting.</li>
+</ul>
+<h3 id="removed">Removed</h3>
+<ul>
+<li><code>backend/app/models/vision/blip2_model.py</code> (BLIP-2 OPT-2.7B adapter — too large for 4 GB).</li>
+</ul>
+<h3 id="tests">Tests</h3>
+<ul>
+<li><code>tests/test_vision_fallback.py</code> updated to the new adapter + name/checkpoint reporting tests
+  (7 vision tests; suite now 71).</li>
+</ul>
+<h3 id="verified">Verified</h3>
+<ul>
+<li>Real-inference smoke (<code>scripts/real_vision_smoke.py</code>): BLIP VQA Base + CLIP each performed one
+  genuine inference (CPU in CI; CUDA on the laptop).</li>
+</ul>
+<h3 id="documented">Documented</h3>
+<ul>
+<li>MODEL_SETUP / ARCHITECTURE / DIAGRAMS / PROJECT_DOCUMENTATION / JUDGE_QA / LIMITATIONS /
+  DEVELOPER_GUIDE / README updated to CLIP + BLIP VQA Base; PDF regenerated.</li>
+</ul>
+<h2 id="110-per-stage-ai-fallback-honest-reporting">1.1.0 — Per-stage AI fallback + honest reporting</h2>
+<h3 id="changed_1">Changed</h3>
+<ul>
+<li><code>backend/app/models/vision/factory.py</code> — decoupled CLIP (Stage A) and BLIP-2 (Stage B)
+  construction into independent <code>_try_clip</code>/<code>_try_blip2</code> try/except; one failure no longer
+  disables the other. <code>vision_info()</code> now returns per-stage <code>{model, mode}</code> + <code>stages.{A,B}</code>
+  (source of truth) while keeping legacy flat fields.</li>
+<li><code>backend/app/routers/health.py</code> — <code>/api/system</code> <code>ai.vision_backend</code> and new
+  <code>ai.vision_stages</code> derived from the <strong>loaded</strong> factory state (no overclaim).</li>
+<li><code>backend/app/services/pipeline.py</code> — Image Analysis SSE detail now per-stage
+  (<code>Stage A · … — REAL/DEMO · model | Stage B · …</code>).</li>
+<li><code>frontend/src/components/viewer.tsx</code> — evidence viewer shows aggregate + per-stage REAL/DEMO
+  badges and model names.</li>
+</ul>
+<h3 id="added">Added</h3>
+<ul>
+<li><code>tests/test_vision_fallback.py</code> (5 tests): CLIP-ok+BLIP-fail → A REAL/B DEMO; both-fail → both
+  DEMO; both-ok → both REAL; demo → both DEMO; reporting matches each stage + legacy fields.</li>
+</ul>
+<h3 id="documented_1">Documented</h3>
+<ul>
+<li>Per-stage resolution, RTX 3050 Ti (4 GB) verified config (BART REAL / CLIP REAL / BLIP-2 DEMO),</li>
+<li>independent-fallback diagrams, <code>/api/system</code> schema, per-stage UI wording across
+  MODEL_SETUP / ARCHITECTURE / DIAGRAMS / API_REFERENCE / UI_GUIDE / README. PDF regenerated.</li>
+</ul>
+<h3 id="not-changed">Not changed</h3>
+<ul>
+<li>Decision logic, classification logic, DB/schema, encryption, RBAC, BLIP-2/CLIP adapters,
+  unrelated UI.</li>
+</ul>
+<h2 id="100-security-documentation-mvp">1.0.0 — Security &amp; documentation MVP</h2>
+<h3 id="added-role-based-access-data-isolation">Added — role-based access &amp; data isolation</h3>
+<ul>
+<li><code>backend/app/services/access.py</code>: <code>Actor</code>, <code>resolve_actor</code> (demo-identity dependency),
+  <code>scope_clauses</code>, <code>ensure_can_view</code> (uniform 404), <code>ensure_analyst</code>.</li>
+<li>Server-side scoping on <code>/api/cases</code>, <code>/api/reports/*</code>; ownership checks on case detail,
+  evidence, audit, merchant-response; analyst-only guards (override/counterfactual/feedback).</li>
+<li><code>frontend/src/identity.ts</code> demo identity store; <code>api.ts</code> attaches identity to all requests.</li>
+<li>Identity selector UIs: Merchant "Select merchant", Card Member "Select card member",
+  "Showing disputes for …" lines; analyst export-report buttons.</li>
+<li><code>/api/identities/merchants</code> and <code>/api/identities/card-members</code> directories.</li>
+</ul>
+<h3 id="added-pii-protection">Added — PII protection</h3>
+<ul>
+<li><code>backend/app/services/pii.py</code> (<code>mask_name/email/phone</code>) + role projections in <code>store.py</code>;
+  customer names masked in all CSV exports; city removed for merchant views.</li>
+</ul>
+<h3 id="added-encrypted-evidence">Added — encrypted evidence</h3>
+<ul>
+<li><code>backend/app/services/crypto.py</code> (Fernet, <code>EVIDENCE_ENCRYPTION_KEY</code>),
+  <code>POST /api/evidence/upload</code> (503 without key), <code>GET /api/evidence/{id}/download</code>
+  (decrypt after ownership), <code>.env.example</code>, <code>.gitignore</code> entries, merchant upload UI.</li>
+</ul>
+<h3 id="added-reporting">Added — reporting</h3>
+<ul>
+<li><code>backend/app/routers/reports.py</code>: scoped <code>summary</code> + <code>disputes.csv</code>.</li>
+</ul>
+<h3 id="added-database">Added — database</h3>
+<ul>
+<li>Indexes <code>idx_disputes_merchant</code>, <code>idx_disputes_card_member</code> + <code>db.ensure_indexes()</code>
+  idempotent startup migration.</li>
+</ul>
+<h3 id="added-quality-docs">Added — quality &amp; docs</h3>
+<ul>
+<li><code>tests/test_security.py</code> (12 tests) — suite now <strong>64 tests</strong>.</li>
+<li>Documentation set: PROJECT_DOCUMENTATION, ARCHITECTURE (rewritten), SECURITY (rewritten),
+  API_REFERENCE, UI_GUIDE, DEVELOPER_GUIDE, DIAGRAMS, CHANGELOG + real screenshots
+  (<code>scripts/capture_screenshots.py</code>, <code>docs/figures/</code>), PDF build (<code>scripts/build_docs_pdf.py</code>).</li>
+</ul>
+<h3 id="changed_2">Changed</h3>
+<ul>
+<li><code>requirements.txt</code>: +<code>cryptography</code>.</li>
+<li><code>README.md</code>: professional entry point linking all docs.</li>
+</ul>
+<h3 id="not-changed_1">Not changed</h3>
+<ul>
+<li>All engine/model/pipeline logic (classification, scoring, integrity, decision, reasoning,
+  vision adapters, SSE pipeline) — untouched by the security/documentation work.</li>
+</ul>
+<h2 id="090-prior-mvp-context">0.9.0 — Prior MVP (context)</h2>
+<ul>
+<li>10-stage SSE pipeline; 36-type taxonomy; evidence/scoring/integrity/decision engines;
+  three portals; demo scenarios; synthetic dataset (10k) + 8 curated cases; audit trail;
+  counterfactual fairness; analyst override + feedback loop; DEMO/REAL model adapters.</li>
+</ul></section>
+    <script>
+      mermaid.initialize({ startOnLoad: true, theme: 'neutral', securityLevel: 'loose' });
+    </script></body></html>

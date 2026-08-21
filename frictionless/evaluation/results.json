@@ -1,0 +1,37 @@
+{
+  "dataset": "synthetic (10,000 records, seeded RNG 42)",
+  "records_evaluated": 10000,
+  "classification": {
+    "model": "DeterministicClassifier (DEMO MODE)",
+    "accuracy": 0.989,
+    "note": "Lexical-semantic baseline on template descriptions. The real deployment uses BART-large-MNLI zero-shot (target ~80% zero-shot, 95%+ after fine-tuning per the design doc).",
+    "top_confusions": {
+      "AR-02->AR-01": 110
+    }
+  },
+  "decision": {
+    "strict_agreement_with_fair_outcome": 0.481,
+    "auto_decision_count": 1184,
+    "auto_decision_direction_precision": 0.9772,
+    "note": "Strict agreement is low BY DESIGN: the engine is cost-asymmetric and prefers ESCALATE / REQUEST_MORE_EVIDENCE over risking a wrong automatic decision. The safety metric measures direction-correctness of decisions the system actually automates.",
+    "mapping": {
+      "CARD_MEMBER": [
+        "AUTO_APPROVE"
+      ],
+      "CARD_MEMBER_AFTER_PROOF": [
+        "AUTO_APPROVE",
+        "REQUEST_MORE_EVIDENCE"
+      ],
+      "MERCHANT": [
+        "AUTO_DENY",
+        "REPRESENT"
+      ],
+      "HUMAN_REVIEW": [
+        "ESCALATE_TO_ANALYST",
+        "REQUEST_MORE_EVIDENCE"
+      ]
+    }
+  },
+  "ground_truth_isolation": "ground_truth table is read only by this script and never by engines/",
+  "disclaimer": "All figures are mechanism-level results on synthetic data, not real-world accuracy."
+}

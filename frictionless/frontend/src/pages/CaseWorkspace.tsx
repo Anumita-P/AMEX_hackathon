@@ -1,0 +1,461 @@
+import { useCallback, useEffect, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import {
+  Zap, FileSearch, Scale, ShieldAlert, Image as ImageIcon, FileText, Table2,
+  ScrollText, GitCompareArrows, History, Store, User, ClipboardList, BadgeCheck, Lock,
+} from "lucide-react";
+import { api, fmtINR, pct, responseDeadline, statusLabel } from "../api";
+import { ActionBadge, AuditTrail, BandBadge, ContributionRows, FactRow, IntegrityBadge, SectionLabel } from "../components/shared";
+import { PipelineOverlay, usePipeline } from "../components/pipeline";
+import { EvidenceViewer } from "../components/viewer";
+
+const MERCHANT_EVIDENCE_OPTIONS = [
+  { item: "merchant_qc_record", kind: "document", title: "Pre-shipment QC / inspection record", asset_path: "/assets/evidence_documents/doc_qc_checklist.svg" },
+  { item: "merchant_packaging_qc", kind: "document", title: "Packaging & QC checklist", asset_path: "/assets/evidence_documents/doc_qc_checklist.svg" },
+  { item: "checkin_record", kind: "structured", title: "Check-in / usage record" },
+  { item: "cancellation_record", kind: "structured", title: "Cancellation / change log" },
+  { item: "settlement_status", kind: "structured", title: "Settlement / ARN proof" },
+  { item: "invoice", kind: "document", title: "Invoice copy", asset_path: "/assets/evidence_documents/doc_invoice.svg" },
+];
+
+export default function CaseWorkspace({ portal, caseId: propId }: { portal: "analyst" | "merchant" | "cardmember"; caseId?: string }) {
+  const params = useParams();
+  const id = propId || params.id;
+  const [bundle, setBundle] = useState<any>(null);
+  const [err, setErr] = useState("");
+  const [viewEv, setViewEv] = useState<any>(null);
+  const [cf, setCf] = useState<any>(null);
+  const [override, setOverride] = useState({ action: "accept", new_action: "AUTO_APPROVE", reason: "" });
+  const [overrideMsg, setOverrideMsg] = useState("");
+  const [respText, setRespText] = useState("");
+  const [respItems, setRespItems] = useState<string[]>([]);
+  const [respMsg, setRespMsg] = useState("");
+  const [upFile, setUpFile] = useState<File | null>(null);
+  const [upMsg, setUpMsg] = useState("");
+  const pipe = usePipeline();
+
+  // Identity comes from the authenticated session (bearer token) attached by the
+  // API client; the backend scopes every read to that actor server-side.
+  const load = useCallback(() => {
+    api.get(`/api/cases/${id}`).then(setBundle).catch(e => setErr(String(e)));
+  }, [id]);
+  useEffect(() => { load(); }, [load]);
+
+  if (err) return <div className="page"><div className="notice warn">{err} <Link to="/analyst">Back</Link></div></div>;
+  if (!bundle) return <div className="page muted">Loading case…</div>;
+
+  const d = bundle.dispute;
+  const decided = !!d.decision_action;
+  const explanationFacts = d.explanation_facts ? JSON.parse(d.explanation_facts) : null;
+  const burden = d.burden ? JSON.parse(d.burden) : null;
+  const integrityReasons = d.integrity_reasons ? JSON.parse(d.integrity_reasons) : [];
+  const isAnalyst = portal === "analyst";
+  const isMerchant = portal === "merchant";
+  const isMember = portal === "cardmember";
+
+  const runPipeline = () => pipe.run(d.id);
+
+  const submitResponse = async () => {
+    setRespMsg("");
+    try {
+      const evidence = MERCHANT_EVIDENCE_OPTIONS.filter(o => respItems.includes(o.item))
+        .map(o => ({ item: o.item, kind: o.kind, title: o.title, asset_path: o.asset_path || null, data: {} }));
+      const out = await api.post(`/api/cases/${d.id}/merchant-response`, { statement: respText, evidence });
+      setRespMsg(`Response received — evidence re-evaluated, decision recalculated: ${out.recalculation.action} (score ${out.recalculation.score})`);
+      setRespText(""); setRespItems([]);
+      load();
+    } catch (e: any) { setRespMsg(`Error: ${e.message}`); }
+  };
+
+  // Encrypted-at-rest receipt upload. The backend encrypts the file (Fernet) and
+  // stores it privately; it is only served back through the authorized download
+  // endpoint. Requires EVIDENCE_ENCRYPTION_KEY to be configured server-side.
+  const submitUpload = async () => {
+    setUpMsg("");
+    if (!upFile) return;
+    try {
+      const buf = await upFile.arrayBuffer();
+      let bin = "";
+      new Uint8Array(buf).forEach(b => { bin += String.fromCharCode(b); });
+      const out = await api.post("/api/evidence/upload", {
+        dispute_id: d.id, filename: upFile.name, content_b64: btoa(bin),
+        title: `Receipt — ${upFile.name}`, item: "uploaded_receipt",
+      });
+      setUpMsg("Receipt stored securely — it is visible only to authorised reviewers.");
+      setUpFile(null);
+      load();
+    } catch (e: any) { setUpMsg(`Error: ${e.message}`); }
+  };
+
+  const submitOverride = async () => {
+    setOverrideMsg("");
+    try {
+      const out = await api.post(`/api/cases/${d.id}/analyst-action`, {
+        analyst: "analyst.demo", action: override.action,
+        new_action: ["modify", "override"].includes(override.action) ? override.new_action : null,
+        reason: override.reason || null,
+      });
+      setOverrideMsg(`Recorded: ${out.original_action} → ${out.final_action} (feedback loop updated)`);
+      load();
+    } catch (e: any) { setOverrideMsg(`Error: ${e.message}`); }
+  };
+
+  const runCounterfactual = async () => {
+    setCf(null);
+    try { setCf(await api.post(`/api/cases/${d.id}/counterfactual`)); }
+    catch (e: any) { setCf({ error: String(e) }); }
+  };
+
+  /* ================= CARD MEMBER — simple, trust-first ================= */
+  if (isMember) {
+    const why = explanationFacts ? explanationFacts.filter((f: any) => f.weight != null).slice(0, 4) : [];
+    return (
+      <div className="page" style={{ maxWidth: 880 }}>
+        <Link to="/cardmember" className="small muted">← My disputes</Link>
+        <div className="panel mt" style={{ borderTop: "2px solid var(--blue)" }}>
+          <div className="panel-body">
+            <div className="row spread">
+              <div>
+                <div className="tiny muted">Dispute {d.case_no}</div>
+                <h2 style={{ fontSize: 16 }}>{bundle.product?.name || "Transaction"} · {fmtINR(d.amount_at_risk)}</h2>
+                <div className="small muted mt-8">against {bundle.merchant?.name}</div>
+              </div>
+              <ActionBadge action={d.decision_action} />
+            </div>
+            <div className="divider" />
+            <div className="tl">
+              <div className="tl-item done"><div className="tl-t">Filed</div><div className="tl-d">{(d.filed_at || "").slice(0, 10)} — we received your dispute</div></div>
+              <div className={`tl-item ${decided ? "done" : "muted"}`}><div className="tl-t">Evidence gathered</div><div className="tl-d">Transaction, delivery and merchant records collected automatically</div></div>
+              <div className={`tl-item ${decided ? "done" : "muted"}`}><div className="tl-t">Reviewed</div><div className="tl-d">Every piece of evidence scored independently</div></div>
+              <div className={`tl-item ${decided ? "done" : "muted"}`}><div className="tl-t">Decided</div><div className="tl-d">{decided ? "Outcome issued with full reasoning" : "In progress"}</div></div>
+            </div>
+          </div>
+        </div>
+
+        {decided && (
+          <div className="two-col mt">
+            <div className="panel"><div className="panel-body">
+              <SectionLabel icon={<BadgeCheck size={12} />}>Decision</SectionLabel>
+              <div style={{ fontSize: 14.5, fontWeight: 700 }}>
+                {d.decision_action === "AUTO_APPROVE" ? "Resolved in your favour" :
+                 d.decision_action === "AUTO_DENY" ? "Resolved in favour of the merchant" :
+                 d.decision_action === "REPRESENT" ? "Resolved in favour of the merchant" :
+                 d.decision_action === "REQUEST_MORE_EVIDENCE" ? "We need a little more evidence" :
+                 "Under human review"}
+              </div>
+              {d.refund_amount != null && (
+                <div className="notice good mt"><div><b>Refund: {fmtINR(d.refund_amount)}</b> will be credited to your card.</div></div>
+              )}
+              <div className="small muted mt">
+                {d.decision_action === "AUTO_APPROVE" ? "Next step: refund credited within 3–5 business days." :
+                 d.decision_action === "REQUEST_MORE_EVIDENCE" ? "Next step: we may ask for a little more information." :
+                 "Next step: a specialist will review your case."}
+              </div>
+            </div></div>
+            <div className="panel"><div className="panel-body">
+              <SectionLabel icon={<FileSearch size={12} />}>Why this decision</SectionLabel>
+              {why.map((f: any, i: number) => (
+                <div className="fact-chip" key={i}>
+                  <span className="f-dim">{f.dimension.replace(/_/g, " ")} ({Math.round(f.weight * 100)}%)</span>
+                  <span className="muted">{f.note}</span>
+                </div>
+              ))}
+              {!why.length && <div className="small muted">Your case is being prepared.</div>}
+            </div></div>
+          </div>
+        )}
+        <div className="panel mt"><div className="panel-body">
+          <SectionLabel icon={<ClipboardList size={12} />}>Evidence used ({bundle.evidence.length} items)</SectionLabel>
+          <div className="small muted">{bundle.evidence.map((e: any) => e.title).join(" · ")}</div>
+          <div className="tiny muted mt-8">You and the merchant see the same reasoning.</div>
+        </div></div>
+      </div>
+    );
+  }
+
+  /* ================= ANALYST + MERCHANT workspace ================= */
+  const dl = responseDeadline(d.filed_at);
+  return (
+    <div className="page">
+      {/* ---------- case header ---------- */}
+      <div className="case-head">
+        <div className="row spread" style={{ alignItems: "flex-start" }}>
+          <div style={{ minWidth: 0 }}>
+            <div className="ch-top">
+              <span className="ch-id mono">{d.case_no}</span>
+              <ActionBadge action={d.decision_action} />
+              <IntegrityBadge score={d.integrity_score} flag={d.integrity_flag} />
+              <span className="tag">{statusLabel(d.status)}</span>
+            </div>
+            <div className="ch-parties">
+              <b>{bundle.card_member?.name}</b> → <b>{bundle.merchant?.name}</b>
+              {"  ·  "}{bundle.product?.name} · <b className="num">{fmtINR(d.amount_at_risk)}</b>
+            </div>
+          </div>
+          {isAnalyst && (
+            <button className="btn btn-run" onClick={runPipeline}>
+              <Zap size={14} /> {decided ? "Re-run AI Resolution" : "RUN AI RESOLUTION"}
+            </button>
+          )}
+        </div>
+        <div className="ch-meta">
+          <div className="m-item"><div className="m-k">Filed</div><div className="m-v">{(d.filed_at || "").slice(0, 10)}</div></div>
+          <div className="m-item"><div className="m-k">Transaction</div><div className="m-v mono">{bundle.transaction?.auth_code}</div></div>
+          <div className="m-item"><div className="m-k">Channel</div><div className="m-v" style={{ textTransform: "capitalize" }}>{bundle.transaction?.channel}</div></div>
+          {isAnalyst && <div className="m-item"><div className="m-k">Dispute type</div><div className="m-v mono">{d.internal_type || "pending"}</div></div>}
+          <div className="m-item"><div className="m-k">Network reason code</div><div className="m-v mono">{d.reason_code ? `Amex ${d.reason_code}` : "—"}</div></div>
+          <div className="m-item"><div className="m-k">Merchant dispute rate</div><div className="m-v">{bundle.merchant?.dispute_rate}%</div></div>
+        </div>
+      </div>
+
+      {/* ---------- three-column workspace ---------- */}
+      <div className="ws">
+        {/* LEFT — case overview */}
+        <div className="ws-col">
+          <SectionLabel>Case overview</SectionLabel>
+          <FactRow k="Cardholder" v={bundle.card_member?.name} />
+          <FactRow k="Card" v={<span className="mono">•••• {bundle.card_member?.card_last4 || "0000"}</span>} />
+          <FactRow k="Merchant" v={bundle.merchant?.name} />
+          <FactRow k="Dispute" v={<span className="mono">{d.case_no}</span>} />
+          <FactRow k="Transaction" v={<span className="mono">TXN-{(d.transaction_id || "").replace(/^T-/, "") || "—"}</span>} />
+          <FactRow k="Amount at risk" v={<span className="num">{fmtINR(d.amount_at_risk)}</span>} />
+          <FactRow k="Evidence items" v={bundle.evidence.length} />
+          <FactRow k="Responses" v={bundle.merchant_responses?.length || 0} />
+          <div className="small muted mt-8" style={{ lineHeight: 1.55 }}>“{d.description}”</div>
+
+          {isAnalyst && (
+            <>
+              <SectionLabel style={{ marginTop: 14 }}>Classification</SectionLabel>
+              {d.internal_type ? (
+                <>
+                  <FactRow k="Category" v={<span className="badge tone-navy mono">{d.internal_type}</span>} />
+                  <FactRow k="Network" v="American Express" />
+                  <FactRow k="Reason code" v={<span className="mono">Amex {d.reason_code}</span>} />
+                </>
+              ) : <div className="small muted">Not classified yet — run the pipeline.</div>}
+            </>
+          )}
+
+          <SectionLabel style={{ marginTop: 14 }}>Burden of proof</SectionLabel>
+          {burden ? (
+            <>
+              <FactRow k="Borne by" v={burden.bearer} />
+              <div className="small mt-8" style={{ lineHeight: 1.5 }}>{burden.obligation}</div>
+              <div className="tiny muted mt-8">Satisfies with: {burden.satisfies_with?.join("; ")}</div>
+              <div className="tiny mt-8" style={{ color: "var(--amber-ink)" }}>If not met: {burden.default_if_not_met}</div>
+              {isAnalyst && <div className="tiny muted mt-8 mono">Rule [{burden.rule}]</div>}
+            </>
+          ) : <div className="small muted">Available after the pipeline runs.</div>}
+        </div>
+
+        {/* CENTER — evidence investigation */}
+        <div className="ws-col">
+          <div className="row spread mb">
+            <SectionLabel style={{ margin: 0 }} icon={<FileSearch size={12} />}>
+              Evidence investigation · {bundle.evidence.length} items
+            </SectionLabel>
+            <span className="tiny muted">click any item to inspect</span>
+          </div>
+          <div className="ev-grid">
+            {bundle.evidence.map((ev: any) => (
+              <div className="ev-tile" key={ev.id} onClick={() => setViewEv(ev)}>
+                <div className="ev-thumb">
+                  {ev.asset_path
+                    ? <img src={ev.asset_path} alt={ev.title} loading="lazy" />
+                    : ev.kind === "image" ? <ImageIcon size={20} /> : ev.kind === "document" ? <FileText size={20} /> : <Table2 size={20} />}
+                </div>
+                <div className="ev-info">
+                  <div className="ev-title">{ev.title}</div>
+                  <div className="ev-meta">
+                    <span className="ev-src">
+                      {ev.kind !== "structured" && <Lock size={10} style={{ verticalAlign: -1, marginRight: 3 }} />}
+                      {ev.source.replace(/_/g, " ")}{ev.kind !== "structured" ? " · Protected" : ""}
+                    </span>
+                    {ev.band
+                      ? <span className={`badge tone-${ev.band === "STRONG" ? "green" : ev.band === "MODERATE" ? "amber" : "red"}`} style={{ fontSize: 9.5 }}>
+                          {ev.band} · <span className="num">{ev.strength}</span>
+                        </span>
+                      : <span className="tiny muted">unscored</span>}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {isMerchant && (
+            <div className="mt">
+              <div className="row spread mb">
+                <SectionLabel style={{ margin: 0 }} icon={<Store size={12} />}>Your response window</SectionLabel>
+                {dl && !["RESOLVED", "DECIDED"].includes(d.status)
+                  ? <span className={`badge ${dl.daysLeft <= 3 ? "tone-red" : "tone-amber"}`}>deadline {dl.date} · {dl.daysLeft} days remaining</span>
+                  : <span className="tag">window closed</span>}
+              </div>
+              <div className="notice info mb">
+                <div>The evidence above is being reviewed. Add your side — a statement plus supporting
+                documents — and the decision will be recalculated.
+                <b> No response before the deadline defaults the outcome toward the card member.</b></div>
+              </div>
+              <div className="field">
+                <label>Response statement</label>
+                <textarea rows={3} value={respText} onChange={e => setRespText(e.target.value)}
+                          placeholder='e.g. "Pre-shipment QC confirms the screen was intact when packed."' />
+              </div>
+              <div className="field mt">
+                <label>Attach supporting evidence</label>
+                {MERCHANT_EVIDENCE_OPTIONS.map(o => (
+                  <label key={o.item} className="small row" style={{ gap: 8, padding: "3px 0", cursor: "pointer" }}>
+                    <input type="checkbox" checked={respItems.includes(o.item)}
+                           onChange={e => setRespItems(cur => e.target.checked ? [...cur, o.item] : cur.filter(x => x !== o.item))} />
+                    {o.title}
+                  </label>
+                ))}
+              </div>
+              <div className="field mt">
+                <label>Attach a receipt / bill</label>
+                <input type="file" onChange={e => setUpFile(e.target.files?.[0] || null)}
+                       style={{ fontSize: 12 }} />
+                <div className="tiny muted mt-8">Uploaded files are protected and visible only to authorised reviewers.</div>
+                <button className="btn btn-ghost btn-sm mt" disabled={!upFile} onClick={submitUpload}>
+                  Upload receipt
+                </button>
+                {upMsg && <div className="notice good mt"><div>{upMsg}</div></div>}
+              </div>
+              <button className="btn btn-primary mt" disabled={!respText.trim()} onClick={submitResponse}>Submit response</button>
+              {respMsg && <div className="notice good mt"><div>{respMsg}</div></div>}
+              {bundle.merchant_responses?.length > 0 && (
+                <div className="mt">
+                  <SectionLabel>Submitted responses</SectionLabel>
+                  {bundle.merchant_responses.map((r: any) => (
+                    <div className="fact-chip" key={r.id}><span className="f-dim">{(r.submitted_at || "").slice(0, 10)}</span>{r.statement}</div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {isAnalyst && (
+            <>
+              <SectionLabel style={{ marginTop: 16 }} icon={<History size={12} />}>Audit trail</SectionLabel>
+              <div className="wrap-scroll" style={{ maxHeight: 280 }}>
+                <AuditTrail events={bundle.audit_trail} limit={40} />
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* RIGHT — decision intelligence */}
+        <div className="ws-col ws-right">
+          <SectionLabel icon={<Scale size={12} />}>Decision</SectionLabel>
+          {!decided && (
+            <div className="small muted">
+              {isAnalyst ? "Run the pipeline to compute the decision." : "The decision is being prepared."}
+            </div>
+          )}
+          {decided && (
+            <>
+              <div className="decision-score">
+                {isAnalyst && (
+                  <span className="ds-val" style={{ color: d.decision_score > 0 ? "var(--green)" : d.decision_score < 0 ? "var(--red)" : "var(--amber)" }}>
+                    {d.decision_score >= 0 ? "+" : ""}{d.decision_score?.toFixed(2)}
+                  </span>
+                )}
+                <ActionBadge action={d.decision_action} />
+              </div>
+              {isAnalyst ? (
+                <>
+                  <div className="decision-stats">
+                    <div className="dstat"><div className="d-k">Confidence</div><div className="d-v">{pct(d.decision_confidence)}</div></div>
+                    <div className="dstat"><div className="d-k">Refund</div><div className="d-v">{d.refund_amount != null ? fmtINR(d.refund_amount) : "—"}</div></div>
+                    <div className="dstat"><div className="d-k">Integrity</div>
+                      <div className="d-v" style={{ fontSize: 12 }}>{d.integrity_flag ? <span style={{ color: "var(--amber)" }}>FLAG {Number(d.integrity_score).toFixed(2)}</span> : <span style={{ color: "var(--green)" }}>clear {Number(d.integrity_score ?? 0).toFixed(2)}</span>}</div></div>
+                    <div className="dstat"><div className="d-k">Scale</div><div className="d-v" style={{ fontSize: 12 }}>−1 merchant · +1 member</div></div>
+                  </div>
+                  <SectionLabel style={{ marginTop: 12 }}>Weighted contributions</SectionLabel>
+                  <ContributionRows contributions={Object.fromEntries((explanationFacts || []).filter((f: any) => f.weight != null).map((f: any) => [f.dimension, f]))} />
+                </>
+              ) : (
+                d.refund_amount != null && (
+                  <div className="notice good mt"><div><b>Refund: {fmtINR(d.refund_amount)}</b></div></div>
+                )
+              )}
+            </>
+          )}
+
+          {isAnalyst && d.integrity_flag ? (
+            <div className="notice flag mt">
+              <div><ShieldAlert size={13} style={{ verticalAlign: -2 }} /> <b>Advisory only — never auto-denies.</b>
+                <ul style={{ margin: "5px 0 0", paddingLeft: 15 }}>{integrityReasons.map((r: string, i: number) => <li key={i}>{r}</li>)}</ul>
+              </div>
+            </div>
+          ) : null}
+
+          {decided && (
+            <>
+              <SectionLabel style={{ marginTop: 14 }} icon={<ScrollText size={12} />}>Why this decision</SectionLabel>
+              <div className="expl-text">{d.explanation}</div>
+            </>
+          )}
+
+          {isAnalyst && decided && (
+            <>
+              <SectionLabel style={{ marginTop: 14 }} icon={<GitCompareArrows size={12} />}>Counterfactual fairness check</SectionLabel>
+              <button className="btn btn-ghost btn-sm" onClick={runCounterfactual}>Run attribute-swap simulation</button>
+              {cf?.error && <div className="notice warn mt"><div>{cf.error}</div></div>}
+              {cf && !cf.error && (
+                <div className="mt-8">
+                  <FactRow k="Original outcome" v={<ActionBadge action={cf.original.action} size="sm" />} />
+                  <FactRow k="Counterfactual" v={<ActionBadge action={cf.counterfactual.action} size="sm" />} />
+                  <FactRow k="Swapped attributes" v={<span className="tiny">{cf.swapped_attributes.join(", ")}</span>} />
+                  <div className={`notice ${cf.invariant ? "good" : "warn"} mt`}>
+                    <div>{cf.invariant ? "✓ Decision invariant" : "⚠ Outcome changed"} — {cf.verdict}</div>
+                  </div>
+                </div>
+              )}
+
+              <SectionLabel style={{ marginTop: 14 }} icon={<User size={12} />}>Analyst decision</SectionLabel>
+              <div className="field">
+                <label>Action</label>
+                <select value={override.action} onChange={e => setOverride(o => ({ ...o, action: e.target.value }))}>
+                  <option value="accept">Accept AI recommendation</option>
+                  <option value="modify">Modify outcome</option>
+                  <option value="override">Override outcome</option>
+                  <option value="request_more_evidence">Require more evidence</option>
+                  <option value="escalate">Escalate</option>
+                </select>
+              </div>
+              {["modify", "override"].includes(override.action) && (
+                <div className="field mt">
+                  <label>New outcome</label>
+                  <select value={override.new_action} onChange={e => setOverride(o => ({ ...o, new_action: e.target.value }))}>
+                    {["AUTO_APPROVE", "AUTO_DENY", "REPRESENT", "REQUEST_MORE_EVIDENCE", "ESCALATE_TO_ANALYST"].map(a =>
+                      <option key={a} value={a}>{a}</option>)}
+                  </select>
+                </div>
+              )}
+              <div className="field mt">
+                <label>Reason {["modify", "override"].includes(override.action) && <span style={{ color: "var(--red)" }}>*</span>}</label>
+                <textarea rows={2} value={override.reason} onChange={e => setOverride(o => ({ ...o, reason: e.target.value }))}
+                          placeholder="Required for modify/override — stored in the audit trail & feedback loop" />
+              </div>
+              <button className="btn btn-primary mt" onClick={submitOverride}>Record decision</button>
+              {overrideMsg && <div className="notice good mt"><div>{overrideMsg}</div></div>}
+              {bundle.analyst_overrides?.length > 0 && (
+                <div className="mt">
+                  {bundle.analyst_overrides.map((o: any) => (
+                    <div className="fact-chip" key={o.id}>
+                      <span className="f-dim">{o.action_taken}</span>
+                      <span className="muted">{o.original_action} → {o.new_action} · {o.reason}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+
+      <PipelineOverlay pipe={pipe} onClosed={load} />
+      {viewEv && <EvidenceViewer ev={viewEv} onClose={() => setViewEv(null)} />}
+    </div>
+  );
+}

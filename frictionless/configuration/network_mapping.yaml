@@ -1,0 +1,144 @@
+# ============================================================================
+# SUPPLIED NETWORK MAPPING  (authoritative for network-code mapping)
+# Maps INTERNAL dispute type -> network reason codes.
+#
+# IMPORTANT (per technical reference): this supplied mapping contains known
+# discrepancies vs. the technical taxonomy document (format variants such as
+# "QD-1", a retired code "FR-07", and one unresolved code "XX-01").
+# They are PRESERVED here exactly as supplied and documented in
+# validation/taxonomy_validation_report.md. The runtime normalizer resolves
+# format variants; unresolved codes fall back to the category default.
+# ============================================================================
+version: "supplied-2026-07"
+authoritative: true
+default_reason_code: "4555"   # Dispute - Not Otherwise Classified
+
+networks:
+  AMEX:
+    name: "American Express"
+    reason_codes:
+      - code: "4507"
+        label: "Fraud - Card Member Denies Transaction"
+        description: "Card member states they did not make the transaction (simplified demo label)."
+      - code: "4512"
+        label: "Fraud - Counterfeit Card"
+        description: "Counterfeit or skimmed card used (simplified demo label)."
+      - code: "4513"
+        label: "Fraud - Card Not Received"
+        description: "Card never received by member, used fraudulently (simplified demo label)."
+      - code: "4515"
+        label: "Fraud - Card Present"
+        description: "Fraudulent card-present transaction (simplified demo label)."
+      - code: "4517"
+        label: "Fraud - No Card Member Authorization"
+        description: "Transaction without card member authorization (simplified demo label)."
+      - code: "4521"
+        label: "No Card Member Authorization"
+        description: "Non-fraud authorization dispute (simplified demo label)."
+      - code: "4530"
+        label: "Card Member Does Not Recognize Transaction"
+        description: "Member cannot recall or recognize charge (simplified demo label)."
+      - code: "4534"
+        label: "Duplicate Processing"
+        description: "Same transaction processed more than once (simplified demo label)."
+      - code: "4541"
+        label: "Incorrect Amount"
+        description: "Charged amount differs from agreed amount (simplified demo label)."
+      - code: "4544"
+        label: "Cancellation of Recurring Transaction"
+        description: "Recurring charge after cancellation (simplified demo label)."
+      - code: "4553"
+        label: "Card Member Dispute - Merchandise / Services"
+        description: "Quality, non-receipt and service disputes (simplified demo label)."
+      - code: "4555"
+        label: "Dispute - Not Otherwise Classified"
+        description: "Fallback reason code (simplified demo label)."
+      - code: "4557"
+        label: "Credit Not Processed"
+        description: "Merchant credit/refund not processed (simplified demo label)."
+      - code: "4798"
+        label: "Fraud - Full Fraud Liability"
+        description: "Full fraud liability transfer (simplified demo label)."
+
+# ---- SUPPLIED MAPPING (preserved verbatim, including discrepancies) --------
+mappings:
+  AMEX:
+    - internal: "FR-01"
+      reason_codes: ["4507", "4798"]      # one-to-many: context selects the code
+      selector: "full_liability_if_confirmed_fraud"
+    - internal: "FR-02"
+      reason_codes: ["4512"]
+    - internal: "FR-03"
+      reason_codes: ["4513"]
+    - internal: "FR-05"
+      reason_codes: ["4517"]
+    - internal: "FR-06"
+      reason_codes: ["4530"]
+    - internal: "NR-01"
+      reason_codes: ["4553"]
+    - internal: "NR-02"
+      reason_codes: ["4553"]
+    - internal: "NR-03"
+      reason_codes: ["4553"]
+    - internal: "NR-04"
+      reason_codes: ["4553"]
+    - internal: "NR-05"
+      reason_codes: ["4553"]
+    - internal: "QD-01"
+      reason_codes: ["4553"]
+    - internal: "QD-02"
+      reason_codes: ["4553"]
+    - internal: "QD-03"
+      reason_codes: ["4553"]
+    - internal: "QD-04"
+      reason_codes: ["4553"]
+    - internal: "QD-05"
+      reason_codes: ["4553"]
+    - internal: "QD-06"
+      reason_codes: ["4553"]
+    - internal: "QD-07"
+      reason_codes: ["4553"]
+    - internal: "BA-01"
+      reason_codes: ["4534"]
+    - internal: "BA-02"
+      reason_codes: ["4541"]
+    - internal: "BA-03"
+      reason_codes: ["4541"]
+    - internal: "BA-04"
+      reason_codes: ["4557"]
+    - internal: "BA-05"
+      reason_codes: ["4555"]
+    - internal: "BA-06"
+      reason_codes: ["4544"]
+    - internal: "BA-07"
+      reason_codes: ["4534"]
+    - internal: "AR-01"
+      reason_codes: ["4530"]
+    - internal: "AR-02"
+      reason_codes: ["4521"]
+    - internal: "AR-03"
+      reason_codes: ["4521"]
+    - internal: "AR-04"
+      reason_codes: ["4544"]
+    - internal: "AR-05"
+      reason_codes: ["4555"]
+    - internal: "SP-01"
+      reason_codes: ["4553"]
+    - internal: "SP-02"
+      reason_codes: ["4553"]
+    - internal: "SP-03"
+      reason_codes: ["4553"]
+    - internal: "SP-04"
+      reason_codes: ["4553"]
+    - internal: "SP-05"
+      reason_codes: ["4555"]
+    # ---- known discrepancies, PRESERVED as supplied ----
+    - internal: "QD-1"                     # format variant of QD-01 (supplied as-is)
+      reason_codes: ["4553"]
+      note: "format variant of QD-01"
+    - internal: "FR-07"                    # retired in final taxonomy (supplied as-is)
+      reason_codes: ["4517"]
+      note: "retired code kept in supplied mapping"
+    - internal: "XX-01"                    # unresolved: no matching taxonomy code
+      reason_codes: ["4555"]
+      note: "unresolved supplied code"

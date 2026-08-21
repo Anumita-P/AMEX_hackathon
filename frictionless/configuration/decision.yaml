@@ -1,0 +1,89 @@
+# ============================================================================
+# DECISION ENGINE CONFIGURATION (all thresholds configurable here)
+# Score scale: -1.0 (favours merchant) .. +1.0 (favours card member)
+# ============================================================================
+version: "1.0"
+
+# Classification gate (Layer 1): below this confidence -> human classification
+classification_confidence_gate: 0.65
+
+# Decision bands. Checked top-down; first matching band wins.
+# (Bands are calibrated so that a clear, complete evidence lead of ~+0.40
+# resolves, matching the worked example D-2026-07821 at +0.41 -> AUTO-APPROVE.)
+thresholds:
+  - action: AUTO_APPROVE
+    min_score: 0.40
+  - action: REQUEST_MORE_EVIDENCE
+    min_score: 0.20
+    max_score: 0.40
+  - action: ESCALATE_TO_ANALYST
+    min_score: -0.25
+    max_score: 0.20
+  - action: REPRESENT
+    min_score: -0.70
+    max_score: -0.25
+  - action: AUTO_DENY
+    max_score: -0.70
+
+# Missing CRITICAL evidence can never auto-resolve: card-member-leaning cases
+# become REQUEST_MORE_EVIDENCE, anything else escalates.
+missing_critical_policy:
+  card_member_lean_min: 0.20
+
+# Integrity policy: advisory only. NEVER produces a deny by itself.
+integrity:
+  suspicion_review_threshold: 0.50     # >= this forces human review
+  max_decision_weight: 0.0             # integrity never enters the score directly
+  can_block_auto_decision: true        # forces ESCALATE, never DENY
+
+# Confidence model weights (components are all in [0,1])
+confidence:
+  w_classification: 0.24
+  w_completeness: 0.30
+  w_score_strength: 0.26               # min(1, |score| / decisive_score)
+  w_integrity: 0.14                    # (1 - suspicion)
+  decisive_score: 0.62
+  classification_input_cap: 0.95
+
+# Merchant history: capped, only breaks near-ties (fairness safeguard #3)
+merchant_history:
+  max_weight: 0.10
+  near_tie_band: 0.05
+
+# Cost asymmetry: within the escalate band, a small card-member lean is
+# allowed BEFORE deciding to escalate is triggered at the band edges.
+cost_asymmetry_lean: 0.0
+
+# Category-specific dimension weights (Layer 6)
+weights:
+  QD:   # damaged / description / wrong item
+    product_condition: 0.30
+    merchant_documentation: 0.20
+    delivery_proof: 0.10
+    return_policy: 0.20
+    customer_evidence: 0.20
+  NR:   # non-receipt
+    delivery_proof: 0.35
+    merchant_documentation: 0.20
+    customer_evidence: 0.25
+    transaction_context: 0.20
+  BA:   # billing anomalies
+    transaction_pattern: 0.40
+    merchant_documentation: 0.20
+    network_records: 0.25
+    customer_evidence: 0.15
+  FR:   # fraud / unrecognized
+    authentication_context: 0.35
+    device_location_context: 0.30
+    spending_pattern: 0.15
+    merchant_documentation: 0.20
+  AR:   # authorization / recurring
+    authorization_context: 0.35
+    merchant_documentation: 0.25
+    customer_evidence: 0.25
+    network_records: 0.15
+  SP:   # services
+    service_delivery_proof: 0.35
+    merchant_documentation: 0.25
+    customer_evidence: 0.20
+    communication_context: 0.20

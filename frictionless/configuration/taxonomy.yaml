@@ -1,0 +1,173 @@
+# ============================================================================
+# TECHNICAL DISPUTE TAXONOMY  (source: Technical Design Document)
+# 36 internal dispute types across 6 categories.
+# These are INTERNAL normalized codes. They are NOT network reason codes.
+# NOTE: synthetic/demo configuration - labels simplified for the prototype.
+# ============================================================================
+version: "1.2"
+source: "Technical Design Document - Exhaustive Dispute Taxonomy (36 types)"
+
+categories:
+  FR: "Fraud & Unauthorized Use"
+  NR: "Non-Receipt of Goods"
+  QD: "Quality & Description"
+  BA: "Billing & Processing Anomalies"
+  AR: "Authorization & Recurring"
+  SP: "Service & Subscription"
+
+types:
+  # ---- FRAUD & UNAUTHORIZED USE -------------------------------------------
+  - code: FR-01
+    label: "Card-present fraudulent use"
+    category: FR
+    keywords: [fraud, unrecognized, did not authorize, stolen, skimming, card present, pos transaction, swipe]
+  - code: FR-02
+    label: "Counterfeit card used"
+    category: FR
+    keywords: [counterfeit, cloned card, skimmed, magnetic stripe copied]
+  - code: FR-03
+    label: "Card never received, used fraudulently"
+    category: FR
+    keywords: [card never received, card not received, intercepted, card in mail]
+  - code: FR-04
+    label: "Card-not-present fraud (online)"
+    category: FR
+    keywords: [online transaction, card not present, ecommerce fraud, internet purchase i did not make]
+  - code: FR-05
+    label: "Identity theft / account takeover"
+    category: FR
+    keywords: [identity theft, account takeover, someone opened account, not me]
+  - code: FR-06
+    label: "Unrecognized transaction, card in possession"
+    category: FR
+    keywords: [don't recognize, do not recognize, unrecognized transaction, never made this purchase, card is with me]
+
+  # ---- NON-RECEIPT OF GOODS ------------------------------------------------
+  - code: NR-01
+    label: "Item not received"
+    category: NR
+    keywords: [not received, never received, package not delivered, item not arrived, no delivery, parcel missing]
+  - code: NR-02
+    label: "Partial shipment not received"
+    category: NR
+    keywords: [partial shipment, missing items from order, only part of order, incomplete delivery]
+  - code: NR-03
+    label: "Digital goods not delivered"
+    category: NR
+    keywords: [digital goods, download not received, no access code, software not delivered, gift card not received]
+  - code: NR-04
+    label: "Delivered to wrong address"
+    category: NR
+    keywords: [wrong address, delivered somewhere else, not my address, left at neighbour]
+  - code: NR-05
+    label: "Not received within guaranteed delivery window"
+    category: NR
+    keywords: [guaranteed delivery, delivery promise broken, late beyond guaranteed date]
+
+  # ---- QUALITY & DESCRIPTION ------------------------------------------------
+  - code: QD-01
+    label: "Damaged goods received"
+    category: QD
+    keywords: [damaged, damage, cracked, cracks, broken, shattered, dented, arrived damaged, screen cracked, defective on arrival, surface finish, finish issues]
+  - code: QD-02
+    label: "Merchandise not as described"
+    category: QD
+    keywords: [not as described, different from listing, misleading description, false advertising, wrong colour, wrong size]
+  - code: QD-03
+    label: "Wrong item received"
+    category: QD
+    keywords: [wrong item, wrong product, sent different item, different model, wrong sku]
+  - code: QD-04
+    label: "Defective / does not work"
+    category: QD
+    keywords: [does not work, defective, malfunction, won't turn on, stops working, dead on arrival]
+  - code: QD-05
+    label: "Missing parts or accessories"
+    category: QD
+    keywords: [missing parts, accessories missing, incomplete product, charger missing, manual missing]
+  - code: QD-06
+    label: "Counterfeit product received"
+    category: QD
+    keywords: [counterfeit item, fake product, replica, not genuine, knockoff]
+  - code: QD-07
+    label: "Significant quality deviation"
+    category: QD
+    keywords: [poor quality, cheap material, quality not as shown, substandard]
+  - code: QD-08
+    label: "Expired / spoiled goods received"
+    category: QD
+    keywords: [expired, spoiled, past expiry date, perishable damaged]
+
+  # ---- BILLING & PROCESSING ANOMALIES ----------------------------------------
+  - code: BA-01
+    label: "Duplicate processing of a transaction"
+    category: BA
+    keywords: [duplicate, charged twice, twice, two identical charges, double charge, billed two times]
+  - code: BA-02
+    label: "Incorrect amount charged"
+    category: BA
+    keywords: [wrong amount, incorrect amount, overcharged, charged more than price, amount differs]
+  - code: BA-03
+    label: "Incorrect currency / DCC error"
+    category: BA
+    keywords: [wrong currency, currency conversion, dynamic currency conversion, forex error]
+  - code: BA-04
+    label: "Credit / refund not processed"
+    category: BA
+    keywords: [refund not received, refund missing, credit not applied, promised refund, refund pending, refund was confirmed, credit is missing, received the credit, confirmed my refund]
+  - code: BA-05
+    label: "Paid by alternate means, still charged"
+    category: BA
+    keywords: [paid by cash, paid by another card, paid by upi, already paid differently]
+  - code: BA-06
+    label: "Recurring charge after cancellation"
+    category: BA
+    keywords: [charged after cancellation, recurring after cancel, subscription cancelled but charged]
+  - code: BA-07
+    label: "Split-tender / posting error"
+    category: BA
+    keywords: [split payment error, posting error, wrong installment]
+
+  # ---- AUTHORIZATION & RECURRING ---------------------------------------------
+  - code: AR-01
+    label: "Unrecognized authorization / no recall"
+    category: AR
+    keywords: [no memory of transaction, authorization unknown, pre-auth unknown]
+  - code: AR-02
+    label: "Amount differs from authorization"
+    category: AR
+    keywords: [authorized less, final amount higher than authorized, tip added, amount exceeded authorization]
+  - code: AR-03
+    label: "No authorization obtained"
+    category: AR
+    keywords: [no authorization, force posted, offline charge without approval]
+  - code: AR-04
+    label: "Recurring transaction not cancelled per agreement"
+    category: AR
+    keywords: [membership kept charging, gym keeps charging, recurring not stopped, keeps charging, keep charging, supposed to stop, kept charging]
+  - code: AR-05
+    label: "Trial conversion without consent"
+    category: AR
+    keywords: [free trial converted, trial charged, auto enrolled paid plan]
+
+  # ---- SERVICE & SUBSCRIPTION --------------------------------------------------
+  - code: SP-01
+    label: "Service not provided"
+    category: SP
+    keywords: [service not provided, service not rendered, service was not provided, never stayed, appointment cancelled by merchant, hotel not provided, no-show, no show, reschedule]
+  - code: SP-02
+    label: "Event cancelled / postponed"
+    category: SP
+    keywords: [event cancelled, concert cancelled, match postponed, show cancelled, cancelled but, postponed, event was cancelled, concert was cancelled]
+  - code: SP-03
+    label: "Booking not honoured"
+    category: SP
+    keywords: [booking not honoured, not honoured, no room available, reservation refused, overbooked, booking was not honoured]
+  - code: SP-04
+    label: "Service materially below contracted standard"
+    category: SP
+    keywords: [service below standard, not what was promised, partial service only]
+  - code: SP-05
+    label: "Membership / subscription access dispute"
+    category: SP
+    keywords: [membership access denied, access denied, access was denied, subscription blocked, account locked despite payment, subscription is paid]

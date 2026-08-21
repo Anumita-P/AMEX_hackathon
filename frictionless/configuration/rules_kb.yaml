@@ -1,0 +1,70 @@
+# ============================================================================
+# RULE KNOWLEDGE BASE (RAG source for grounded reasoning)
+# Simplified, synthetic-demo rule texts used for citations.
+# In production this would be the official network rulebooks.
+# ============================================================================
+rules:
+  - id: "AMEX-C32"
+    network: AMEX
+    title: "Merchandise condition on arrival"
+    text: >
+      Where a card member reports merchandise received damaged, the merchant
+      bears the burden of demonstrating the item was undamaged at the time of
+      shipment (e.g. pre-shipment inspection or QC evidence). Verified
+      photographic evidence of damage supports the card member's claim.
+      (Simplified demo rule text.)
+  - id: "AMEX-C33"
+    network: AMEX
+    title: "Merchandise not as described"
+    text: >
+      If goods delivered differ materially from the listing (model, SKU or
+      description), the card member is entitled to a remedy unless the merchant
+      proves the description was accurate. (Simplified demo rule text.)
+  - id: "AMEX-D11"
+    network: AMEX
+    title: "Proof of delivery"
+    text: >
+      A merchant discharges the burden for non-receipt claims by providing
+      delivery evidence to the address on file: carrier scan, signature, or
+      geo-tagged delivery photograph. (Simplified demo rule text.)
+  - id: "AMEX-D24"
+    network: AMEX
+    title: "Duplicate processing"
+    text: >
+      Where the same amount is charged more than once for a single order
+      (same merchant, amount and near-identical timestamp with a single order
+      reference), the duplicate amount must be credited. (Simplified demo text.)
+  - id: "AMEX-C08"
+    network: AMEX
+    title: "Credit not processed"
+    text: >
+      A merchant that confirms a refund must show settlement evidence
+      (credit posted or valid acquisition reference number) within the
+      required window. (Simplified demo rule text.)
+  - id: "AMEX-F10"
+    network: AMEX
+    title: "No card member authorization"
+    text: >
+      Fraud or unrecognized-transaction claims are assessed on authentication,
+      device and location context. Behavioural signals are advisory and never
+      sufficient alone to deny a claim. (Simplified demo rule text.)
+  - id: "AMEX-S21"
+    network: AMEX
+    title: "Services not provided as described"
+    text: >
+      For services, the merchant must demonstrate the service was rendered as
+      booked (check-in, usage or attendance records). Absent such records the
+      claim defaults toward the card member unless conflicting evidence exists.
+      (Simplified demo rule text.)
+  - id: "FAIR-01"
+    network: ALL
+    title: "Fairness - demographic blindness"
+    text: >
+      Decision features never include name, age, gender, ethnicity or card
+      tier. Merchant history is capped at 10% weight and only breaks near-ties.
+  - id: "FAIR-02"
+    network: ALL
+    title: "Fairness - cost asymmetry"
+    text: >
+      Denying a genuine victim is treated as the costlier error. Uncertain
+      cases escalate to a human analyst rather than auto-deny.

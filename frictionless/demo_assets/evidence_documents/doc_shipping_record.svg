@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1040" viewBox="0 0 800 1040" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="800" height="1040" fill="#ffffff"/>
+  <rect width="800" height="120" fill="#0e1a2f"/>
+  <circle cx="86" cy="60" r="26" fill="#2563eb"/>
+  <text x="86" y="67" font-size="20" font-weight="700" fill="#ffffff" text-anchor="middle">Ur</text>
+  <text x="130" y="52" font-size="22" font-weight="700" fill="#ffffff">UrbanKart</text>
+  <text x="130" y="78" font-size="13" fill="#9fb0c8">SYNTHETIC DEMO DOCUMENT - NOT A REAL RECORD</text>
+  <text x="730" y="52" font-size="14" fill="#9fb0c8" text-anchor="end">SHIP-SS-441020-SYN</text>
+  <text x="730" y="74" font-size="14" fill="#9fb0c8" text-anchor="end">02 Aug 2026</text>
+  <text x="70" y="175" font-size="30" font-weight="700" fill="#0e1a2f">Shipping Record</text>
+  <rect x="70" y="192" width="72" height="5" rx="2" fill="#2563eb"/>
+  <rect x="50" y="230" width="700" height="382" rx="10" fill="#f4f6fa" stroke="#e3e8f0"/>
+  
+    <text x="70" y="330" font-size="16" fill="#5b6472">Order</text>
+    <text x="330" y="330" font-size="16" font-weight="600" fill="#0e1a2f">UK-88213 (Aurora Bluetooth Speaker)</text>
+    <line x1="70" y1="344" x2="730" y2="344" stroke="#e3e8f0" stroke-width="1"/>"
+
+    <text x="70" y="376" font-size="16" fill="#5b6472">Carrier</text>
+    <text x="330" y="376" font-size="16" font-weight="600" fill="#0e1a2f">SwiftShip</text>
+    <line x1="70" y1="390" x2="730" y2="390" stroke="#e3e8f0" stroke-width="1"/>"
+
+    <text x="70" y="422" font-size="16" fill="#5b6472">Tracking No.</text>
+    <text x="330" y="422" font-size="16" font-weight="600" fill="#0e1a2f">SS-441020-SYN</text>
+    <line x1="70" y1="436" x2="730" y2="436" stroke="#e3e8f0" stroke-width="1"/>"
+
+    <text x="70" y="468" font-size="16" fill="#5b6472">Dispatched</text>
+    <text x="330" y="468" font-size="16" font-weight="600" fill="#0e1a2f">31 Jul 2026, 09:12 IST</text>
+    <line x1="70" y1="482" x2="730" y2="482" stroke="#e3e8f0" stroke-width="1"/>"
+
+    <text x="70" y="514" font-size="16" fill="#5b6472">Delivered</text>
+    <text x="330" y="514" font-size="16" font-weight="600" fill="#0e1a2f">02 Aug 2026, 11:37 IST</text>
+    <line x1="70" y1="528" x2="730" y2="528" stroke="#e3e8f0" stroke-width="1"/>"
+
+    <text x="70" y="560" font-size="16" fill="#5b6472">Delivery point</text>
+    <text x="330" y="560" font-size="16" font-weight="600" fill="#0e1a2f">Registered address - Mumbai 400001</text>
+    <line x1="70" y1="574" x2="730" y2="574" stroke="#e3e8f0" stroke-width="1"/>"
+
+    <text x="70" y="606" font-size="16" fill="#5b6472">Proof attached</text>
+    <text x="330" y="606" font-size="16" font-weight="600" fill="#0e1a2f">Delivery scan + GPS + signature</text>
+    <line x1="70" y1="620" x2="730" y2="620" stroke="#e3e8f0" stroke-width="1"/>"
+
+  <text x="70" y="672" font-size="15" fill="#334155">Carrier confirmation: parcel delivered to the address registered on the order. Geo</text>
+<text x="70" y="698" font-size="15" fill="#334155">-tag within 12 metres of the registered address; delivery photograph and signature</text>
+<text x="70" y="724" font-size="15" fill="#334155"> captured at handover.</text>
+
+  
+    <g transform="rotate(-8 400 810)">
+      <rect x="230" y="780" width="340" height="58" rx="8" fill="none" stroke="#0e7490" stroke-width="2.5" opacity="0.85"/>
+      <text x="400" y="816" font-size="20" font-weight="700" fill="#0e7490" text-anchor="middle" letter-spacing="2">DELIVERY CONFIRMED</text>
+    </g>
+  <text x="400" y="985" font-size="13" fill="#94a3b8" text-anchor="middle">Generated for the Frictionless hackathon prototype. All data synthetic. No real PII or card data.</text>
+  <text x="400" y="1008" font-size="12" fill="#cbd5e1" text-anchor="middle">Frictionless - evidence-first dispute resolution</text>
+</svg>

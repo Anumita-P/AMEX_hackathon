@@ -1,0 +1,268 @@
+{
+  "_notice": "Synthetic extension disputes (curated=0). They reuse the EXISTING card members / merchants / schema of curated_cases.json so several demo identities have more than one dispute. Decided at DB-build time by the same demo-mode engines; no ground-truth rows (they are not part of the evaluation set).",
+  "cases": [
+    {
+      "id": "D-9001",
+      "demo_key": "rahul-duplicate-charge",
+      "case_no": "D-2026-09001",
+      "filed_at": "2026-08-05T09:10:00Z",
+      "status": "FILED",
+      "dropdown_selection": "Duplicate charge",
+      "description": "I was charged twice for the same USB-C dock I added to my 28 July laptop order from ElectroMart. Two identical charges of 3499 rupees appear one minute apart with different auth codes. I received a single dock, so one of the charges must be reversed.",
+      "card_member_id": "CM-1001",
+      "merchant_id": "M-2001",
+      "product": {
+        "id": "P-9001",
+        "name": "USB-C Dock 6-in-1",
+        "sku": "ELM-DOCK-61",
+        "price_inr": 3499,
+        "listing_image": null,
+        "reference_description": "6-in-1 USB-C dock, aluminium body, 100W power delivery"
+      },
+      "transaction": {
+        "id": "T-9001",
+        "amount_inr": 3499,
+        "txn_ts": "2026-07-28T11:43:00Z",
+        "auth_code": "AUTH-771258",
+        "channel": "online",
+        "device": "known-device-web",
+        "location_city": "Delhi",
+        "authenticated": 1
+      },
+      "ctx": {
+        "claim": "duplicate",
+        "merchant_doc_items": ["settlement_status"],
+        "amount_at_risk": 3499
+      },
+      "integrity_ctx": {
+        "prior_disputes_90d": 1,
+        "merchant_dispute_rate_pct": 2.1,
+        "txn_hour": 11,
+        "device_known": true,
+        "location_matches": true,
+        "prior_cm_merchant_disputes": 1
+      },
+      "evidence": [
+        {
+          "item": "billing_statement",
+          "kind": "structured",
+          "source": "card_member",
+          "title": "Statement showing two identical charges",
+          "verified": 1,
+          "data": {
+            "charge_auth_codes": ["AUTH-771201", "AUTH-771258"],
+            "same_amount": true,
+            "minutes_apart": 1
+          }
+        },
+        {
+          "item": "settlement_status",
+          "kind": "structured",
+          "source": "merchant",
+          "title": "Settlement / ARN proof",
+          "verified": 1,
+          "data": {
+            "settled_count": 2,
+            "arn_second_charge": null
+          }
+        },
+        {
+          "item": "customer_statement",
+          "kind": "structured",
+          "source": "card_member",
+          "title": "Card member statement",
+          "verified": 0,
+          "data": {
+            "statement": "One order, one dock delivered, two identical charges a minute apart. Please reverse the second charge."
+          }
+        }
+      ]
+    },
+    {
+      "id": "D-9002",
+      "demo_key": "arjun-refund-missing",
+      "case_no": "D-2026-09002",
+      "filed_at": "2026-08-06T14:35:00Z",
+      "status": "FILED",
+      "dropdown_selection": "Refund not credited",
+      "description": "UrbanKart approved my refund for the returned TrueBuds earbuds and the return pickup reached their warehouse on 25 July, but the promised refund never arrived - refund pending for ten days on my statement. I have the return tracking and the refund approval email.",
+      "card_member_id": "CM-1002",
+      "merchant_id": "M-2002",
+      "product": {
+        "id": "P-9002",
+        "name": "TrueBuds Wireless Earbuds (returned)",
+        "sku": "UK-TB-200",
+        "price_inr": 8499,
+        "listing_image": null,
+        "reference_description": "TrueBuds true-wireless earbuds, charcoal, USB-C case"
+      },
+      "transaction": {
+        "id": "T-9002",
+        "amount_inr": 8499,
+        "txn_ts": "2026-07-12T16:20:00Z",
+        "auth_code": "AUTH-664120",
+        "channel": "online",
+        "device": "known-device-app",
+        "location_city": "Mumbai",
+        "authenticated": 1
+      },
+      "shipment": {
+        "id": "S-9001",
+        "carrier": "Delhivery",
+        "tracking_no": "DV-55210-RET",
+        "status": "RETURNED",
+        "delivered_at": "2026-07-25T12:00:00Z",
+        "delivery_city": "Gurugram",
+        "gps_near_address": 1,
+        "signed": 1
+      },
+      "ctx": {
+        "claim": "refund",
+        "merchant_doc_items": ["refund_status"],
+        "amount_at_risk": 8499
+      },
+      "integrity_ctx": {
+        "prior_disputes_90d": 1,
+        "merchant_dispute_rate_pct": 3.4,
+        "txn_hour": 16,
+        "device_known": true,
+        "location_matches": true,
+        "prior_cm_merchant_disputes": 1
+      },
+      "evidence": [
+        {
+          "item": "return_tracking",
+          "kind": "structured",
+          "source": "card_member",
+          "title": "Return pickup and warehouse delivery tracking",
+          "verified": 1,
+          "data": {
+            "carrier": "Delhivery",
+            "tracking_no": "DV-55210-RET",
+            "returned_to_merchant": true
+          }
+        },
+        {
+          "item": "return_pickup_photo",
+          "kind": "image",
+          "source": "card_member",
+          "title": "Return handover photograph",
+          "asset_path": "/assets/evidence_images/ev_delivery_doorstep.jpg",
+          "verified": 1,
+          "data": {
+            "claim": "refund"
+          }
+        },
+        {
+          "item": "refund_status",
+          "kind": "structured",
+          "source": "merchant",
+          "title": "Refund status record",
+          "verified": 1,
+          "data": {
+            "refund_approved": true,
+            "refund_credited": false,
+            "arn": null
+          }
+        },
+        {
+          "item": "customer_statement",
+          "kind": "structured",
+          "source": "card_member",
+          "title": "Card member statement",
+          "verified": 0,
+          "data": {
+            "statement": "Return delivered to the merchant on 25 July and refund approved, but nothing has been credited after ten days."
+          }
+        }
+      ]
+    },
+    {
+      "id": "D-9003",
+      "demo_key": "sara-wrong-headphones",
+      "case_no": "D-2026-09003",
+      "filed_at": "2026-08-07T08:40:00Z",
+      "status": "MERCHANT_WINDOW",
+      "dropdown_selection": "Wrong item received",
+      "description": "I ordered StudioMax ANC headphones from ElectroMart on 30 July but they sent a different model - a cheaper unit without the silver hinges shown in the listing, and the serial on the box does not match the invoice. I want the correct headphones or my money back.",
+      "card_member_id": "CM-1006",
+      "merchant_id": "M-2001",
+      "product": {
+        "id": "P-9003",
+        "name": "StudioMax ANC Headphones",
+        "sku": "ELM-SMX-ANC",
+        "price_inr": 6999,
+        "listing_image": "/assets/evidence_images/ev_headphones_listing.jpg",
+        "reference_description": "StudioMax over-ear ANC headphones, matte black with silver hinges"
+      },
+      "transaction": {
+        "id": "T-9003",
+        "amount_inr": 6999,
+        "txn_ts": "2026-07-30T19:05:00Z",
+        "auth_code": "AUTH-881043",
+        "channel": "online",
+        "device": "known-device-web",
+        "location_city": "Bengaluru",
+        "authenticated": 1
+      },
+      "shipment": {
+        "id": "S-9002",
+        "carrier": "BlueDart",
+        "tracking_no": "BD-114420-SYN",
+        "status": "DELIVERED",
+        "delivered_at": "2026-08-01T10:30:00Z",
+        "delivery_city": "Bengaluru",
+        "gps_near_address": 1,
+        "signed": 1
+      },
+      "ctx": {
+        "claim": "mismatch",
+        "merchant_doc_items": ["merchant_packaging_qc"],
+        "amount_at_risk": 6999
+      },
+      "integrity_ctx": {
+        "prior_disputes_90d": 1,
+        "merchant_dispute_rate_pct": 2.1,
+        "txn_hour": 19,
+        "device_known": true,
+        "location_matches": true,
+        "prior_cm_merchant_disputes": 0
+      },
+      "evidence": [
+        {
+          "item": "product_listing",
+          "kind": "image",
+          "source": "merchant",
+          "title": "Product listing - StudioMax ANC",
+          "asset_path": "/assets/evidence_images/ev_headphones_listing.jpg",
+          "verified": 1,
+          "data": {
+            "claim": "mismatch"
+          }
+        },
+        {
+          "item": "customer_received_photo",
+          "kind": "image",
+          "source": "card_member",
+          "title": "Photograph of the received item",
+          "asset_path": "/assets/evidence_images/ev_headphones_received.jpg",
+          "verified": 1,
+          "data": {
+            "claim": "mismatch",
+            "uploaded_at": "2026-08-07T08:30:00Z"
+          }
+        },
+        {
+          "item": "customer_statement",
+          "kind": "structured",
+          "source": "card_member",
+          "title": "Card member statement",
+          "verified": 0,
+          "data": {
+            "statement": "The delivered unit is a different model from the listing - no silver hinges, different serial number."
+          }
+        }
+      ]
+    }
+  ]
+}

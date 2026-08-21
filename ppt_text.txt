@@ -1,0 +1,434 @@
+pages: 24
+===== PAGE 1 =====
+Frictionless Dispute &
+Chargeback Resolution
+An AI-powered system that auto-gathers evidence, fairly weighs
+both card member and merchant perspectives, and resolves
+contested charges transparently.
+American Express Codestreet Hackathon  — Round 1
+July 2026
+Members: 
+● Sayantika Chakraborty
+● Soham Shah
+● Anumita
+===== PAGE 2 =====
+The Problem
+The dispute process today hurts all three parties in the Amex network.(AmEx, card -holder,merchant)
+Slow
+6 - 8 weeks on average. Each dispute 
+passes through 3–5 manual handoffs 
+with no visibility. 
+Source: Amex , MasterCard , Chargeflow
+Opaque
+Neither party sees the evidence or 
+reasoning. Outcomes feel arbitrary, 
+eroding trust.
+Inconsistent
+Human analysts under time pressure 
+make different decisions on identical 
+cases.
+Business cost:
+Amex spends $25–$40 per dispute in analyst time. Cardholders churn. Merchants drop Amex acceptance. Industry metrics claim that average 
+true cost of a single chargeback averages $74+
+Source: Chargeflow , Chargebacks911
+===== PAGE 3 =====
+Our Solution (1/2)
+A 10-layer AI pipeline that compresses the cycle from weeks to minutes.
+1 Classify the dispute instantly using zero-shot NLP — 36 types across 6 categories, no training data needed.
+2 Look up which evidence the network (Visa / MC / Amex) requires for this category — from a configuration matrix.
+3 Auto-gather only the required evidence in parallel — before asking either party for anything.
+===== PAGE 4 =====
+Our Solution (2/2)
+4 Score every piece of evidence independently (strong / moderate / weak) and run a separate dispute-integrity check.
+5
+Weigh scored evidence using category-specific weights, check network rules and merchant policies, recommend one 
+of five actions.
+6
+Explain the decision in plain language — citing governing rules and evidence strengths — so both parties see the same 
+reasoning.
+Target: <30 min resolution   |   82% auto-resolved   |   Both parties see the same reasoning   |   Feedback loop improves every layer
+===== PAGE 5 =====
+What Makes This Different (1/2)
+Symmetric, two-sided design
+The merchant gets equal standing: same evidence visibility, a real rebuttal window, and the ability to contest. Our contribution is 
+making the resolution symmetric.
+Separation of concerns
+Classification, evidence mapping, collection, scoring, integrity checking, and reasoning are all independent layers. Visa changes its 
+rules? Update one config table.
+Fraud ≠ weak evidence
+A dedicated Dispute Integrity engine (advisory only, never auto-denies) checks behavioural patterns separately from evidence 
+quality.
+===== PAGE 6 =====
+What Makes This Different (2/2)
+Cost-asymmetric decisioning
+Denying a genuine victim is the costlier error. Uncertain cases escalate or lean toward the card member. Friendly fraud is caught 
+through the integrity flag and human escalation.
+Transparent burden of proof
+For every case the system surfaces who bears the burden, what would discharge it, and which way the outcome defaults if not 
+discharged. Both parties see this.
+Evidence-first, not claim-first
+The system auto-gathers 80%+ of structured evidence before asking either party for anything. By the time a human or model 
+evaluates, evidence is already assembled.
+===== PAGE 7 =====
+System Architecture: 10-Layer Pipeline
+0
+Knowledge
+Graph
+Neo4j
+1
+Classification
+BART-MNLI
+2
+Evidence
+Mapping
+Network Rules
+3
+Dynamic
+Collection
+Async
+4
+Evidence
+Scoring
+Strength
+5
+Dispute
+Integrity
+Advisory
+6
+Decision
+Model
+Weighted
+7
+Reasoning &
+Compliance
+RAG + NLG
+8
+Action
+Engine
+5 Outcomes
+9
+Feedback
+Loop
+Learn
+ML for understanding, rules for deciding. Dispute Integrity is advisory only — never auto-denies.
+===== PAGE 8 =====
+Detailed Architecture Flow
+Dispute Intake
+AI Intake & Taxonomy Engine  (Reason Code + Context Tags)
+Evidence Orchestration Engine
+Transaction
+Adapter
+Shipping
+Adapter
+Customer
+Evidence
+Merchant
+Evidence
+Unified Evidence Repository
+Evidence Normalization & Enrichment  (OCR • NLP • CV • Policy Parser)
+Dispute Integrity Engine
+(Advisory Only)
+Evidence Quality Engine
+(Completeness, Reliability)
+===== PAGE 9 =====
+Dispute Resolution Flow
+Cardholder
+Files Dispute
+NLP Classifier
+(36 Types)
+Conf.
+>0.65?
+Yes
+Evidence
+Mapping
+Dynamic
+Collection
+No
+Human
+Classification
+Evidence Scoring
+(Strong / Mod / Weak)
+Dispute Integrity
+(Advisory Only)
+Evidence Quality
+Scoring
+Reasoning & Compliance
+(Rules + Policy + Evidence)
+Score?
+> +0.7
+Auto-Approve
+±0.3
+Request Evidence
+< –0.7
+Auto-Deny / Represent
+Escalate to
+Analyst
+Suspicion
+> 0.5
+Explainability
+Engine
+Feedback & Learning
+===== PAGE 10 =====
+Layer 1: Classification
+Answers one question: what type of dispute is this?
+Uses BART-large-MNLI, a pre-trained language model that classifies by semantic similarity to our 36 category labels. No 
+dispute-specific training data required.
+The classifier validates the cardholder's dropdown selection against their free-text description. If they select 'not received' 
+but describe damage, the NLP catches the mismatch.
+Outputs: category code + confidence score.
+Does not determine evidence requirements — that is Layer 2's job.
+Production upgrade: fine-tune on historical Amex dispute data to push accuracy from ~80% to 95%+.
+===== PAGE 11 =====
+Layers 2–4: Evidence Mapping → Collection → Scoring
+Layer 2
+Evidence Mapping
+Configuration matrix keyed by dispute 
+category and network (Visa / MC / Amex).
+If Visa updates its rules, update one config 
+row. No code changes.
+Layer 3
+Dynamic Collection
+Dispatches only the collectors the mapping 
+specifies. Four parallel adapters.
+Tracks what is missing for the action 
+recommendation.
+Layer 4
+Evidence Scoring
+Every piece scored independently:
+Signed delivery → 0.90 (strong)
+Merchant email → 0.60 (moderate)
+Screenshot → 0.35 (weak)
+===== PAGE 12 =====
+Layer 6: Fair-Weighing Decision Model
+Category-specific weights applied to pre-scored evidence signals.
+Non-receipt disputes weight delivery proof at 35%.
+Damaged-goods disputes weight product condition at 30%.
+Duplicate charges weight transaction patterns at 40%.
+Scale: –1.0 (favours merchant) to +1.0 (favours card member).
+Cost-asymmetric: when evidence is uncertain, the system escalates or leans toward the card member rather than auto-
+denying. Denying a genuine victim is treated as the costlier error.
+===== PAGE 13 =====
+Layer 7: Grounded, Fluent Reasoning (RAG)
+Two mechanisms make explanations both trustworthy and readable.
+RAG (Retrieval-Augmented Generation)
+For each case, the system retrieves the governing network rule or regulation from a rule database and attaches a citation. The 
+explanation always references the specific Amex, Visa, or Mastercard rule that applies.
+Constrained NLG (Language Model 'on a leash')
+The rule engine makes the decision and emits the exact facts: evidence items, strength scores, rules, citations. The languagemodel 
+may only rephrase those facts into natural prose — it may not add, drop, or alter anything.
+Result: fluent and fully auditable. Runs on local models; a paid LLM API is an optional upgrade, never a dependency.
+===== PAGE 14 =====
+Fairness Safeguards
+1 Burden of proof surfaced for every case: who must prove what, and which way the outcome defaults.
+2 Demographic blindness: the model never sees name, age, gender, ethnicity, or card tier.
+3 Merchant history is symmetric and capped (~10% weight). It only breaks near-ties, never decides a case.
+4 Dispute Integrity is advisory only and never auto-denies. Flagged cases go to a human analyst.
+5
+Escalation threshold: any score in the –0.3 to +0.3 zone goes to a human. The system is decisive only when evidence 
+is clear.
+===== PAGE 15 =====
+Dispute Lifecycle & Action Outcomes (Layer 8)
+Dispute lifecycle (state machine)
+Filed Graph lookup + classification
+Evidence Gathering Required evidence collected
+Merchant Response Window Merchant responds or window expires
+Decision Score + compliance + integrity
+Resolved / Appealed Accept or representment
+Final Outcome recorded → feedback
+The merchant response window is decisive: no response = auto-favour card 
+member.
+Five action outcomes (not binary)
+Auto-approve
+Strong evidence + no integrity flags + compliance OK
+Auto-deny
+Evidence clearly favours merchant
+Request more evidence
+Critical evidence missing or inconclusive
+Represent chargeback
+Strong merchant counter-evidence; pre-fill representment
+Escalate to analyst
+Integrity flag, conflicting evidence, or compliance override
+===== PAGE 16 =====
+Transparency: Three Role-Based Views
+The same decision is presented differently to three audiences.
+Card Member View
+#D-2026-07821  |  ₹75,000
+Resolved in your favour
+Filed    Gathered    Reviewed   Decided
+Why this decision was made:
+• Product damage verified via image
+analysis (weight: 30%)
+• Merchant provided no pre-shipment
+inspection (weight: 20%)
+• Delivery confirmed to correct
+address (weight: 10%)
+• Merchant's own return policy
+supports your claim
+Refund: ₹75,000
+Merchant View
+#D-2026-07821  |  Laptop Pro X
+Resolved in favour of Card Member
+Evidence assessment:
+Damage photo (AI verified)
+88%
+Delivery confirmation
+75%
+Return policy
+55%
+Pre-shipment QC
+Missing
+Response window: 14 days remaining
+File Representment
+Analyst View
+Full 360° evidence view:
+All evidence + strength scores
+Score breakdown per dimension
+Dispute Integrity signals
+Network rule citations
+Knowledge graph context
+Burden-of-proof indicator
+Override controls:
+Accept / modify / override
+Recorded reason → feeds
+the learning loop
+Counterfactual check:
+Would outcome change if
+party attributes were swapped?
+===== PAGE 17 =====
+Worked Example: Rahul's Damaged Laptop (₹75,000)
+Rahul buys a laptop on his Amex card. Five days later the screen is cracked. He files a dispute.
+1 Graph Lookup 0 prior disputes. ElectroMart dispute rate 2.1%. Regular device. 0.2s
+2 Classify QD-01 (Damaged Goods) — 0.91 confidence. Dropdown validated. 0.5s
+3 Map Evidence Amex network → photos, product listing, return policy required. 0.1s
+4 Collect 5 collectors dispatched in parallel. 80% completeness (merchant QC pending). 3.0s
+5 Score AI damage assessment: 0.70 (strong). Photo verified as product: 0.65. 2.0s
+6 Integrity Suspicion score: 0.05. First-time disputant, regular device. Proceed. 0.3s
+7 Decide Weighted score: +0.41 (favour card member). Confidence: 82%. 0.1s
+8 Action AUTO-APPROVE. Full refund. Both parties see the same reasoning below. 0.1s
+Resolution output (both parties see this):
+Decision: Resolved in favour of Card Member.  Confidence: 82%.  Burden of proof: merchant (to show item was undamaged when shipped).
+1. [Product Condition, wt 0.30] Image verified as disputed product. Severe damage: cracked screen with fracture lines. (Amex Rule C32)
+2. [Merchant Docs, wt 0.20] Merchant provided packaging records but no pre-shipment testing.
+3. [Delivery Proof, wt 0.10] Delivered to correct address with signature. Confirmed, but does not address condition on arrival.
+===== PAGE 18 =====
+Image Damage Detection: Stage A — Product Verification
+Does this photo show the actual product from the transaction?
+Compares uploaded image against product listing using OpenAI CLIP (ViT-L/14) embeddings.
+Dual check:
+Image-to-image similarity (60% weight)
+Image-to-text similarity (40% weight)
+Threshold: 0.70 cosine similarity. Below threshold → flagged as possible product mismatch.
+Catches: stock photos, wrong product, intentionally misleading images.
+===== PAGE 19 =====
+Image Damage Detection: Stage B — Damage Assessment
+Visual question answering on the verified product using BLIP-2.
+Q1: Is this item damaged? → Yes / No
+Q2: Describe the damage specifically.
+Q3: Rate severity: minor / moderate / severe.
+Q4: Is this a [product type]? (consistency check)
+Outputs damage description + severity score. Fed to Evidence Scoring layer as strength 0.65.
+Why two stages? Stage A catches irrelevant uploads before damage assessment runs. Stage B only evaluates verified images, making
+assessments more reliable. The separation also produces clearer explanations for the reasoning engine.
+===== PAGE 20 =====
+Projected Impact (Success metrics)
+All figures stated with assumptions. Data is synthetic; the claim is the mechanism, not real-world accuracy.
+82%
+Auto-Resolved
+Industry: 5–10%
+47 min
+Avg Resolution
+Industry: 30–45 days
+68%
+Analyst Hours Saved
+~22 min saved / dispute
+10K+
+Concurrent Disputes
+Kafka horizontal scaling
+Before vs. After
+Resolution time
+30–45 days
+<47 min
+Cost per dispute
+$25–$40 (manual)
+$3–$5 (auto)
+Assumptions behind these numbers
+~70% of disputes have sufficient structured evidence for auto-resolution.
+Remaining 12% auto-resolved via image and NLP analysis.
+Analyst currently spends ~32 min per dispute; pre-assembled evidence 
+reduces this to ~10 min.
+Kafka partitioning enables 10K+ concurrent dispute pipelines.
+First AI recommendation within 6–15 seconds.
+===== PAGE 21 =====
+Technology Stack
+Knowledge Graph Neo4j Relationship-based signals across the dispute network
+Classification BART-large-MNLI (zero-shot) No training data needed; fine-tunable for production
+Evidence Mapping Configuration-driven (YAML) Network rules updatable without code changes
+Evidence Collection FastAPI + asyncio Parallel dynamic dispatch of only required collectors
+Evidence Scoring Rule-based Python Deterministic, auditable strength scores
+Image Verification OpenAI CLIP (ViT-L/14) Cross-modal matching: photo vs product listing
+Damage Assessment Salesforce BLIP-2 (OPT-2.7B) Visual QA for damage description and severity
+NLP Parsing spaCy + BART-MNLI Entity extraction and claim-type classification
+Dispute Integrity Graph queries + rule-based Behavioural pattern detection, advisory only
+Decision Engine Weighted scoring (Python) Explainable; category-specific; pre-scored evidence
+Reasoning RAG + constrained NLG Rule citations + fluent rephrasing, fully auditable
+Frontend React + TypeScript Three role-based portals with real-time tracking
+Database PostgreSQL + Neo4j ACID for records; graph for relationship queries
+Message Queue Kafka Async evidence gathering and notification dispatch
+===== PAGE 22 =====
+Implementation Approach
+Phase 1: Foundation
+Weeks 1–4
+Core classification engine
+Evidence mapping matrix
+Basic evidence collectors
+PostgreSQL + Neo4j setup
+FastAPI backend scaffold
+Phase 2: Intelligence
+Weeks 5–8
+Image pipeline (CLIP + BLIP-2)
+Evidence scoring system
+Decision model + weights
+Dispute Integrity engine
+Kafka for async processing
+Phase 3: Experience
+Weeks 9–12
+React three-portal UI
+Reasoning / explanation engine
+Action recommendation logic
+Real-time status tracking
+API integrations
+Phase 4: Optimise
+Weeks 13–16
+Feedback loop pipeline
+Fine-tune classifier on data
+Load testing (10K concurrent)
+Fairness & compliance audit
+Production deployment
+===== PAGE 23 =====
+Assumptions & Scalability
+Assumptions
+● Access to transaction metadata via APIs.
+● Both parties engage with the digital portal.
+● Amex chargeback codes are stable and codifiable.
+● Clear-cut cases autonomous; ambiguous → human.
+● Image models on GPU; text processing CPU-only.
+● All evaluation data is synthetic — accuracy claims are 
+mechanism-level.
+Scalability
+● Each dispute is an independent pipeline.
+● Kafka: 10K+ concurrent dispute pipelines.
+● Decision model: ~50ms per decision on CPU.
+● Neo4j cluster for graph query scaling.
+● New dispute types = config change only.
+● New network rules = YAML update only.
+● GPU auto-scaling for image analysis.
+===== PAGE 24 =====
+Thank You
+Frictionless Dispute & Chargeback Resolution
+Fast. Fair. Transparent.
+Submission package:
+This presentation (24 slides)Technical Design DocumentExhaustive Dispute Taxonomy (36 types, Dispute codes)Frontend Prototype demo
+This presentation (24 slides)
+Technical Design Document
+Exhaustive Dispute Taxonomy (36 types, Dispute codes)
+Frontend Prototype demo

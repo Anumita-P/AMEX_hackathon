@@ -1,0 +1,23 @@
+# Core runtime (offline-first; everything below the GPU line is optional)
+fastapi>=0.115
+uvicorn>=0.30
+pyyaml>=6.0
+
+# Receipt/document encryption at rest (Fernet: AES-128-CBC + HMAC-SHA256)
+cryptography>=42.0
+
+# NLP preprocessing (optional - regex fallback is built in if absent)
+spacy>=3.7
+
+# Tests & E2E verification
+pytest>=8.0
+httpx>=0.27
+
+# --------------------------------------------------------------------------
+# REAL MODEL MODE (optional). Install only if you want AI_MODE=real.
+# On Windows with an NVIDIA GPU install the CUDA wheel of torch first:
+#   pip install torch --index-url https://download.pytorch.org/whl/cu121
+# then:
+#   pip install transformers
+# See docs/MODEL_SETUP.md.
+# --------------------------------------------------------------------------

@@ -1,0 +1,118 @@
+# ============================================================================
+# EVIDENCE REQUIREMENT MATRIX
+# Configuration-driven (per architecture): dispute type -> required evidence.
+# Updating evidence rules = editing this file, no code changes.
+# ============================================================================
+version: "1.0"
+
+# kind: image | document | structured
+# source: who typically supplies it
+# critical: if missing, decision cannot auto-resolve in that party's favour
+defaults:
+  - item: customer_statement
+    kind: structured
+    source: card_member
+    critical: true
+    description: "Card member's written description of the dispute."
+
+rules:
+  QD-01:   # Damaged goods
+    - { item: product_listing,        kind: image,      source: merchant,     critical: true }
+    - { item: customer_damage_photo,  kind: image,      source: card_member,  critical: true }
+    - { item: delivery_confirmation,  kind: structured, source: merchant,     critical: false }
+    # merchant QC is the burden-of-proof item; its ABSENCE defaults toward the
+    # card member (AMEX-C32), so it is influential but not blocking-critical.
+    - { item: merchant_packaging_qc,  kind: document,   source: merchant,     critical: false }
+    - { item: return_policy,          kind: document,   source: merchant,     critical: false }
+  QD-02:
+    - { item: product_listing,        kind: image,      source: merchant,     critical: true }
+    - { item: customer_photo,         kind: image,      source: card_member,  critical: true }
+    - { item: merchant_catalogue,     kind: document,   source: merchant,     critical: false }
+    - { item: return_policy,          kind: document,   source: merchant,     critical: false }
+  QD-03:   # Wrong item
+    - { item: product_listing,        kind: image,      source: merchant,     critical: true }
+    - { item: customer_photo,         kind: image,      source: card_member,  critical: true }
+    - { item: packaging_label,        kind: image,      source: card_member,  critical: true }
+    - { item: sku_record,             kind: structured, source: merchant,     critical: true }
+    - { item: merchant_catalogue,     kind: document,   source: merchant,     critical: false }
+  QD-04:
+    - { item: customer_photo,         kind: image,      source: card_member,  critical: true }
+    - { item: merchant_qc_record,     kind: document,   source: merchant,     critical: true }
+    - { item: warranty_terms,         kind: document,   source: merchant,     critical: false }
+  NR-01:   # Item not received
+    - { item: shipping_record,        kind: document,   source: merchant,     critical: true }
+    - { item: delivery_scan,          kind: structured, source: merchant,     critical: true }
+    - { item: delivery_photo,         kind: image,      source: merchant,     critical: false }
+    - { item: signature_proof,        kind: structured, source: merchant,     critical: false }
+    - { item: gps_metadata,           kind: structured, source: merchant,     critical: false }
+  NR-02:
+    - { item: shipping_record,        kind: document,   source: merchant,     critical: true }
+    - { item: packing_manifest,       kind: document,   source: merchant,     critical: true }
+    - { item: delivery_scan,          kind: structured, source: merchant,     critical: false }
+  NR-03:
+    - { item: fulfilment_log,         kind: structured, source: merchant,     critical: true }
+    - { item: access_delivery_log,    kind: structured, source: merchant,     critical: true }
+  NR-04:
+    - { item: shipping_record,        kind: document,   source: merchant,     critical: true }
+    - { item: address_on_file,        kind: structured, source: merchant,     critical: true }
+    - { item: delivery_scan,          kind: structured, source: merchant,     critical: false }
+  NR-05:
+    - { item: delivery_promise,       kind: document,   source: merchant,     critical: true }
+    - { item: delivery_scan,          kind: structured, source: merchant,     critical: true }
+  FR-01:
+    - { item: transaction_location,   kind: structured, source: network,      critical: true }
+    - { item: device_fingerprint,     kind: structured, source: network,      critical: true }
+    - { item: spending_history,       kind: structured, source: network,      critical: false }
+    - { item: authentication_status,  kind: structured, source: network,      critical: true }
+    - { item: merchant_response,      kind: document,   source: merchant,     critical: false }
+  FR-06:
+    - { item: transaction_location,   kind: structured, source: network,      critical: true }
+    - { item: device_fingerprint,     kind: structured, source: network,      critical: true }
+    - { item: spending_history,       kind: structured, source: network,      critical: false }
+    - { item: authentication_status,  kind: structured, source: network,      critical: true }
+    - { item: merchant_response,      kind: document,   source: merchant,     critical: false }
+  BA-01:   # Duplicate charge
+    - { item: transaction_records,    kind: structured, source: network,      critical: true }
+    - { item: authorization_records,  kind: structured, source: network,      critical: true }
+    - { item: order_records,          kind: structured, source: merchant,     critical: true }
+    - { item: timestamp_analysis,     kind: structured, source: network,      critical: false }
+  BA-02:
+    - { item: receipt_or_invoice,     kind: document,   source: merchant,     critical: true }
+    - { item: transaction_records,    kind: structured, source: network,      critical: true }
+  BA-04:   # Refund not received
+    - { item: original_transaction,   kind: structured, source: network,      critical: true }
+    - { item: merchant_refund_confirmation, kind: document, source: merchant, critical: true }
+    - { item: refund_reference,       kind: structured, source: merchant,     critical: true }
+    - { item: settlement_status,      kind: structured, source: network,      critical: true }
+  BA-05:
+    - { item: alternate_payment_proof, kind: document,  source: card_member,  critical: true }
+    - { item: merchant_receipt,       kind: document,   source: merchant,     critical: true }
+  BA-06:
+    - { item: cancellation_proof,     kind: document,   source: card_member,  critical: true }
+    - { item: billing_history,        kind: structured, source: merchant,     critical: true }
+  AR-01:
+    - { item: transaction_location,   kind: structured, source: network,      critical: true }
+    - { item: device_fingerprint,     kind: structured, source: network,      critical: true }
+    - { item: authentication_status,  kind: structured, source: network,      critical: true }
+    - { item: merchant_response,      kind: document,   source: merchant,     critical: false }
+  AR-02:
+    - { item: authorization_record,   kind: structured, source: network,      critical: true }
+    - { item: receipt_or_invoice,     kind: document,   source: merchant,     critical: true }
+  AR-04:
+    - { item: cancellation_proof,     kind: document,   source: card_member,  critical: true }
+    - { item: billing_history,        kind: structured, source: merchant,     critical: true }
+  AR-05:
+    - { item: trial_terms,            kind: document,   source: merchant,     critical: true }
+    - { item: consent_log,            kind: structured, source: merchant,     critical: true }
+  SP-01:   # Service not provided
+    - { item: booking_record,         kind: document,   source: merchant,     critical: true }
+    - { item: cancellation_record,    kind: structured, source: merchant,     critical: false }
+    - { item: checkin_record,         kind: structured, source: merchant,     critical: true }
+    - { item: merchant_response,      kind: document,   source: merchant,     critical: true }
+    - { item: communication_history,  kind: document,   source: both,         critical: false }
+  SP-02:
+    - { item: event_notice,           kind: document,   source: merchant,     critical: true }
+    - { item: refund_terms,           kind: document,   source: merchant,     critical: true }
+  SP-03:
+    - { item: booking_record,         kind: document,   source: merchant,     critical: true }
+    - { item: merchant_response,      kind: document,   source: merchant,     critical: true }

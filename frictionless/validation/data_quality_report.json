@@ -1,0 +1,69 @@
+{
+  "generated_at": "2026-08-18T15:36:42Z",
+  "database": "/home/user/frictionless/data/amex_disputes.db",
+  "checks": {
+    "duplicate_ids": {
+      "status": "PASS",
+      "detail": "no duplicate IDs"
+    },
+    "foreign_keys": {
+      "status": "PASS",
+      "detail": "all FK references resolve"
+    },
+    "impossible_dates": {
+      "status": "PASS",
+      "detail": "0 disputes filed before their transaction"
+    },
+    "malformed_or_future_dates": {
+      "status": "PASS",
+      "detail": "0 malformed/far-future filed_at values"
+    },
+    "negative_amounts": {
+      "status": "PASS",
+      "detail": "0 negative amount rows"
+    },
+    "taxonomy_codes_valid": {
+      "status": "PASS",
+      "detail": "0 disputes with unknown internal type"
+    },
+    "reason_codes_valid": {
+      "status": "PASS",
+      "detail": "0 disputes with unknown reason code"
+    },
+    "state_consistency": {
+      "status": "PASS",
+      "detail": "0 inconsistent state rows"
+    },
+    "evidence_references": {
+      "status": "PASS",
+      "detail": "0 orphan evidence rows"
+    }
+  },
+  "issues": [],
+  "record_counts": {
+    "card_members": 258,
+    "merchants": 68,
+    "products": 10008,
+    "transactions": 10008,
+    "shipments": 5,
+    "policies": 7,
+    "disputes": 10008,
+    "evidence": 40505,
+    "decisions": 0,
+    "merchant_responses": 0,
+    "refunds": 0,
+    "audit_events": 0,
+    "ground_truth": 10008,
+    "internal_dispute_types": 36,
+    "network_reason_codes": 14,
+    "network_mappings": 39,
+    "evidence_rules": 75,
+    "feedback": 0,
+    "analyst_actions": 0
+  },
+  "summary": {
+    "total_checks": 9,
+    "passed": 9,
+    "failed": 0
+  }
+}
