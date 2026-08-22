@@ -17,6 +17,8 @@ import asyncio
 import time
 import uuid
 
+from pathlib import Path
+
 from .. import config, db
 from ..engines import (classifier, network_mapping, evidence_engine, scoring,
                        integrity, decision, burden, reasoning, vision_engine,
@@ -37,6 +39,60 @@ STATUS_AFTER_ACTION = {
     "REQUEST_MORE_EVIDENCE": "REQUESTED_EVIDENCE",
     "ESCALATE_TO_ANALYST": "ESCALATED",
 }
+
+
+IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp", ".heic", ".tif", ".tiff")
+
+
+def _uploaded_filename(row: dict) -> str:
+    return ((row.get("data") or {}).get("original_filename") or "").lower()
+
+
+def is_image_evidence(row: dict) -> bool:
+    """True when this row should go to the VISION pipeline.
+
+    Curated evidence declares kind='image'. Evidence uploaded through a portal
+    is stored as kind='upload' whatever it is, because at upload time we only
+    know it is a file. Routing on `kind` alone therefore sent a card member's
+    photograph of a cracked screen to the OCR engine, which found no text and
+    returned nothing, while the damage model never saw it - the single most
+    likely thing a real user does, silently unhandled.
+    """
+    if row.get("kind") == "image" and row.get("asset_path"):
+        return True
+    return row.get("kind") == "upload" and _uploaded_filename(row).endswith(IMAGE_SUFFIXES)
+
+
+def open_image_evidence(row: dict):
+    """Yield a readable filesystem path for an image evidence row.
+
+    Uploads are Fernet-encrypted at rest, so they are decrypted to a temporary
+    file for the duration of the analysis and removed immediately after. No
+    decrypted evidence is ever left on disk.
+    """
+    import contextlib
+
+    @contextlib.contextmanager
+    def _ctx():
+        if row.get("kind") != "upload":
+            yield row.get("asset_path")
+            return
+        import tempfile
+        from . import crypto
+        blob = config.SECURE_EVIDENCE_DIR / f"{row['id']}.enc"
+        tmp = None
+        try:
+            raw = crypto.decrypt_bytes(blob.read_bytes())
+            suffix = Path(_uploaded_filename(row)).suffix or ".jpg"
+            with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as fh:
+                fh.write(raw)
+                tmp = Path(fh.name)
+            yield str(tmp)
+        finally:
+            if tmp and tmp.exists():
+                tmp.unlink()
+
+    return _ctx()
 
 
 def _evt(seq: int, stage: str, title: str, detail: str, result: dict, ms: float) -> dict:
@@ -132,7 +188,7 @@ def run_pipeline_sync(conn, case_id: str, emit=None):
     t0 = time.perf_counter()
     image_results = []
     for r in rows:
-        if r["kind"] != "image" or not r["asset_path"]:
+        if not is_image_evidence(r):
             continue
         # The merchant's catalogue image is the REFERENCE - what the product is
         # supposed to look like - not evidence of the condition it arrived in.
@@ -142,10 +198,13 @@ def run_pipeline_sync(conn, case_id: str, emit=None):
         if r["item"] == "product_listing":
             continue
         claim = (r.get("data") or {}).get("claim", ctx.get("claim", "damage"))
-        ai = vision_engine.analyse_image(
-            r["asset_path"], product["listing_image"] if product else None,
-            (product["reference_description"] if product else "") or "",
-            product["name"] if product else "product")
+        with open_image_evidence(r) as image_path:
+            if not image_path:
+                continue
+            ai = vision_engine.analyse_image(
+                image_path, product["listing_image"] if product else None,
+                (product["reference_description"] if product else "") or "",
+                product["name"] if product else "product")
         ai["claim"] = claim
         conn.execute("UPDATE evidence SET ai_analysis_json=? WHERE id=?", (db.jdumps(ai), r["id"]))
         r["ai"] = ai
@@ -205,7 +264,9 @@ def run_pipeline_sync(conn, case_id: str, emit=None):
     t0 = time.perf_counter()
     doc_results = []
     for r in rows:
-        if r["kind"] not in ("document", "upload"):
+        # Image uploads are handled by the vision pipeline above; sending a
+        # photograph through OCR finds no text and tells us nothing.
+        if r["kind"] not in ("document", "upload") or is_image_evidence(r):
             continue
         da = document_engine.analyse(r, txn, product, shipment)
         if not da.get("available"):

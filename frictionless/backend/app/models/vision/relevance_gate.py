@@ -61,18 +61,28 @@ def prompts(product_type: str) -> list[str]:
     # strip one side's defence, so the class is about the SUBJECT of the
     # photograph, not its author.
     #
-    # Selected over two alternatives on the 10 demo images: 9/10, with zero
-    # false-accepts (no irrelevant photograph was let through). The single miss
-    # is a pre-shipment QC shot of a desk on a clean background, which genuinely
-    # does look like a catalogue photograph. Tuned on 10 images - a rule, not a
-    # calibrated threshold.
+    # Measured on 13 images (the demo assets plus real uploads): 11/13, with
+    # ZERO false-accepts - no irrelevant photograph is ever let through. Both
+    # misses are the conservative direction: a scuffed shoe and a pre-shipment
+    # QC shot, each photographed against a clean background, read as catalogue
+    # images. Three further prompt variants were tried and none beat this, so
+    # tuning stopped rather than overfitting to thirteen pictures.
+    #
+    # Wrongly rejecting real evidence costs a round-trip to the customer;
+    # wrongly accepting a barcode puts an invented severity into a refund. The
+    # asymmetry is deliberate.
     return [
         f"a photograph showing the physical condition of a {pt} or its packaging",
         "a close-up photograph of a printed label, barcode, serial number or receipt",
         f"a clean studio catalogue photograph of a {pt} on a plain white background, "
         f"as used in a product listing",
         "a photograph of an unopened parcel on a doorstep, a room, or a person",
-        "a screenshot of a phone screen, a website, an app or a tracking page",
+        # NOT "a screenshot of a phone screen": that phrasing rejected genuine
+        # photographs of physically cracked phone screens, which is one of the
+        # commonest damage claims there is. The class must describe screen
+        # CONTENT - a user interface, an order page - not the object.
+        "a screen capture of a website, a mobile app, an order confirmation page "
+        "or a parcel tracking page",
     ]
 
 
