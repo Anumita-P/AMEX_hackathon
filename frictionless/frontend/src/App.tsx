@@ -10,6 +10,7 @@ import CaseWorkspace from "./pages/CaseWorkspace";
 import DemoPage from "./pages/DemoPage";
 import MerchantPortal from "./pages/MerchantPortal";
 import CardMemberPortal from "./pages/CardMemberPortal";
+import FileDispute from "./pages/FileDispute";
 
 type Role = "analyst" | "merchant" | "card_member";
 
@@ -41,6 +42,7 @@ export default function App() {
         <Route path="/merchant" element={<RequireAuth allow={["merchant"]}><MerchantPortal /></RequireAuth>} />
         <Route path="/merchant/case/:id" element={<RequireAuth allow={["merchant"]}><CaseWorkspace portal="merchant" /></RequireAuth>} />
         <Route path="/cardmember" element={<RequireAuth allow={["card_member"]}><CardMemberPortal /></RequireAuth>} />
+        <Route path="/cardmember/new" element={<RequireAuth allow={["card_member"]}><FileDispute /></RequireAuth>} />
         <Route path="/cardmember/case/:id" element={<RequireAuth allow={["card_member"]}><CaseWorkspace portal="cardmember" /></RequireAuth>} />
       </Routes>
     </div>

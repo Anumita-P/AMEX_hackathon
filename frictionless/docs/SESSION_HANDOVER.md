@@ -137,19 +137,170 @@ should not depend on venue wifi, and a mail outage must never fail a dispute.
 
 ---
 
-## 6. Open work
+## 6. Self-service filing (the customer can now start a dispute)
 
-1. **Live status in all three UIs** — the backend is ready (`/api/disputes/{id}/progress`, notification feed); the UI is not. This is what makes the switch-actors demo work.
-2. **Analyst dashboard rebuilt** around pre-reasoned cases instead of a "run" button.
-3. **Rule-refresh endpoint** — staging/promotion machinery exists, has no route.
-4. **Docker never built** — written, unverified, no Docker on the dev machine.
-5. **Derived evidence rules** — 14 codes staged, awaiting review.
-6. **Reason-code corrections** — awaiting mentor confirmation.
+Intake used to be analyst-only: the role the product exists for was the one role
+that could not start anything. `POST /api/disputes` had accepted card-member
+filing for a while, but nothing on screen used it.
+
+- **`/cardmember/new`** — pick the charge, describe what happened, file.
+- **The engine starts on submit** and the page does not navigate away, so the
+  customer watches all twelve stages run with nobody having picked the case up.
+- **`EvidenceRequest`** shows what each party still owes *and the question each
+  item answers*, with upload; a new upload re-runs the engine.
+- **`NotificationBell`** in the nav for every role, scoped in SQL server-side.
+
+Three things had to be fixed for a self-filed case to be decidable at all, each
+measured rather than assumed:
+
+| problem | effect | fix |
+|---|---|---|
+| the description was never stored as `customer_statement` | that item is a *critical* default, so the engine asked the customer for the statement they had just written, and refused to decide until they repeated it | filing writes the statement as evidence |
+| free-text intake minted a product with `reference_description = "synthetic intake"` | CLIP compared the damage photo against that literal string — similarity 0.056, `product_condition` (weight 0.30) contributed +0.03 | file against a **real transaction**, inheriting the merchant's SKU, listing image and reference description → +0.18 |
+| delivery and policy records existed in `shipments`/`policies` but never became evidence | the decision read "no delivery record" and "no return policy on file" for a transaction whose records sat in the same database | filing materialises held records as evidence, each marked with its provenance |
+
+Measured on a self-filed damage claim, end to end: **score 0.08 → 0.339,
+confidence 0.34 → 0.62, ESCALATE → REQUEST_MORE_EVIDENCE**, 7 evidence items.
+Curated ground truth stayed at **8/8** and the suite at **101 passed**.
+
+`scripts/seed_purchases.py` gives every demo card member undisputed charges to
+file against; `scripts/resolve_seeded.py` resolves seeded cases so the analyst
+opens onto reasoned work rather than raw complaints. Both run from `build_db.py`.
+
+---
+
+## 6c. Resolution is two phases, not one
+
+Filing used to run the whole pipeline. That meant the engine scored a case
+before either party had been asked for anything — no photograph from the card
+member, no QC record or delivery proof from the merchant — and did the only
+honest thing available to it: escalate for want of evidence. Every single time.
+That is a formality wearing the costume of automation.
+
+```
+FILE ──▶ INTAKE (stages 01–04)                  ──▶ AWAITING_EVIDENCE
+         classify · reason code · requirements       both parties told what
+         · what is already on file                   they owe, and by when
+                                                          │
+                          ┌───────────────────────────────┴──────────────┐
+                          │ both supplied, OR both windows closed        │
+                          ▼                                              │
+         ASSESSMENT (stages 05–12) ──▶ DECIDED         reminders every 6h┘
+         images · documents · scoring · integrity
+         · decision · explanation · action
+```
+
+**Two clocks, and they are different in kind.**
+
+| party | window | where it comes from |
+|---|---|---|
+| card member | **24 hours** | Our service policy. Labelled as such everywhere it appears, with no citation, because condition evidence decays — packaging is discarded, damaged goods go back — and inventing a regulation to justify a product decision would be worse than the decision. |
+| merchant | **retrieved per dispute** | `engines/deadlines.py` queries the rule index. Amex Merchant Regulations **§5.5a** is twenty days; **§5.5c** cuts it to **ten for India**, §5.5b to five for Argentina, §5.5d to five for certain EEA/UK claims. The clause is parsed per lettered sub-item and carried with the number, so every deadline shown traces to the sentence that set it. |
+
+Hard-coding twenty days — which the code did in two places — was wrong by a
+factor of two for this deployment, and wrong in the direction that costs the
+card member their money.
+
+**What moves a case forward:** every upload and every merchant response calls
+`intake.advance`; a deadline sweep (`jobs.start_sweeper`, 60s) catches the case
+where nobody does anything, because silence must not let a party freeze a
+dispute. Reminders name the missing items and the time left, rate-limited to one
+per party per 6 hours. An analyst may force assessment early; no one else can,
+since that would deny the other side the window the regulations give them.
+
+**Two defects found while building it:**
+
+- `actions.recalculate` reads `ai_analysis_json` off the evidence rows and never
+  runs vision or the document reader. It was what a merchant response triggered,
+  so a case assessed that way was decided **without anyone looking at the card
+  member's photograph** — measured at score 0.129 versus 0.339 for the same case
+  through the real pipeline. First assessment now runs the pipeline; `recalculate`
+  is kept only for re-deciding a case whose images have already been analysed.
+- `mailer.send` blocked on SMTP inside the pipeline. Two notifications at the end
+  of intake sat on a 10-second timeout each, so **every filing stalled for twenty
+  seconds** while the customer watched a spinner. Delivery is now on a thread;
+  the outbox is still written synchronously. The test suite went from 135s to 4s.
+
+108 tests pass; curated ground truth is unchanged at **8/8**.
+
+---
+
+## 6d. Scoring: what the weights actually do
+
+`configuration/decision.yaml` → `weights:` holds the per-category dimension
+weights. They are dispute-type dynamic at the **category** level (QD/NR/BA/FR/
+AR/SP), not the type level — QD-01 (damaged) and QD-03 (wrong item) share one
+table although the decisive evidence differs.
+
+The pipeline is three layers, and only the first is measured:
+
+| layer | where | how the numbers were set |
+|---|---|---|
+| per-item strength | `engines/scoring.py` `BASE_RELIABILITY` | 35 hand-set priors by evidence type, ± verification and document corroboration |
+| per-dimension signal | `engines/decision.py` `_qd_*`, `_nr_*`, … | hand-written functions returning −1..+1 |
+| weighted sum | `configuration/decision.yaml` `weights` | expert judgement, checked against 8 curated cases |
+
+**`scripts/audit_weights.py` measures nominal weight against reachable range.**
+A dimension weighted 0.30 only carries 30% of the decision if its signal can
+actually span −1..+1. Most cannot:
+
+```
+QD/product_condition    0.30   -0.35..+0.85   60%   effective 0.180
+QD/delivery_proof       0.10   -0.20..+0.20   20%   effective 0.020
+QD/customer_evidence    0.20   +0.05..+0.55   25%   effective 0.050
+NR/delivery_proof       0.35   -1.00..+0.90   95%   effective 0.332
+SP/merchant_docs        0.25   +0.10..+0.30   10%   effective 0.025
+```
+
+Some of that is deliberate — delivery proof genuinely says little about whether
+an item arrived broken — but the config does not say so, so the weight table
+reads as a claim the engine does not honour. **Fixing the magnitudes needs
+outcome data the project does not have.** Do not retune them by opinion; that
+swaps one set of unmeasured constants for another.
+
+**One structural defect, found and fixed.** `weights.AR` carried
+`network_records: 0.15` for a dimension the AR branch never computed, so `run()`
+substituted a constant 0.0 and **15% of every authorisation decision was dead
+weight** — while `device_location_context`, which the branch *did* compute, had
+no weight and was discarded. AR now computes `network_records` (authorisation
+and settlement records, which is what an AR dispute turns on) and drops the
+device/location signal, which is a fraud question. `tests/test_decision.py` pins
+dispatch keys to weight keys for every category so it cannot recur.
+
+Note the curated set contains **no AR case at all**, which is why 8/8 never
+caught it.
+
+---
+
+## 6b. Flagged, deliberately not changed
+
+`decision._qd_merchant_docs` computes `s = -0.80 + 0.70 * ratio`. On the score
+scale (−1 favours merchant, +1 favours card member) that means a merchant who
+supplies **nothing** scores −0.80 — strongly in their own favour — and supplying
+everything moves the score *toward the customer* (−0.10). The sibling function
+`_nr_delivery_proof` treats the same situation the opposite way, returning
+**+0.9** with the note "burden of proof not discharged".
+
+It looks inverted. It was left alone because the curated set scores **8/8**
+against ground truth as it stands, the weight is only 0.20, and re-signing it
+would shift every QD score by up to 0.18. Worth a decision from whoever owns
+`decision.py` — same bucket as the reason-code corrections.
+
+---
+
+## 7. Open work
+
+1. **Analyst dashboard rebuilt** around pre-reasoned cases instead of a "run" button. The button is now labelled "Replay the reasoning", but the dashboard itself is unchanged.
+2. **Rule-refresh endpoint** — staging/promotion machinery exists, has no route.
+3. **Docker never built** — written, unverified, no Docker on the dev machine.
+4. **Derived evidence rules** — 14 codes staged, awaiting review.
+5. **Reason-code corrections** — awaiting mentor confirmation.
+6. **`_qd_merchant_docs` sign** — see 6b.
 7. **Branch reconciliation** — see below.
 
 ---
 
-## 7. The coordination problem
+## 8. The coordination problem
 
 Three people built grounding + RAG independently. Sayantika's
 `grounding-rag-observability` overlaps this branch on **14 core files** and cannot be
@@ -161,7 +312,7 @@ Docker/compose. Before building anything, check whether a teammate already has i
 
 ---
 
-## 8. Scripts worth knowing
+## 9. Scripts worth knowing
 
 | script | what it does |
 |---|---|
@@ -173,6 +324,12 @@ Docker/compose. Before building anything, check whether a teammate already has i
 | `build_unified_damage_model.py` | trains the damage head across all corpora |
 | `ocr_pressure_test.py` | document extraction vs photograph degradation |
 | `experiment_real_transfer.py` | does synthetic reference data transfer to real photos |
+| `seed_purchases.py` | undisputed charges (with delivery + policy records) to file against |
+| `resolve_seeded.py` | resolves seeded cases so the analyst opens onto reasoned work |
+| `baseline_compare.py run --mode real` | the 8/8 ground-truth check to run after touching decision or evidence code |
+| `verify_models.py` | 22 checks that every stage is a real model; fails loudly on a stand-in |
+| `audit_weights.py` | nominal vs reachable dimension weight, per category |
+| `eval_stage_a.py` | Stage A category matching on the real labelled corpus |
 
 Visual reports live in `docs/*.html` — `product_architecture.html` is the interactive
 drill-down; `status.html` is the summary.

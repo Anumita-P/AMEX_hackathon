@@ -8,6 +8,7 @@ import { api, fmtINR, pct, responseDeadline, statusLabel } from "../api";
 import { ActionBadge, AuditTrail, BandBadge, ContributionRows, FactRow, IntegrityBadge, SectionLabel } from "../components/shared";
 import { PipelineOverlay, usePipeline } from "../components/pipeline";
 import { EvidenceViewer } from "../components/viewer";
+import { LiveResolution, EvidenceRequest, EvidenceWindows } from "../components/live";
 
 const MERCHANT_EVIDENCE_OPTIONS = [
   { item: "merchant_qc_record", kind: "document", title: "Pre-shipment QC / inspection record", asset_path: "/assets/evidence_documents/doc_qc_checklist.svg" },
@@ -140,6 +141,15 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
           </div>
         </div>
 
+        {/* Resolution started when this dispute was filed. While it runs, the
+            customer watches it rather than waiting for a status email. */}
+        {!decided && <div className="mt"><LiveResolution disputeId={d.id} tone="customer" onDone={load} /></div>}
+        {!decided && <EvidenceWindows disputeId={d.id} viewer="card_member" onReady={load} />}
+
+        {/* What we still need from THEM, phrased as what each item answers.
+            Scoped server-side, so this shows the card member's items only. */}
+        <EvidenceRequest caseId={d.id} onUploaded={load} />
+
         {decided && (
           <div className="two-col mt">
             <div className="panel"><div className="panel-body">
@@ -229,7 +239,7 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
   }
 
   /* ================= ANALYST + MERCHANT workspace ================= */
-  const dl = responseDeadline(d.filed_at);
+  const dl = responseDeadline(d);
   return (
     <div className="page">
       {/* ---------- case header ---------- */}
@@ -248,8 +258,11 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
             </div>
           </div>
           {isAnalyst && (
-            <button className="btn btn-run" onClick={runPipeline}>
-              <Zap size={14} /> {decided ? "Re-run AI Resolution" : "RUN AI RESOLUTION"}
+            <button className="btn btn-run" onClick={runPipeline}
+                    title={decided
+                      ? "Re-run the pipeline and watch each stage"
+                      : "Weigh the case now, without waiting for the response windows to close"}>
+              <Zap size={14} /> {decided ? "Replay the reasoning" : "Assess now (override)"}
             </button>
           )}
         </div>
@@ -262,6 +275,18 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
           <div className="m-item"><div className="m-k">Merchant dispute rate</div><div className="m-v">{bundle.merchant?.dispute_rate}%</div></div>
         </div>
       </div>
+
+      {/* Automatic resolution, for the two internal roles. An analyst should see
+          that the case arrived already reasoned; a merchant should see that a
+          decision is forming while their response window is open. */}
+      {!decided && <div className="mt"><LiveResolution disputeId={d.id} onDone={load} /></div>}
+      {!decided && <EvidenceWindows disputeId={d.id}
+                                    viewer={isMerchant ? "merchant" : "analyst"}
+                                    onReady={load} />}
+
+      {/* What the MERCHANT owes, with the question each item answers. Scoped
+          server-side; an analyst gets both sides here. */}
+      {(isMerchant || isAnalyst) && <EvidenceRequest caseId={d.id} onUploaded={load} />}
 
       {/* ---------- three-column workspace ---------- */}
       <div className="ws">

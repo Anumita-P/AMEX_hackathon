@@ -105,22 +105,43 @@ def evidence_request(case_id: str, actor: Actor = Depends(resolve_actor)):
         "progress": round(len(supplied) / total, 2) if total else 1.0,
         "critical_outstanding": [o["item"] for o in outstanding if o["critical"]],
         "complete": not outstanding,
-        "deadline": response_deadline_for(dispute),
+        "deadline": response_deadline_for(dispute, audience),
         "note": ("Missing critical evidence prevents an automatic decision in "
                  "either party's favour - the case routes to a human instead."),
     }
 
 
-def response_deadline_for(dispute: dict) -> dict:
-    """Amex allows 20 days to respond to a chargeback. Surfaced so the party
-    being asked can see the clock rather than discover it."""
-    from datetime import datetime, timedelta, timezone
-    filed = (dispute.get("filed_at") or "")[:10]
-    try:
-        start = datetime.strptime(filed, "%Y-%m-%d").replace(tzinfo=timezone.utc)
-    except Exception:
-        return {"days_total": 20, "due": None, "days_left": None}
-    due = start + timedelta(days=20)
-    left = (due - datetime.now(timezone.utc)).days
-    return {"days_total": 20, "due": due.strftime("%Y-%m-%d"),
-            "days_left": left, "overdue": left < 0}
+def response_deadline_for(dispute: dict, audience: str | None = None) -> dict:
+    """The evidence deadline for ONE party, not "the deadline".
+
+    There are two, they differ by an order of magnitude, and they come from
+    different places. Returning the merchant's window to a card member - which
+    this did - told a customer they had ten days to send a photograph when the
+    service policy gives them twenty-four hours, and cited an Amex regulation
+    at them that says nothing about cardholders.
+    """
+    from ..engines import deadlines
+    ctx = db.jloads(dispute.get("ctx_json")) or {}
+    ctx.setdefault("network", dispute.get("network") or "AMEX")
+    ctx.setdefault("jurisdiction", "IN")
+    both = deadlines.for_dispute(dispute, ctx)
+    dl = both["card_member"] if audience == "card_member" else both["merchant"]
+    window = dl["window"].split()[0]
+    out = {
+        "audience": audience or "merchant",
+        "window": dl["window"],
+        "days_total": int(window) if window.isdigit() and "day" in dl["window"] else None,
+        "due": dl["due_date"],
+        "due_at": dl["due"],
+        "days_left": dl["days_left"],
+        "hours_left": dl["hours_left"],
+        "overdue": dl["expired"],
+        "basis": dl["basis"],
+        "note": dl.get("note"),
+    }
+    # Only the merchant's window comes from a published rule. The card member's
+    # is ours, and attaching a citation to it would be a fabrication.
+    if audience != "card_member":
+        out["citation"] = dl.get("citation")
+        out["quote"] = dl.get("quote")
+    return out

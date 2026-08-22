@@ -4,8 +4,8 @@ import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell,
   CartesianGrid, AreaChart, Area, Legend,
 } from "recharts";
-import { Inbox, Zap, Flag, Store, Coins, Clock, UserCheck, ShieldAlert, Download } from "lucide-react";
-import { api, fmtINR, pct, ACTION_META } from "../api";
+import { Inbox, Zap, Flag, Store, Coins, Clock, UserCheck, ShieldAlert, Download, Hourglass, Loader2 } from "lucide-react";
+import { api, fmtINR, pct, ACTION_META, statusLabel } from "../api";
 import { ActionBadge } from "../components/shared";
 
 const CAT_NAMES: Record<string, string> = {
@@ -21,6 +21,7 @@ export default function AnalystDashboard() {
   const [trend, setTrend] = useState<any>(null);
   const [cases, setCases] = useState<any[]>([]);
   const [feedback, setFeedback] = useState<any>(null);
+  const [live, setLive] = useState<any[]>([]);
   const nav = useNavigate();
 
   useEffect(() => {
@@ -29,6 +30,14 @@ export default function AnalystDashboard() {
     api.get("/api/analytics/trend").then(setTrend);
     api.get("/api/cases?curated=true").then(r => setCases(r.cases));
     api.get("/api/feedback").then(setFeedback).catch(() => {});
+    // The live queue. The dashboard used to list ONLY curated cases, so a
+    // dispute a customer filed a minute ago existed in the alerts and nowhere
+    // else - the analyst could be told about a case they could not open.
+    const loadLive = () => api.get("/api/cases")
+      .then(r => setLive(r.cases || [])).catch(() => {});
+    loadLive();
+    const t = setInterval(loadLive, 5000);
+    return () => clearInterval(t);
   }, []);
 
   if (!s || !dist) return <div className="page muted">Loading command center…</div>;
@@ -186,6 +195,53 @@ export default function AnalystDashboard() {
           </div>
         </div>
       </div>
+
+      {/* ---------- live queue: everything the engine is currently holding ---------- */}
+      {(() => {
+        const active = live.filter((c: any) => !c.curated && c.status !== "RESOLVED");
+        const waiting = active.filter((c: any) => !c.decision_action);
+        if (!active.length) return null;
+        return (
+          <div className="panel mt">
+            <div className="panel-head">
+              <h3><Hourglass size={13} /> Live queue</h3>
+              <span className="hint">
+                {active.length} active · {waiting.length} still collecting evidence
+              </span>
+            </div>
+            <table className="table">
+              <thead><tr>
+                <th>Case</th><th>Parties</th><th>Amount</th><th>Filed</th>
+                <th>Engine</th><th>Recommendation</th>
+              </tr></thead>
+              <tbody>
+                {active.map((c: any) => (
+                  <tr key={c.id} onClick={() => nav(`/analyst/case/${c.id}`)}>
+                    <td><div style={{ fontWeight: 650 }}>{c.case_no}</div>
+                        <div className="cell-id">{c.internal_type || "classifying…"}</div></td>
+                    <td><div>{c.customer_name}</div>
+                        <div className="cell-id">vs {c.merchant_name}</div></td>
+                    <td className="num">{fmtINR(c.amount_at_risk || c.amount_inr)}</td>
+                    <td className="small muted">{(c.filed_at || "").slice(0, 10)}</td>
+                    <td>
+                      {c.decision_action
+                        ? <span className="badge tone-green">assessed</span>
+                        : c.status === "AWAITING_EVIDENCE"
+                          ? <span className="badge tone-amber">
+                              <Hourglass size={9} /> {statusLabel(c.status)}
+                            </span>
+                          : <span className="badge tone-blue">
+                              <Loader2 size={9} className="spin" /> {statusLabel(c.status)}
+                            </span>}
+                    </td>
+                    <td><ActionBadge action={c.decision_action} size="sm" /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        );
+      })()}
 
       {/* ---------- tables row ---------- */}
       <div className="grid mt" style={{ gridTemplateColumns: "1.6fr 1fr" }}>

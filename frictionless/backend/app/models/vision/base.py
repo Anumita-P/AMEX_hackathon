@@ -38,6 +38,11 @@ class ProductVerification:
     reason: str = ""
     instance_verified: bool | None = None
     category_consistent: bool | None = None
+    # Calibrated probability that the photograph shows the transacted kind of
+    # object, from a softmax over candidate descriptions. This is what `match`
+    # is thresholded on; the raw similarities above are reported for an analyst
+    # reading the case, not used as the test. None for the DEMO stand-in.
+    category_probability: float | None = None
     basis: str = ""
 
 

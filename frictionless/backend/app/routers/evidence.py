@@ -82,12 +82,18 @@ def upload_receipt(body: UploadIn, actor: Actor = Depends(resolve_actor)):
         (eid, body.dispute_id, body.item, "upload", actor.role, body.title, None,
          db.jdumps(data), 0, db.now_iso()))
     conn.commit()
-    from ..services import audit
+    from ..services import audit, intake
     audit.log(conn, actor.role, "evidence_uploaded_encrypted", "dispute", body.dispute_id,
               after={"evidence_id": eid, "filename": body.filename,
                      "storage": "encrypted-at-rest"}, reason="Receipt upload")
+
+    # Every upload may be the one that completes the picture. Checking here is
+    # what makes the wait end by itself: nobody has to notice that the last
+    # photograph arrived and press something.
+    gate = intake.advance(conn, body.dispute_id)
     return {"id": eid, "stored": "encrypted-at-rest", "algorithm": crypto.ALGORITHM_LABEL,
-            "size_bytes": len(raw)}
+            "size_bytes": len(raw),
+            "assessment_started": gate["started"], "waiting_for": gate["reason"]}
 
 
 @router.get("/api/evidence/{evidence_id}/download")

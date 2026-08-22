@@ -1,0 +1,3223 @@
+{
+  "n": 840,
+  "products": [
+    "laptop",
+    "phone",
+    "shoe",
+    "suitcase"
+  ],
+  "threshold": 0.17,
+  "raw_cosine": {
+    "balanced_accuracy": 0.9285714285714286,
+    "true_accept_rate": 0.9404761904761905,
+    "false_accept_rate": 0.07539682539682539,
+    "correct_min": 0.12377236783504486,
+    "wrong_max": 0.22483354806900024
+  },
+  "softmax": {
+    "argmax_accuracy": 0.9666666666666667,
+    "p_true_mean": 0.9571715279668237
+  },
+  "rows": [
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/s24_jpg.rf.8a21f56248fe8eda2995428422a0d80e.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.17955510318279266,
+        "phone": 0.16425596177577972,
+        "shoe": 0.13918659090995789,
+        "suitcase": 0.10978327691555023
+      },
+      "probs": {
+        "laptop": 0.809624716414806,
+        "phone": 0.17532768110993338,
+        "shoe": 0.014292280980495547,
+        "suitcase": 0.0007553214947648022
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/valid/31_jpg.rf.6ae1f17229f9f7ca0c485fbe823068fc.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.20839016139507294,
+        "phone": 0.16826339066028595,
+        "shoe": 0.11697515845298767,
+        "suitcase": 0.141135573387146
+      },
+      "probs": {
+        "laptop": 0.98097688436928,
+        "phone": 0.01774088428286809,
+        "shoe": 0.00010508860807638165,
+        "suitcase": 0.0011771427397757343
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/d2_jpg.rf.a3fb01b517dc302b7eeec358b93f4fc2.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.19253428280353546,
+        "phone": 0.1376156508922577,
+        "shoe": 0.12103594839572906,
+        "suitcase": 0.13017655909061432
+      },
+      "probs": {
+        "laptop": 0.9931835119795476,
+        "phone": 0.004092075348213731,
+        "shoe": 0.0007796439107703195,
+        "suitcase": 0.0019447687614685726
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/n2_jpg.rf.658593274076c6ac9060c9f8087c891c.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.23625439405441284,
+        "phone": 0.1505415141582489,
+        "shoe": 0.15167538821697235,
+        "suitcase": 0.1356067955493927
+      },
+      "probs": {
+        "laptop": 0.9995559586508272,
+        "phone": 0.00018938432734982806,
+        "shoe": 0.00021212290224284521,
+        "suitcase": 4.253411958011099e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/l3_jpg.rf.3797e9c34004c9c1102d97daff00c889.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.21643543243408203,
+        "phone": 0.16496914625167847,
+        "shoe": 0.10525161772966385,
+        "suitcase": 0.11719720810651779
+      },
+      "probs": {
+        "laptop": 0.9941515848471498,
+        "phone": 0.005784957862154954,
+        "shoe": 1.4750301207373396e-05,
+        "suitcase": 4.870698948785782e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/valid/n10_jpg.rf.1bdc7847104c4fbf92052f59c9e5d282.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.24925990402698517,
+        "phone": 0.1431865096092224,
+        "shoe": 0.119794100522995,
+        "suitcase": 0.13017910718917847
+      },
+      "probs": {
+        "laptop": 0.9999661472162283,
+        "phone": 2.473297226209824e-05,
+        "shoe": 2.384278002540715e-06,
+        "suitcase": 6.7355335069753385e-06
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/valid/f9_jpg.rf.858de358b13586f4639b6dd4988294c3.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.19911900162696838,
+        "phone": 0.16585615277290344,
+        "shoe": 0.1426246464252472,
+        "suitcase": 0.1429382860660553
+      },
+      "probs": {
+        "laptop": 0.9587015635536197,
+        "phone": 0.034442626702091625,
+        "shoe": 0.0033741529357381,
+        "suitcase": 0.0034816568085507195
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/test/3_jpg.rf.22311def2b1dee864878888585897e62.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.17742784321308136,
+        "phone": 0.12950460612773895,
+        "shoe": 0.11762816458940506,
+        "suitcase": 0.11486398428678513
+      },
+      "probs": {
+        "laptop": 0.9874200343646646,
+        "phone": 0.008188836359337441,
+        "shoe": 0.0024970939937745255,
+        "suitcase": 0.001894035282223356
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/f40_jpg.rf.92f05d04a839522368e7112ce5fc0787.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.18662257492542267,
+        "phone": 0.14894890785217285,
+        "shoe": 0.12697400152683258,
+        "suitcase": 0.10833416134119034
+      },
+      "probs": {
+        "laptop": 0.9745844519772067,
+        "phone": 0.022525420460705547,
+        "shoe": 0.0025021586947415074,
+        "suitcase": 0.0003879688673464247
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/c64_jpg.rf.4b194f494a63a39a435ec9361634266e.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.1601882129907608,
+        "phone": 0.1425279676914215,
+        "shoe": 0.11175977438688278,
+        "suitcase": 0.10504396259784698
+      },
+      "probs": {
+        "laptop": 0.8453626090215645,
+        "phone": 0.14456671962224008,
+        "shoe": 0.006665345551844439,
+        "suitcase": 0.00340532580435098
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/l56_jpg.rf.a103049b55355fba059c9b62ca3037d2.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.23101434111595154,
+        "phone": 0.1801997870206833,
+        "shoe": 0.13349543511867523,
+        "suitcase": 0.14171701669692993
+      },
+      "probs": {
+        "laptop": 0.9936392767112152,
+        "phone": 0.006171357503997061,
+        "shoe": 5.7814460112916455e-05,
+        "suitcase": 0.00013155132467477243
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/l47_jpg.rf.37b13bfa4ad6a6ec1945b72de5d87faf.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.21637006103992462,
+        "phone": 0.14384418725967407,
+        "shoe": 0.12873981893062592,
+        "suitcase": 0.13457739353179932
+      },
+      "probs": {
+        "laptop": 0.9988561522651689,
+        "phone": 0.000707529042051726,
+        "shoe": 0.00015623196291458604,
+        "suitcase": 0.0002800867298647674
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/n31_jpg.rf.93a2b9e06f70fc1140d983306035073c.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.24043017625808716,
+        "phone": 0.1755083203315735,
+        "shoe": 0.12557996809482574,
+        "suitcase": 0.13305026292800903
+      },
+      "probs": {
+        "laptop": 0.998455169024508,
+        "phone": 0.0015128929228290778,
+        "shoe": 1.0267090841422607e-05,
+        "suitcase": 2.1670961821562527e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/valid/l15_jpg.rf.a7b3dfe7b22487726bd88fce36aca62e.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.1907978355884552,
+        "phone": 0.14919550716876984,
+        "shoe": 0.12906543910503387,
+        "suitcase": 0.12354753911495209
+      },
+      "probs": {
+        "laptop": 0.981461294086177,
+        "phone": 0.015314647685779751,
+        "shoe": 0.0020458286784013385,
+        "suitcase": 0.0011782295496420298
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/d1_jpg.rf.83261febc8d4c9848e02ee3237294730.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.1639166921377182,
+        "phone": 0.11910443753004074,
+        "shoe": 0.12475241720676422,
+        "suitcase": 0.11144162714481354
+      },
+      "probs": {
+        "laptop": 0.964792543159376,
+        "phone": 0.01092100103817093,
+        "shoe": 0.019211049416586513,
+        "suitcase": 0.005075406385866574
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/c55_jpg.rf.cf0b5f939a4c37197df52da5c7d56819.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.21775932610034943,
+        "phone": 0.16898144781589508,
+        "shoe": 0.15043003857135773,
+        "suitcase": 0.1460890769958496
+      },
+      "probs": {
+        "laptop": 0.9905143462412535,
+        "phone": 0.007541616292333589,
+        "shoe": 0.001179741795277713,
+        "suitcase": 0.0007642956711353303
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/s39_jpg.rf.9223beb68f465b88c1ad9cc2684d1431.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.22433456778526306,
+        "phone": 0.17235280573368073,
+        "shoe": 0.12960264086723328,
+        "suitcase": 0.1177939847111702
+      },
+      "probs": {
+        "laptop": 0.9944043622760391,
+        "phone": 0.005495709637232884,
+        "shoe": 7.645531971623317e-05,
+        "suitcase": 2.3472767011804505e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/c35_jpg.rf.699ae066e37cecc8b0bb93471bf800cf.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.18976804614067078,
+        "phone": 0.15806539356708527,
+        "shoe": 0.13784323632717133,
+        "suitcase": 0.11019937694072723
+      },
+      "probs": {
+        "laptop": 0.9542887061243176,
+        "phone": 0.04007292804688238,
+        "shoe": 0.005304127395108497,
+        "suitcase": 0.0003342384336915925
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/l26_jpg.rf.4172562e2da6f20049b18161b6eaedfa.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.1926976442337036,
+        "phone": 0.15960578620433807,
+        "shoe": 0.11753411591053009,
+        "suitcase": 0.12007826566696167
+      },
+      "probs": {
+        "laptop": 0.9635844315798109,
+        "phone": 0.035215076872979714,
+        "shoe": 0.0005242992246547611,
+        "suitcase": 0.000676192322554616
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/c60_jpg.rf.f7708db93162e1ccf5a890501a49908b.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.24080559611320496,
+        "phone": 0.14299479126930237,
+        "shoe": 0.11497267335653305,
+        "suitcase": 0.12541845440864563
+      },
+      "probs": {
+        "laptop": 0.9999303199144943,
+        "phone": 5.650676644446408e-05,
+        "shoe": 3.4285882920112164e-06,
+        "suitcase": 9.744730769205521e-06
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/test/f41_jpg.rf.9a76f88a09241dcfcd1a166a6f620bfa.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.15723159909248352,
+        "phone": 0.1333281546831131,
+        "shoe": 0.09920348972082138,
+        "suitcase": 0.10382441431283951
+      },
+      "probs": {
+        "laptop": 0.9095790959460236,
+        "phone": 0.08331574272778629,
+        "shoe": 0.002746070617237776,
+        "suitcase": 0.004359090708952338
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/n4_jpg.rf.ba4e47bea7b1f8dcce7f5a39f8ea957e.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.24480430781841278,
+        "phone": 0.11486254632472992,
+        "shoe": 0.10961627960205078,
+        "suitcase": 0.11935439705848694
+      },
+      "probs": {
+        "laptop": 0.9999928183950757,
+        "phone": 2.273515306804845e-06,
+        "shoe": 1.3454123617103766e-06,
+        "suitcase": 3.562677255692988e-06
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/l43_jpg.rf.032d4c605f0a992d97633062c5acf6df.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.21859201788902283,
+        "phone": 0.14088545739650726,
+        "shoe": 0.12092891335487366,
+        "suitcase": 0.11922333389520645
+      },
+      "probs": {
+        "laptop": 0.999472631828259,
+        "phone": 0.00042171384914256675,
+        "shoe": 5.732131804901106e-05,
+        "suitcase": 4.833300454941308e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/n34_jpg.rf.04589c30c9ee69245b1d2423eba11425.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.19600839912891388,
+        "phone": 0.13858287036418915,
+        "shoe": 0.07702764123678207,
+        "suitcase": 0.10729093849658966
+      },
+      "probs": {
+        "laptop": 0.9966575368028449,
+        "phone": 0.0031958539873628527,
+        "shoe": 6.780743163255913e-06,
+        "suitcase": 0.00013982846662887144
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/n5_jpg.rf.501f8ced66893aed6a094ecb3b419f2f.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.25700145959854126,
+        "phone": 0.1587424874305725,
+        "shoe": 0.12695010006427765,
+        "suitcase": 0.1447010189294815
+      },
+      "probs": {
+        "laptop": 0.9999304526166118,
+        "phone": 5.4030234680328226e-05,
+        "shoe": 2.248593826257872e-06,
+        "suitcase": 1.3268554881638976e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/c11_jpg.rf.817ee546105c0a3bb4a7bea2c97c139d.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.17657698690891266,
+        "phone": 0.14010590314865112,
+        "shoe": 0.11090875416994095,
+        "suitcase": 0.11272189766168594
+      },
+      "probs": {
+        "laptop": 0.9716676652452323,
+        "phone": 0.02532787231295288,
+        "shoe": 0.0013664150576241146,
+        "suitcase": 0.0016380473841908654
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/n37_jpg.rf.a5b8dbbc2f35e78719514f12ef24b90a.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.20437902212142944,
+        "phone": 0.14581075310707092,
+        "shoe": 0.0884823128581047,
+        "suitcase": 0.12360908836126328
+      },
+      "probs": {
+        "laptop": 0.99682991133563,
+        "phone": 0.002851237907560309,
+        "shoe": 9.231896582109588e-06,
+        "suitcase": 0.0003096188602275164
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/c57_jpg.rf.c76ba9b5d7b66b8c144c6fcd4832c0bb.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.175253227353096,
+        "phone": 0.13356557488441467,
+        "shoe": 0.1170220598578453,
+        "suitcase": 0.12200567871332169
+      },
+      "probs": {
+        "laptop": 0.9772312291929413,
+        "phone": 0.015119087975271407,
+        "shoe": 0.0028910118072877833,
+        "suitcase": 0.004758671024499547
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/test/c44_jpg.rf.bdd1c1e95f600faa5a252f9cf3df725d.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.19058407843112946,
+        "phone": 0.1848844736814499,
+        "shoe": 0.12093575298786163,
+        "suitcase": 0.11455423384904861
+      },
+      "probs": {
+        "laptop": 0.6381656473821885,
+        "phone": 0.36091317252158445,
+        "shoe": 0.0006027609114618329,
+        "suitcase": 0.00031841918476522847
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/s44_jpg.rf.d26973a2e54b2abc251850dfcda17f83.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.1449972242116928,
+        "phone": 0.1512477844953537,
+        "shoe": 0.14662829041481018,
+        "suitcase": 0.11256901919841766
+      },
+      "probs": {
+        "laptop": 0.2448240273371667,
+        "phone": 0.45741712697123943,
+        "shoe": 0.28819758877185303,
+        "suitcase": 0.009561256919740661
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/l34_jpg.rf.b1ba3ef54ef6faa197affa55fbb422c6.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.19009430706501007,
+        "phone": 0.1378128081560135,
+        "shoe": 0.1260070502758026,
+        "suitcase": 0.12828205525875092
+      },
+      "probs": {
+        "laptop": 0.991003222863021,
+        "phone": 0.005315185410436046,
+        "shoe": 0.0016323033370094844,
+        "suitcase": 0.002049288389533604
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/l44_jpg.rf.2d577f06ddac6ed175b8c9616a848035.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.20704682171344757,
+        "phone": 0.1504775881767273,
+        "shoe": 0.1113743931055069,
+        "suitcase": 0.111261285841465
+      },
+      "probs": {
+        "laptop": 0.996380717878303,
+        "phone": 0.0034806048207132734,
+        "shoe": 6.973078156386624e-05,
+        "suitcase": 6.894651941995213e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/s20_jpg.rf.20e22d5f14f92663247a1fe053fe4e2e.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.15759307146072388,
+        "phone": 0.14118286967277527,
+        "shoe": 0.12094177305698395,
+        "suitcase": 0.07787163555622101
+      },
+      "probs": {
+        "laptop": 0.8198548951467128,
+        "phone": 0.1588733253323792,
+        "shoe": 0.0209889797692145,
+        "suitcase": 0.0002827997516934554
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/f18_jpg.rf.2a53e6cbc4678e203a9525812ccfac89.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.18592463433742523,
+        "phone": 0.15768319368362427,
+        "shoe": 0.11924189329147339,
+        "suitcase": 0.13096390664577484
+      },
+      "probs": {
+        "laptop": 0.9392026993443225,
+        "phone": 0.0557505489973887,
+        "shoe": 0.0011933413368307832,
+        "suitcase": 0.003853410321457739
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/f22_jpg.rf.6c582c38caa748488fd6095978b7eae8.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.22251272201538086,
+        "phone": 0.20382820069789886,
+        "shoe": 0.1241593211889267,
+        "suitcase": 0.12214773893356323
+      },
+      "probs": {
+        "laptop": 0.8662060637924144,
+        "phone": 0.13370965527390588,
+        "shoe": 4.6364682924461236e-05,
+        "suitcase": 3.7916250755210034e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/valid/c53_jpg.rf.3eef0a6cebbbf4b55018e9b7c0653879.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2032211720943451,
+        "phone": 0.16243290901184082,
+        "shoe": 0.16770918667316437,
+        "suitcase": 0.17215776443481445
+      },
+      "probs": {
+        "laptop": 0.9171097720333241,
+        "phone": 0.01552421192133948,
+        "shoe": 0.026312092667506937,
+        "suitcase": 0.04105392337782968
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/c40_jpg.rf.a85417df0fe221c4e042fcde75de8703.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.18878035247325897,
+        "phone": 0.16960851848125458,
+        "shoe": 0.11203575879335403,
+        "suitcase": 0.12217441946268082
+      },
+      "probs": {
+        "laptop": 0.8704997513892359,
+        "phone": 0.12798128911077733,
+        "shoe": 0.0004043833784736782,
+        "suitcase": 0.0011145761215131448
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/valid/s43_jpg.rf.86e3d7e9c9c227f61489d5e93845982f.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.23382797837257385,
+        "phone": 0.18959203362464905,
+        "shoe": 0.15948744118213654,
+        "suitcase": 0.16722624003887177
+      },
+      "probs": {
+        "laptop": 0.9863267839390002,
+        "phone": 0.011827096928642398,
+        "shoe": 0.0005827097948943421,
+        "suitcase": 0.0012634093374631146
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/valid/c59_JPG.rf.d1f69f1c1ce2637aa9d119bdd522741a.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2266674041748047,
+        "phone": 0.17883072793483734,
+        "shoe": 0.13455356657505035,
+        "suitcase": 0.13744109869003296
+      },
+      "probs": {
+        "laptop": 0.9914748090599239,
+        "phone": 0.008293946544657597,
+        "shoe": 9.904408556436864e-05,
+        "suitcase": 0.00013220030985412767
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/c50_jpg.rf.4f52df0948c38f742089b341127ea71a.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2039204239845276,
+        "phone": 0.15761230885982513,
+        "shoe": 0.13359463214874268,
+        "suitcase": 0.13694557547569275
+      },
+      "probs": {
+        "laptop": 0.9882755824962147,
+        "phone": 0.009632570110578272,
+        "shoe": 0.0008723037356072225,
+        "suitcase": 0.0012195436575996783
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/test/l59_jpg.rf.fa42e013fa8364900317b04f1cfbf7a0.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.22308002412319183,
+        "phone": 0.17140240967273712,
+        "shoe": 0.10044433921575546,
+        "suitcase": 0.11516588926315308
+      },
+      "probs": {
+        "laptop": 0.9943099575219148,
+        "phone": 0.005664890366404277,
+        "shoe": 4.693768485193762e-06,
+        "suitcase": 2.0458343195740364e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/test/l36_jpg.rf.70ad2cc4478ca9c394ccf9deae221732.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.21804924309253693,
+        "phone": 0.175276517868042,
+        "shoe": 0.1227693185210228,
+        "suitcase": 0.1484428346157074
+      },
+      "probs": {
+        "laptop": 0.9853170581182142,
+        "phone": 0.0136766630499646,
+        "shoe": 7.17168909254949e-05,
+        "suitcase": 0.0009345619408956504
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/l35_jpg.rf.a16bd3e6f595f08600baefd3ff7d83fd.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.19392570853233337,
+        "phone": 0.18038585782051086,
+        "shoe": 0.1290978342294693,
+        "suitcase": 0.13140498101711273
+      },
+      "probs": {
+        "laptop": 0.7926032843296433,
+        "phone": 0.2046574801696655,
+        "shoe": 0.0012123194120274643,
+        "suitcase": 0.0015269160886636369
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/test/41_jpg.rf.fd520cfb6d22cf184201acab9b3fac79.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2112661898136139,
+        "phone": 0.17255893349647522,
+        "shoe": 0.12094388157129288,
+        "suitcase": 0.12857860326766968
+      },
+      "probs": {
+        "laptop": 0.9792217579719968,
+        "phone": 0.020410153547593887,
+        "shoe": 0.00011701271292953794,
+        "suitcase": 0.0002510757674798643
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/f2_jpg.rf.820045d02b12838cbed1a6159bcbbe54.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.26340651512145996,
+        "phone": 0.16641195118427277,
+        "shoe": 0.11126140505075455,
+        "suitcase": 0.15969707071781158
+      },
+      "probs": {
+        "laptop": 0.9999071152794993,
+        "phone": 6.131112280706715e-05,
+        "shoe": 2.4682064538979767e-07,
+        "suitcase": 3.13267770481982e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/c71_jpg.rf.37a8ee9f0b1c1a5ee3e70d8cc293d8fe.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2019573152065277,
+        "phone": 0.1412545144557953,
+        "shoe": 0.12693002820014954,
+        "suitcase": 0.13187041878700256
+      },
+      "probs": {
+        "laptop": 0.9962480346688634,
+        "phone": 0.0023018569857881956,
+        "shoe": 0.0005495077270542303,
+        "suitcase": 0.0009006006182943179
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/l32_jpg.rf.1acfb26f3d706ad8fd2fd862e1afc9d7.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.20630720257759094,
+        "phone": 0.16975942254066467,
+        "shoe": 0.11589321494102478,
+        "suitcase": 0.1468513458967209
+      },
+      "probs": {
+        "laptop": 0.9721923686831335,
+        "phone": 0.02514793262440348,
+        "shoe": 0.00011511253445601664,
+        "suitcase": 0.002544586158006972
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/valid/n18_jpg.rf.9b58be013b6bf266729e84814f78215c.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.23308436572551727,
+        "phone": 0.13281568884849548,
+        "shoe": 0.11019009351730347,
+        "suitcase": 0.12471771985292435
+      },
+      "probs": {
+        "laptop": 0.9999315430735464,
+        "phone": 4.4193353788099696e-05,
+        "shoe": 4.599809446086232e-06,
+        "suitcase": 1.966376321956343e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/26_jpg.rf.df93517c5c455d6f65f9d466241247b9.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.1903291642665863,
+        "phone": 0.16528695821762085,
+        "shoe": 0.10169463604688644,
+        "suitcase": 0.1069517433643341
+      },
+      "probs": {
+        "laptop": 0.9241118787329685,
+        "phone": 0.07553623993983137,
+        "shoe": 0.00013073019277854878,
+        "suitcase": 0.00022115113442155795
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/f21_jpg.rf.600dbc81517f49a30de9f27589af3907.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.23479872941970825,
+        "phone": 0.16375243663787842,
+        "shoe": 0.13136591017246246,
+        "suitcase": 0.13076475262641907
+      },
+      "probs": {
+        "laptop": 0.9991169486563858,
+        "phone": 0.0008205688656398943,
+        "shoe": 3.218000161583268e-05,
+        "suitcase": 3.0302476358292447e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/valid/f4_jpg.rf.c0da3775dcb72630716c1bf615b0351f.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.18284396827220917,
+        "phone": 0.15853610634803772,
+        "shoe": 0.12456656992435455,
+        "suitcase": 0.13934361934661865
+      },
+      "probs": {
+        "laptop": 0.9059458495853914,
+        "phone": 0.07969392369433961,
+        "shoe": 0.00266776141876066,
+        "suitcase": 0.011692465301508444
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/valid/c79_jpg.rf.dc2ea33d29f745817f10e6140ddafb26.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2245338261127472,
+        "phone": 0.12682019174098969,
+        "shoe": 0.14269866049289703,
+        "suitcase": 0.1574794203042984
+      },
+      "probs": {
+        "laptop": 0.9984419173774051,
+        "phone": 5.697358977004044e-05,
+        "shoe": 0.0002787832779094667,
+        "suitcase": 0.0012223257549153
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/n6_jpg.rf.de2bf12926deda5894c3cd2d40bb4fbb.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.24021895229816437,
+        "phone": 0.14227840304374695,
+        "shoe": 0.1271553784608841,
+        "suitcase": 0.13340088725090027
+      },
+      "probs": {
+        "laptop": 0.9999089726640924,
+        "phone": 5.577716749904013e-05,
+        "shoe": 1.2293395202600282e-05,
+        "suitcase": 2.295677320582457e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/f13_jpg.rf.e8cdc957e4d7ed6ebd5f334b5f33b838.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2011382132768631,
+        "phone": 0.14066027104854584,
+        "shoe": 0.10833108425140381,
+        "suitcase": 0.11280228197574615
+      },
+      "probs": {
+        "laptop": 0.9974047260678577,
+        "phone": 0.0023569358544172363,
+        "shoe": 9.296276233080743e-05,
+        "suitcase": 0.00014537531539432318
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/c9_jpg.rf.e32bc501f89abc369d195ab285991ac3.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.1832457184791565,
+        "phone": 0.15902389585971832,
+        "shoe": 0.10283695161342621,
+        "suitcase": 0.13048948347568512
+      },
+      "probs": {
+        "laptop": 0.9139392972888689,
+        "phone": 0.08109180378630985,
+        "shoe": 0.00029431268227048726,
+        "suitcase": 0.004674586242550762
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/c81_jpg.rf.5b2fae454d5cf3351b8fed94f8528122.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.1804928332567215,
+        "phone": 0.20462778210639954,
+        "shoe": 0.11681902408599854,
+        "suitcase": 0.13959255814552307
+      },
+      "probs": {
+        "laptop": 0.08202505720825087,
+        "phone": 0.9164611357103134,
+        "shoe": 0.00014080826442557036,
+        "suitcase": 0.001372998817010261
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/n36_jpg.rf.348e8f220688e171f17cc399239ba120.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.23287954926490784,
+        "phone": 0.1514991968870163,
+        "shoe": 0.10470089316368103,
+        "suitcase": 0.12803438305854797
+      },
+      "probs": {
+        "laptop": 0.999677215452119,
+        "phone": 0.0002921164381351296,
+        "shoe": 2.7110123097871334e-06,
+        "suitcase": 2.7957097435979817e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/c21_jpg.rf.6bf5c51c033ceecec063a9254ea1352d.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2276190221309662,
+        "phone": 0.1669413149356842,
+        "shoe": 0.14958658814430237,
+        "suitcase": 0.15854890644550323
+      },
+      "probs": {
+        "laptop": 0.9962883443155823,
+        "phone": 0.0023077337871795912,
+        "shoe": 0.0004068923272892,
+        "suitcase": 0.000997029569948812
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/valid/l14_jpg.rf.e81ed3d84ffb1704b4120962f97d6c5c.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.20871762931346893,
+        "phone": 0.14589044451713562,
+        "shoe": 0.12896111607551575,
+        "suitcase": 0.12373330444097519
+      },
+      "probs": {
+        "laptop": 0.997589988965722,
+        "phone": 0.0018638120498678326,
+        "shoe": 0.0003429025562998325,
+        "suitcase": 0.0002032964281104281
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/32_jpg.rf.57254c683da05b736953c16c701baef0.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.1898132711648941,
+        "phone": 0.15822528302669525,
+        "shoe": 0.11604999750852585,
+        "suitcase": 0.12614533305168152
+      },
+      "probs": {
+        "laptop": 0.9571023970170959,
+        "phone": 0.04065458288905187,
+        "shoe": 0.0005990459443952003,
+        "suitcase": 0.001643974149457062
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/f29_jpg.rf.c040d09468c30a7ff77c0a815fbc4b61.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.17230099439620972,
+        "phone": 0.13529397547245026,
+        "shoe": 0.10142827033996582,
+        "suitcase": 0.09865455329418182
+      },
+      "probs": {
+        "laptop": 0.9744925563065663,
+        "phone": 0.02407598782675464,
+        "shoe": 0.0008143577402560759,
+        "suitcase": 0.0006170981264232104
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/c15_jpg.rf.ac05cfc8d520d787561b377ae35a1112.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.20335863530635834,
+        "phone": 0.15310260653495789,
+        "shoe": 0.1269214153289795,
+        "suitcase": 0.12848465144634247
+      },
+      "probs": {
+        "laptop": 0.9924506598735028,
+        "phone": 0.006518044588463438,
+        "shoe": 0.0004754256840218843,
+        "suitcase": 0.0005558698540118428
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/s11_jpg.rf.3101eec4d7948e62d7d1dd8176987bda.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.1896999478340149,
+        "phone": 0.16214022040367126,
+        "shoe": 0.12560704350471497,
+        "suitcase": 0.10128302127122879
+      },
+      "probs": {
+        "laptop": 0.9386692787490666,
+        "phone": 0.05964978047563301,
+        "shoe": 0.0015452300183113026,
+        "suitcase": 0.00013571075698902215
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/n21_jpg.rf.1ba9ea1b8833a8f35fa76f122ce22e04.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.23709629476070404,
+        "phone": 0.16026292741298676,
+        "shoe": 0.11020691692829132,
+        "suitcase": 0.11522319912910461
+      },
+      "probs": {
+        "laptop": 0.9995316037516511,
+        "phone": 0.00046022031349735905,
+        "shoe": 3.083620114819782e-06,
+        "suitcase": 5.09231473671958e-06
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/l29_jpg.rf.c6eb94186b72f3a79b3ddf6cf3717b3b.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.20180369913578033,
+        "phone": 0.1572541892528534,
+        "shoe": 0.09562665969133377,
+        "suitcase": 0.12502753734588623
+      },
+      "probs": {
+        "laptop": 0.9880364147441295,
+        "phone": 0.011481861918975673,
+        "shoe": 2.4185925876590867e-05,
+        "suitcase": 0.0004575374110182528
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/l21_jpg.rf.09245f1c36557fa1762c2387d07d849c.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.16811174154281616,
+        "phone": 0.14174042642116547,
+        "shoe": 0.09309704601764679,
+        "suitcase": 0.11748585104942322
+      },
+      "probs": {
+        "laptop": 0.9272587003252426,
+        "phone": 0.06636043942224708,
+        "shoe": 0.000512099184356469,
+        "suitcase": 0.005868761068153778
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/n16_jpg.rf.9f09d0fc0fc185de1e16167d68a3cce8.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.25198572874069214,
+        "phone": 0.16568340361118317,
+        "shoe": 0.11731953173875809,
+        "suitcase": 0.12759117782115936
+      },
+      "probs": {
+        "laptop": 0.9998160339937191,
+        "phone": 0.0001785902475705352,
+        "shoe": 1.4172337025952611e-06,
+        "suitcase": 3.958525007710925e-06
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/n39_jpg.rf.955ea1b83b9b8ff824c75463615b047a.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.20289483666419983,
+        "phone": 0.13786816596984863,
+        "shoe": 0.10198888182640076,
+        "suitcase": 0.12180998921394348
+      },
+      "probs": {
+        "laptop": 0.9981615092232905,
+        "phone": 0.0014966780617101715,
+        "shoe": 4.1391472912063267e-05,
+        "suitcase": 0.00030042124208713413
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/l42_jpg.rf.d016d3bfdb0eae2641c3b57da2d422ec.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2545999586582184,
+        "phone": 0.17598094046115875,
+        "shoe": 0.12024436891078949,
+        "suitcase": 0.1466689109802246
+      },
+      "probs": {
+        "laptop": 0.9995930221296163,
+        "phone": 0.00038498396248997426,
+        "shoe": 1.4616187033837604e-06,
+        "suitcase": 2.053228919029783e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/f47_jpg.rf.62f330154555e0c6030397061a4b5c2d.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.19996356964111328,
+        "phone": 0.14223584532737732,
+        "shoe": 0.11081533879041672,
+        "suitcase": 0.1144903153181076
+      },
+      "probs": {
+        "laptop": 0.9965722243066868,
+        "phone": 0.0031004559571667116,
+        "shoe": 0.0001339215002039973,
+        "suitcase": 0.00019339823594252128
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/c73_jpg.rf.d4044560099f5462bb7f572a81bff886.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.20196875929832458,
+        "phone": 0.18837708234786987,
+        "shoe": 0.12847477197647095,
+        "suitcase": 0.1378841996192932
+      },
+      "probs": {
+        "laptop": 0.7941770738753255,
+        "phone": 0.20400382757563354,
+        "shoe": 0.0005106390589874994,
+        "suitcase": 0.0013084594900534606
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/c32_jpg.rf.2324b6062784e9d12fd1f5663a63130b.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.21650177240371704,
+        "phone": 0.1530972421169281,
+        "shoe": 0.12608227133750916,
+        "suitcase": 0.14032034575939178
+      },
+      "probs": {
+        "laptop": 0.9976323224485716,
+        "phone": 0.001759327731551216,
+        "shoe": 0.00011805964541899031,
+        "suitcase": 0.0004902901744582351
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/f24_jpg.rf.8c57378477df75e748fed6667f1a9fe4.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.16931042075157166,
+        "phone": 0.144382506608963,
+        "shoe": 0.14459840953350067,
+        "suitcase": 0.13417434692382812
+      },
+      "probs": {
+        "laptop": 0.8354557839542723,
+        "phone": 0.06907452614064215,
+        "shoe": 0.07058208107649348,
+        "suitcase": 0.024887608828592096
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/test/c7_jpg.rf.95dd3abe033d0476f15dc55c308d226a.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.17355239391326904,
+        "phone": 0.15894559025764465,
+        "shoe": 0.11042105406522751,
+        "suitcase": 0.11234864592552185
+      },
+      "probs": {
+        "laptop": 0.8090036936632422,
+        "phone": 0.1877522204490468,
+        "shoe": 0.0014661933700804667,
+        "suitcase": 0.0017778925176306507
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/24_jpg.rf.f7d711935ff60eb7addccc7b8298cd09.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2134835422039032,
+        "phone": 0.15741252899169922,
+        "shoe": 0.10550931096076965,
+        "suitcase": 0.10910366475582123
+      },
+      "probs": {
+        "laptop": 0.9962923505619582,
+        "phone": 0.003658083652049962,
+        "shoe": 2.0376308824396844e-05,
+        "suitcase": 2.9189477167506403e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/test/c18_jpg.rf.73f900a68b7ed9689f9ab4fe51342472.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.172022745013237,
+        "phone": 0.16298453509807587,
+        "shoe": 0.10828320682048798,
+        "suitcase": 0.10418348014354706
+      },
+      "probs": {
+        "laptop": 0.7102997405552522,
+        "phone": 0.2876849791922834,
+        "shoe": 0.0012113473245105187,
+        "suitcase": 0.0008039329279537952
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/f7_jpg.rf.abaf3a154b1a099ecffdf93e77b95c07.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.20332711935043335,
+        "phone": 0.19745543599128723,
+        "shoe": 0.14797411859035492,
+        "suitcase": 0.16047514975070953
+      },
+      "probs": {
+        "laptop": 0.635479408344366,
+        "phone": 0.353262480661226,
+        "shoe": 0.0025069819311885505,
+        "suitcase": 0.00875112906321944
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/s37_jpg.rf.26144dada36913ee0576b62c00b5a5c8.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.20003320276737213,
+        "phone": 0.16436667740345,
+        "shoe": 0.11899742484092712,
+        "suitcase": 0.10497041046619415
+      },
+      "probs": {
+        "laptop": 0.9721696029078791,
+        "phone": 0.02746404628456415,
+        "shoe": 0.0002940376334753881,
+        "suitcase": 7.231317408131173e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/l30_jpg.rf.0243c29fce951102c49a112476e003c9.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.22794747352600098,
+        "phone": 0.19284756481647491,
+        "shoe": 0.1376819759607315,
+        "suitcase": 0.16356435418128967
+      },
+      "probs": {
+        "laptop": 0.9693524981674908,
+        "phone": 0.028980913263857322,
+        "shoe": 0.00011649330964239705,
+        "suitcase": 0.0015500952590093765
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/l18_jpg.rf.b96c68e121c45bbbf5e75c46b57a5296.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.19609348475933075,
+        "phone": 0.14584201574325562,
+        "shoe": 0.10507632046937943,
+        "suitcase": 0.12450123578310013
+      },
+      "probs": {
+        "laptop": 0.9925954832834746,
+        "phone": 0.006521968914780322,
+        "shoe": 0.00011064889308988282,
+        "suitcase": 0.0007718989086552418
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/15_jpg.rf.d4126b510d0fddb064f91b6597e1e003.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.20662619173526764,
+        "phone": 0.1592460572719574,
+        "shoe": 0.13099169731140137,
+        "suitcase": 0.12796275317668915
+      },
+      "probs": {
+        "laptop": 0.9904338564351505,
+        "phone": 0.00867226185434394,
+        "shoe": 0.0005141160008339149,
+        "suitcase": 0.0003797657096717316
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/test/c38_jpg.rf.77861df606ecdbcc5bb71a4f2fc4699c.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.20069962739944458,
+        "phone": 0.1717207431793213,
+        "shoe": 0.11129208654165268,
+        "suitcase": 0.12756210565567017
+      },
+      "probs": {
+        "laptop": 0.9470263901950812,
+        "phone": 0.05221858875627142,
+        "shoe": 0.00012400577699076231,
+        "suitcase": 0.0006310152716566046
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/test/n41_jpg.rf.6600ddf217339519f04bccbb35a38012.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.23145027458667755,
+        "phone": 0.1424884796142578,
+        "shoe": 0.11656513810157776,
+        "suitcase": 0.11647456139326096
+      },
+      "probs": {
+        "laptop": 0.9998427118975306,
+        "phone": 0.00013688946293248646,
+        "shoe": 1.0245510493303082e-05,
+        "suitcase": 1.0153129043723934e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/c1_jpg.rf.bcbbc6a17c372157e544677eb2638349.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.18941713869571686,
+        "phone": 0.17006610333919525,
+        "shoe": 0.12315936386585236,
+        "suitcase": 0.11605226248502731
+      },
+      "probs": {
+        "laptop": 0.8723062310819424,
+        "phone": 0.12596914664128483,
+        "shoe": 0.0011564593601666197,
+        "suitcase": 0.000568162916606102
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/n32_jpg.rf.911f15c9b596f1e209f82a96efbdbfe8.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2431751936674118,
+        "phone": 0.14702613651752472,
+        "shoe": 0.11942394822835922,
+        "suitcase": 0.1429348737001419
+      },
+      "probs": {
+        "laptop": 0.9998847423979932,
+        "phone": 6.671898724348277e-05,
+        "shoe": 4.221838724319387e-06,
+        "suitcase": 4.431677603908038e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/c82_jpg.rf.a1af24e492e675a23778850e3863a349.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.22659027576446533,
+        "phone": 0.18182122707366943,
+        "shoe": 0.13519877195358276,
+        "suitcase": 0.13654550909996033
+      },
+      "probs": {
+        "laptop": 0.9885342062631379,
+        "phone": 0.011238196492011087,
+        "shoe": 0.00010614734160930722,
+        "suitcase": 0.00012144990324167195
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/valid/28_jpg.rf.e7d98711fb34211676211536e369afa7.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.20582999289035797,
+        "phone": 0.1508278101682663,
+        "shoe": 0.11483465880155563,
+        "suitcase": 0.09918159991502762
+      },
+      "probs": {
+        "laptop": 0.9957967923612537,
+        "phone": 0.0040687057072237055,
+        "shoe": 0.00011124834929484778,
+        "suitcase": 2.3253582227921615e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/f10_jpg.rf.e18fc85ed055e8d818ffc8befb4d4e44.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.15821704268455505,
+        "phone": 0.15460321307182312,
+        "shoe": 0.11871337890625,
+        "suitcase": 0.11454404145479202
+      },
+      "probs": {
+        "laptop": 0.5784876995805557,
+        "phone": 0.403039399438986,
+        "shoe": 0.011134527944560962,
+        "suitcase": 0.007338373035897367
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/c42_jpg.rf.7dadab2734ae021cb6387b02cb58024a.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.21361085772514343,
+        "phone": 0.20346075296401978,
+        "shoe": 0.11809276044368744,
+        "suitcase": 0.11022806912660599
+      },
+      "probs": {
+        "laptop": 0.7339438359500624,
+        "phone": 0.2659802430553724,
+        "shoe": 5.2163241381833e-05,
+        "suitcase": 2.3757753183428498e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/s5_jpg.rf.531bc430345fdea2e9362eaf4db97b7e.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.18103104829788208,
+        "phone": 0.17691995203495026,
+        "shoe": 0.1516423225402832,
+        "suitcase": 0.13135987520217896
+      },
+      "probs": {
+        "laptop": 0.5804494824129773,
+        "phone": 0.3847882360739669,
+        "shoe": 0.030720500403528896,
+        "suitcase": 0.004041781109526761
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/s32_jpg.rf.f7fd3eca3702cdd92a7f4b0cb1456944.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.20352575182914734,
+        "phone": 0.17048588395118713,
+        "shoe": 0.11627224087715149,
+        "suitcase": 0.12284320592880249
+      },
+      "probs": {
+        "laptop": 0.9641229040219885,
+        "phone": 0.03541841889116372,
+        "shoe": 0.00015658875347149506,
+        "suitcase": 0.0003020883333763395
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/test/f23_jpg.rf.e608440485f5766ce84b5b2b713ff657.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.1699409782886505,
+        "phone": 0.15639297664165497,
+        "shoe": 0.08528637886047363,
+        "suitcase": 0.11299845576286316
+      },
+      "probs": {
+        "laptop": 0.7926601457895748,
+        "phone": 0.2045054033418276,
+        "shoe": 0.0001669492540386085,
+        "suitcase": 0.0026675016145589333
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/c41_jpg.rf.ecce0d4c21405f7441dbc0115eeb1c8a.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.21307604014873505,
+        "phone": 0.17083050310611725,
+        "shoe": 0.122383251786232,
+        "suitcase": 0.13065114617347717
+      },
+      "probs": {
+        "laptop": 0.9852117343380347,
+        "phone": 0.014415483507943921,
+        "shoe": 0.00011344668824958413,
+        "suitcase": 0.0002593354657718074
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/test/l37_jpg.rf.9f44bde36a5ca83f2104fd2e4bdfb85e.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2021879106760025,
+        "phone": 0.15129144489765167,
+        "shoe": 0.13600276410579681,
+        "suitcase": 0.15215210616588593
+      },
+      "probs": {
+        "laptop": 0.9859896054307188,
+        "phone": 0.006073889866798686,
+        "shoe": 0.0013167033562552263,
+        "suitcase": 0.0066198013462272646
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/s16_jpg.rf.235819f8a9b696cde2bf03abc392360f.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.21177884936332703,
+        "phone": 0.17914922535419464,
+        "shoe": 0.13553625345230103,
+        "suitcase": 0.1403570920228958
+      },
+      "probs": {
+        "laptop": 0.961950684792913,
+        "phone": 0.03681851284904384,
+        "shoe": 0.00046987132189767666,
+        "suitcase": 0.0007609310361454555
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/c41_jpg.rf.86bdaef4fe243d38d5506e77b83891ee.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.21103239059448242,
+        "phone": 0.14129967987537384,
+        "shoe": 0.11307685822248459,
+        "suitcase": 0.110245481133461
+      },
+      "probs": {
+        "laptop": 0.998966821263587,
+        "phone": 0.0009356165962970757,
+        "shoe": 5.564118185487989e-05,
+        "suitcase": 4.1920958260897734e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/c71_jpg.rf.66f1166df9fe5458bd358854ab50238a.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.1782304346561432,
+        "phone": 0.14435558021068573,
+        "shoe": 0.1229778304696083,
+        "suitcase": 0.1194002628326416
+      },
+      "probs": {
+        "laptop": 0.9610166088808256,
+        "phone": 0.03247615887913449,
+        "shoe": 0.00382948861381986,
+        "suitcase": 0.002677743626219978
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/c40_jpg.rf.aaecb8a0b848c4dae663136393fd2fb3.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.21568365395069122,
+        "phone": 0.15770390629768372,
+        "shoe": 0.13708434998989105,
+        "suitcase": 0.12233764678239822
+      },
+      "probs": {
+        "laptop": 0.9965043542177087,
+        "phone": 0.0030230877530876233,
+        "shoe": 0.0003845517583794137,
+        "suitcase": 8.800627082436278e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/c74_jpg.rf.0e4c3980f0b48381cf887090faabc8bc.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.20616823434829712,
+        "phone": 0.15104353427886963,
+        "shoe": 0.11791791021823883,
+        "suitcase": 0.16236591339111328
+      },
+      "probs": {
+        "laptop": 0.9835689066407362,
+        "phone": 0.003969807842389812,
+        "shoe": 0.00014459121643876035,
+        "suitcase": 0.012316694300435364
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/c29_jpg.rf.305da100e0ecd92c4869f73534a03f66.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.21416552364826202,
+        "phone": 0.15204764902591705,
+        "shoe": 0.11564165353775024,
+        "suitcase": 0.13261204957962036
+      },
+      "probs": {
+        "laptop": 0.9976600221729426,
+        "phone": 0.0020009560611087443,
+        "shoe": 5.249830204421268e-05,
+        "suitcase": 0.0002865234639045725
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/valid/l22_jpg.rf.0f03d9205ff7fce347fb4982da5cb50e.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.16001583635807037,
+        "phone": 0.13291597366333008,
+        "shoe": 0.12886828184127808,
+        "suitcase": 0.12052765488624573
+      },
+      "probs": {
+        "laptop": 0.8847955862631371,
+        "phone": 0.05887228124732749,
+        "shoe": 0.039275510834948874,
+        "suitcase": 0.01705662165458628
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/valid/c38_jpg.rf.641b3804940651f542b1b59f0920ced3.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2104341983795166,
+        "phone": 0.14239665865898132,
+        "shoe": 0.11841337382793427,
+        "suitcase": 0.12590956687927246
+      },
+      "probs": {
+        "laptop": 0.998578219028566,
+        "phone": 0.0011080242942105925,
+        "shoe": 0.00010068585369306963,
+        "suitcase": 0.00021307082353025337
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/test/16_jpg.rf.ca59b320e3dfb0f44db9705554a9adba.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.20583006739616394,
+        "phone": 0.14063525199890137,
+        "shoe": 0.14274197816848755,
+        "suitcase": 0.1268416941165924
+      },
+      "probs": {
+        "laptop": 0.9963475809365602,
+        "phone": 0.0014690480908999832,
+        "shoe": 0.0018135518143245302,
+        "suitcase": 0.0003698191582153508
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/test/s38_jpg.rf.3ac369315fbdcb014124b29044740865.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.24357090890407562,
+        "phone": 0.17087112367153168,
+        "shoe": 0.11392006278038025,
+        "suitcase": 0.12636516988277435
+      },
+      "probs": {
+        "laptop": 0.9992939064063932,
+        "phone": 0.0006956354133650526,
+        "shoe": 2.3389909129970357e-06,
+        "suitcase": 8.119189328833493e-06
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/s21_jpg.rf.7486538fe15d891797a8c9c63ae36e9b.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.14397870004177094,
+        "phone": 0.143783301115036,
+        "shoe": 0.15338954329490662,
+        "suitcase": 0.13606305420398712
+      },
+      "probs": {
+        "laptop": 0.20013834273001285,
+        "phone": 0.1962656205002974,
+        "shoe": 0.512906294343741,
+        "suitcase": 0.09068974242594885
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/valid/f6_jpg.rf.92f51326d5a9c37cc9df15dc1cdca773.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2088794708251953,
+        "phone": 0.17143592238426208,
+        "shoe": 0.1264340877532959,
+        "suitcase": 0.1235712468624115
+      },
+      "probs": {
+        "laptop": 0.9764567826679004,
+        "phone": 0.023094064763375992,
+        "shoe": 0.0002565048220242669,
+        "suitcase": 0.00019264774669948181
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/c69_jpg.rf.3cefe1b2f6d3205b6103d61557d378d3.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.19447869062423706,
+        "phone": 0.13964848220348358,
+        "shoe": 0.10008879005908966,
+        "suitcase": 0.13540895283222198
+      },
+      "probs": {
+        "laptop": 0.9930913400921327,
+        "phone": 0.0041280362173331895,
+        "shoe": 7.901106186421536e-05,
+        "suitcase": 0.0027016126286699815
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/c27_jpg.rf.be2f7abf5af2bdbf2d70ee81ff819305.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.1943611204624176,
+        "phone": 0.16287373006343842,
+        "shoe": 0.14994175732135773,
+        "suitcase": 0.11890564113855362
+      },
+      "probs": {
+        "laptop": 0.9476806608443435,
+        "phone": 0.04066137196306164,
+        "shoe": 0.011157158119685937,
+        "suitcase": 0.0005008090729089369
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/s40_jpg.rf.5de2fe30f92db63f9ea5cd13522274ce.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.1776263266801834,
+        "phone": 0.11373770236968994,
+        "shoe": 0.11586838960647583,
+        "suitcase": 0.1325327605009079
+      },
+      "probs": {
+        "laptop": 0.9854499690650083,
+        "phone": 0.0016557199464473011,
+        "shoe": 0.002048903251821988,
+        "suitcase": 0.010845407736722433
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/valid/c74_jpg.rf.07036d1a0efe5093b05ab06fe530e0c7.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.21191641688346863,
+        "phone": 0.19424490630626678,
+        "shoe": 0.1406935751438141,
+        "suitcase": 0.1384449601173401
+      },
+      "probs": {
+        "laptop": 0.8530455815558228,
+        "phone": 0.14571635019146284,
+        "shoe": 0.0006883408163235314,
+        "suitcase": 0.0005497274363909414
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/valid/l12_jpg.rf.1dea198a23dd7defd6a48056f0c3c3d4.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.16688361763954163,
+        "phone": 0.14178913831710815,
+        "shoe": 0.09354859590530396,
+        "suitcase": 0.1042206659913063
+      },
+      "probs": {
+        "laptop": 0.9226235735148631,
+        "phone": 0.07502139876664768,
+        "shoe": 0.0006027330692737383,
+        "suitcase": 0.0017522946492153828
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/valid/l45_jpg.rf.2b1c7f9552d7a389892aee243190930d.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.21358048915863037,
+        "phone": 0.17459651827812195,
+        "shoe": 0.10981131345033646,
+        "suitcase": 0.12850849330425262
+      },
+      "probs": {
+        "laptop": 0.9799045723758748,
+        "phone": 0.019866961059921993,
+        "shoe": 3.0517274488337468e-05,
+        "suitcase": 0.00019794928971489037
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/c28_jpg.rf.8c18f86cd595b9f0ae13290712501d1a.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2083340287208557,
+        "phone": 0.15142062306404114,
+        "shoe": 0.1364288628101349,
+        "suitcase": 0.1273815929889679
+      },
+      "probs": {
+        "laptop": 0.9955858199346173,
+        "phone": 0.0033601672918513437,
+        "shoe": 0.0007503726993512601,
+        "suitcase": 0.00030364007418028934
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/valid/n1_jpg.rf.6b79b6a679e29b19db4e976b512aae2d.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2482888102531433,
+        "phone": 0.1417868435382843,
+        "shoe": 0.09493406862020493,
+        "suitcase": 0.11284764111042023
+      },
+      "probs": {
+        "laptop": 0.9999747739443993,
+        "phone": 2.369558301518441e-05,
+        "shoe": 2.187143296050898e-07,
+        "suitcase": 1.3117582558308967e-06
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/n19_jpg.rf.523f0bf525d0b7ef32eddb51b8b26d39.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.23722080886363983,
+        "phone": 0.13067267835140228,
+        "shoe": 0.10387663543224335,
+        "suitcase": 0.09048659354448318
+      },
+      "probs": {
+        "laptop": 0.9999743717254239,
+        "phone": 2.3586437818475126e-05,
+        "shoe": 1.6178006222382337e-06,
+        "suitcase": 4.240361353267464e-07
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/c6_jpg.rf.d9e00844c10694b428e46c26acdd610f.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.24899592995643616,
+        "phone": 0.17769820988178253,
+        "shoe": 0.1384436935186386,
+        "suitcase": 0.14212888479232788
+      },
+      "probs": {
+        "laptop": 0.9991611512296216,
+        "phone": 0.000800230130717822,
+        "shoe": 1.5791119315653842e-05,
+        "suitcase": 2.282752034488603e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/35_jpg.rf.b069bab48579ebb1c2baf3c3833b7783.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.1931060254573822,
+        "phone": 0.15594132244586945,
+        "shoe": 0.11801552772521973,
+        "suitcase": 0.14236362278461456
+      },
+      "probs": {
+        "laptop": 0.9698158428758202,
+        "phone": 0.023585589228591726,
+        "shoe": 0.0005315576755306055,
+        "suitcase": 0.006067010220057322
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/f33_jpg.rf.cccd363ec67fb4a06e190489b96d0ffe.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.20331971347332,
+        "phone": 0.16176512837409973,
+        "shoe": 0.14253537356853485,
+        "suitcase": 0.13529305160045624
+      },
+      "probs": {
+        "laptop": 0.9812761009340191,
+        "phone": 0.015385036150558543,
+        "shoe": 0.0022488520318344387,
+        "suitcase": 0.001090010883588147
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/12_jpg.rf.1dd5071ad6d171761141d5e78d3db304.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.19629085063934326,
+        "phone": 0.1409725695848465,
+        "shoe": 0.11364508420228958,
+        "suitcase": 0.12323459982872009
+      },
+      "probs": {
+        "laptop": 0.995135803207687,
+        "phone": 0.0039394893488980025,
+        "shoe": 0.0002562254827386766,
+        "suitcase": 0.0006684819606766157
+      }
+    },
+    {
+      "file": "corpus/product_damage/broken-laptop-parts/train/c53_jpg.rf.9d8d1280fa4d17e55162d9b9f9b6401a.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.20229017734527588,
+        "phone": 0.1382858008146286,
+        "shoe": 0.13583113253116608,
+        "suitcase": 0.12473604828119278
+      },
+      "probs": {
+        "laptop": 0.9966228635163066,
+        "phone": 0.00165522139622624,
+        "shoe": 0.0012949446406314814,
+        "suitcase": 0.00042697044683554376
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/valid/nocase-1-_jpg.rf.4fe23490b0708cb4afa15dfd71d2163b.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.21955236792564392,
+        "phone": 0.1301177591085434,
+        "shoe": 0.09226119518280029,
+        "suitcase": 0.09622684121131897
+      },
+      "probs": {
+        "laptop": 0.9998620611984316,
+        "phone": 0.0001305702933282206,
+        "shoe": 2.9631572410189677e-06,
+        "suitcase": 4.405350999219155e-06
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/20240906133458_top_jpg.rf.cc726304265ab2a7a298e0741bfbdd57.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.24334730207920074,
+        "phone": 0.14233508706092834,
+        "shoe": 0.12111429125070572,
+        "suitcase": 0.17856968939304352
+      },
+      "probs": {
+        "laptop": 0.9984193102172301,
+        "phone": 4.0964552343166386e-05,
+        "shoe": 4.906827166805943e-06,
+        "suitcase": 0.001534818403259935
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/camera4_photo_jpg.rf.69a4bfe3128f82de0e19bdd8fdd81e23.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.19744183123111725,
+        "phone": 0.12895403802394867,
+        "shoe": 0.10284152626991272,
+        "suitcase": 0.1597144901752472
+      },
+      "probs": {
+        "laptop": 0.9764406579915675,
+        "phone": 0.0010357591723028896,
+        "shoe": 7.60688431527216e-05,
+        "suitcase": 0.022447513992976776
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/camera5_photo_jpg.rf.7daa38299a0a0d292304c291656d6cb0.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2327069193124771,
+        "phone": 0.16275781393051147,
+        "shoe": 0.13027110695838928,
+        "suitcase": 0.15449604392051697
+      },
+      "probs": {
+        "laptop": 0.9986485238522954,
+        "phone": 0.0009152961092160011,
+        "shoe": 3.553708973483529e-05,
+        "suitcase": 0.0004006429487538372
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/385498683_853287709530521_1400322349940815434_n_jpg.rf.6fd1398586be1a368d3cfa7809b51bec.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2445739060640335,
+        "phone": 0.14970774948596954,
+        "shoe": 0.12421124428510666,
+        "suitcase": 0.14775998890399933
+      },
+      "probs": {
+        "laptop": 0.9998558004600889,
+        "phone": 7.584946787055382e-05,
+        "shoe": 5.924522956648205e-06,
+        "suitcase": 6.242554908381021e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/valid/2024-01-15-14-32-34_jpg.rf.aa0f36e558b7ba0f0c1d058446a5baa8.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.20874843001365662,
+        "phone": 0.14956757426261902,
+        "shoe": 0.10632534325122833,
+        "suitcase": 0.13295187056064606
+      },
+      "probs": {
+        "laptop": 0.9967737293880474,
+        "phone": 0.0026816659315095958,
+        "shoe": 3.551554171540806e-05,
+        "suitcase": 0.0005090891387274575
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/6100013274_jpg.rf.a2efff5a88783a9a5faacca1a36c053e.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.23443326354026794,
+        "phone": 0.13554945588111877,
+        "shoe": 0.10266470164060593,
+        "suitcase": 0.1268332153558731
+      },
+      "probs": {
+        "laptop": 0.9999261185340657,
+        "phone": 5.075732324237929e-05,
+        "shoe": 1.8937907038046163e-06,
+        "suitcase": 2.123035198812995e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/valid/P1010065_JPG_jpg.rf.529f77b8494cc15a436fa38670598532.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.15142451226711273,
+        "phone": 0.1970687359571457,
+        "shoe": 0.1384909600019455,
+        "suitcase": 0.1363200545310974
+      },
+      "probs": {
+        "laptop": 0.010256170255025352,
+        "phone": 0.9846653818248116,
+        "shoe": 0.0028137673350437675,
+        "suitcase": 0.002264680585119108
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/IMG_7555_JPG.rf.e411acf03a2b4c2f226a4f2ef6751a78.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.133051797747612,
+        "phone": 0.1490350067615509,
+        "shoe": 0.10800815373659134,
+        "suitcase": 0.1165950670838356
+      },
+      "probs": {
+        "laptop": 0.16078894642892594,
+        "phone": 0.7950567650328486,
+        "shoe": 0.013140883025973193,
+        "suitcase": 0.03101340551225225
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/2024-01-15-14-32-34_jpg.rf.405143595de6c39a8f9f4c67269941fe.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.18391476571559906,
+        "phone": 0.1457119882106781,
+        "shoe": 0.0984213575720787,
+        "suitcase": 0.11599406599998474
+      },
+      "probs": {
+        "laptop": 0.9772897156547024,
+        "phone": 0.021423862985946854,
+        "shoe": 0.00018927436114262895,
+        "suitcase": 0.00109714699820807
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/c51_jpg.rf.919027f7f62def1b0c2627530f1a5b64.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.1892823576927185,
+        "phone": 0.1575760841369629,
+        "shoe": 0.11593042314052582,
+        "suitcase": 0.12592199444770813
+      },
+      "probs": {
+        "laptop": 0.9574868724712293,
+        "phone": 0.04019267058205301,
+        "shoe": 0.0006244516062134635,
+        "suitcase": 0.0016960053405042257
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/1662558001681626136671872438852_jpg.rf.af0e5a5c306aed63154c36499df4b58f.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.20639608800411224,
+        "phone": 0.15404680371284485,
+        "shoe": 0.1410216987133026,
+        "suitcase": 0.14136795699596405
+      },
+      "probs": {
+        "laptop": 0.9917932931027764,
+        "phone": 0.0052834869268302154,
+        "shoe": 0.0014363077849783553,
+        "suitcase": 0.0014869121854152354
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/370060857_232952403109249_2201671253730766584_n_jpg.rf.d6e5f1c64a3b73ce5af698d9e3aed77f.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.24703837931156158,
+        "phone": 0.1472916603088379,
+        "shoe": 0.13648518919944763,
+        "suitcase": 0.16013842821121216
+      },
+      "probs": {
+        "laptop": 0.9997694249487061,
+        "phone": 4.65537731389178e-05,
+        "shoe": 1.5799225899261623e-05,
+        "suitcase": 0.0001682220522556801
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/20240906135024_top_jpg.rf.7f6a5ff5d42d20e335f2d970900d538a.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.25126948952674866,
+        "phone": 0.15135858952999115,
+        "shoe": 0.10934238880872726,
+        "suitcase": 0.13530953228473663
+      },
+      "probs": {
+        "laptop": 0.9999443082070246,
+        "phone": 4.580369959057803e-05,
+        "shoe": 6.857410455231269e-07,
+        "suitcase": 9.202352339233592e-06
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/l55_jpg.rf.f220c9034848c1b360932275a6162d9f.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.18229885399341583,
+        "phone": 0.18510794639587402,
+        "shoe": 0.08194051682949066,
+        "suitcase": 0.11293917894363403
+      },
+      "probs": {
+        "laptop": 0.430042902769242,
+        "phone": 0.5695201805621785,
+        "shoe": 1.883668955715729e-05,
+        "suitcase": 0.0004180799790224763
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/photo_4_2024-10-12_01-15-15_jpg.rf.2304959d1bc7127d53762a0831cfaa32.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.24744637310504913,
+        "phone": 0.145331010222435,
+        "shoe": 0.12037093937397003,
+        "suitcase": 0.1463097780942917
+      },
+      "probs": {
+        "laptop": 0.9999197120312343,
+        "phone": 3.674102501341297e-05,
+        "shoe": 3.0279532422549447e-06,
+        "suitcase": 4.051899051010063e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/2024-01-15-14-34-26_jpg.rf.6411e21279b5373a15a726c8db076b06.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.24307739734649658,
+        "phone": 0.16345059871673584,
+        "shoe": 0.1342543065547943,
+        "suitcase": 0.1670607179403305
+      },
+      "probs": {
+        "laptop": 0.9991341266102873,
+        "phone": 0.00034791717428324126,
+        "shoe": 1.8771414930691423e-05,
+        "suitcase": 0.0004991848004988651
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/photo_2_2024-10-12_00-48-01_jpg.rf.56c4d82d809e9684734e12acf8e44b68.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.28448718786239624,
+        "phone": 0.1700449138879776,
+        "shoe": 0.13232406973838806,
+        "suitcase": 0.16428500413894653
+      },
+      "probs": {
+        "laptop": 0.9999830215274685,
+        "phone": 1.0710945707398733e-05,
+        "shoe": 2.4639527268136853e-07,
+        "suitcase": 6.0211315513779745e-06
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/20240910153139_bottom_jpg.rf.75dd3825eea90e581ee0208296e79325.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.24633079767227173,
+        "phone": 0.1372499167919159,
+        "shoe": 0.09929681569337845,
+        "suitcase": 0.1357908397912979
+      },
+      "probs": {
+        "laptop": 0.9999654563306815,
+        "phone": 1.830891181367359e-05,
+        "shoe": 4.115099068476e-07,
+        "suitcase": 1.5823247598090547e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/valid/P1010268_JPG_jpg.rf.78528c25273af8df9cafd8290fc451c2.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.18964149057865143,
+        "phone": 0.17398127913475037,
+        "shoe": 0.13244366645812988,
+        "suitcase": 0.1493113934993744
+      },
+      "probs": {
+        "laptop": 0.8130901315193663,
+        "phone": 0.16983388663351237,
+        "shoe": 0.002667280873967748,
+        "suitcase": 0.014408700973153589
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/700-700_jpg.rf.81ff929ec945db575c350f35a71f4018.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2497856765985489,
+        "phone": 0.14190664887428284,
+        "shoe": 0.09216324985027313,
+        "suitcase": 0.11560779064893723
+      },
+      "probs": {
+        "laptop": 0.9999777215468946,
+        "phone": 2.0647319544398324e-05,
+        "shoe": 1.4273658710950765e-07,
+        "suitcase": 1.4883969738053182e-06
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/20240906135024_top_jpg.rf.af89211f47a9ff7c3d03e32d5ae4f4a5.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.24258551001548767,
+        "phone": 0.15544456243515015,
+        "shoe": 0.10385769605636597,
+        "suitcase": 0.12918245792388916
+      },
+      "probs": {
+        "laptop": 0.999822948573256,
+        "phone": 0.00016422521251546377,
+        "shoe": 9.441710756501475e-07,
+        "suitcase": 1.1882043152753759e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/camera5_photo_jpg.rf.57b24d640f23847f3bbee44e8734daf8.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.22845251858234406,
+        "phone": 0.15374575555324554,
+        "shoe": 0.1003890335559845,
+        "suitcase": 0.13207630813121796
+      },
+      "probs": {
+        "laptop": 0.999362891836352,
+        "phone": 0.0005691801225371717,
+        "shoe": 2.7415535372559073e-06,
+        "suitcase": 6.518648757345787e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/16625583993682459747929897664094_jpg.rf.f9a892a87ae936a697d102118ae4c1d5.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.17838899791240692,
+        "phone": 0.14623820781707764,
+        "shoe": 0.12963251769542694,
+        "suitcase": 0.12272079288959503
+      },
+      "probs": {
+        "laptop": 0.9509274601773673,
+        "phone": 0.038181792760682544,
+        "shoe": 0.00725571736768308,
+        "suitcase": 0.003635029694267007
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/valid/dell-inspiron-15-7000-inside_jpg.rf.90f3042621f7266857e5aaf82437c11c.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2416989952325821,
+        "phone": 0.15398576855659485,
+        "shoe": 0.08128414303064346,
+        "suitcase": 0.09167444705963135
+      },
+      "probs": {
+        "laptop": 0.9998444927968163,
+        "phone": 0.0001550941529778462,
+        "shoe": 1.0794535182662329e-07,
+        "suitcase": 3.0510485376254583e-07
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/valid/26_jpg.rf.561c3bac012b01084afcc7dcc8386548.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.21592271327972412,
+        "phone": 0.17145992815494537,
+        "shoe": 0.10880541056394577,
+        "suitcase": 0.13111688196659088
+      },
+      "probs": {
+        "laptop": 0.9881893102835113,
+        "phone": 0.011583663383935402,
+        "shoe": 2.2018858625118066e-05,
+        "suitcase": 0.00020500747392828935
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/valid/P1010198_JPG_jpg.rf.d72750444a92c6b90ef857596492c6cc.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.22503434121608734,
+        "phone": 0.15006530284881592,
+        "shoe": 0.1331177055835724,
+        "suitcase": 0.1308976411819458
+      },
+      "probs": {
+        "laptop": 0.9992622590475359,
+        "phone": 0.0005543901651111807,
+        "shoe": 0.00010181006621484672,
+        "suitcase": 8.154072113820131e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/valid/dell-inspiron-15-7000-inside_jpg.rf.812c84b2df377c38b1320d5b9dc68c76.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.24855053424835205,
+        "phone": 0.1902690976858139,
+        "shoe": 0.12249249219894409,
+        "suitcase": 0.10492700338363647
+      },
+      "probs": {
+        "laptop": 0.9970611946320613,
+        "phone": 0.0029348856467406345,
+        "shoe": 3.342647711326869e-06,
+        "suitcase": 5.770734866858479e-07
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/20240910153035_bottom_jpg.rf.96194a199c320f2da7fda0d3e80d141d.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.24171623587608337,
+        "phone": 0.1535986065864563,
+        "shoe": 0.1167701780796051,
+        "suitcase": 0.14632080495357513
+      },
+      "probs": {
+        "laptop": 0.9997753835394069,
+        "phone": 0.00014893693887187042,
+        "shoe": 3.7459682812685033e-06,
+        "suitcase": 7.19335534400941e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/valid/gk_jpg.rf.11f5ffef921b482db67b4b98fe83ecb4.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.1734207570552826,
+        "phone": 0.17592784762382507,
+        "shoe": 0.14552024006843567,
+        "suitcase": 0.1431719809770584
+      },
+      "probs": {
+        "laptop": 0.4175508323115511,
+        "phone": 0.5365261741679167,
+        "shoe": 0.025645153136836032,
+        "suitcase": 0.020277840383696157
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/valid/ndd_jpg.rf.487aba00d43c07bf257519d289855afe.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.26276084780693054,
+        "phone": 0.13962304592132568,
+        "shoe": 0.1424919068813324,
+        "suitcase": 0.13212411105632782
+      },
+      "probs": {
+        "laptop": 0.9999874086439302,
+        "phone": 4.489394233069237e-06,
+        "shoe": 5.981096270392739e-06,
+        "suitcase": 2.120865566554967e-06
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/387519397_1009230763456595_1080168407445218832_n_jpg.rf.c67975db7cad80b0780dfc8bd9486551.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.22539252042770386,
+        "phone": 0.14717373251914978,
+        "shoe": 0.1550431251525879,
+        "suitcase": 0.16703812777996063
+      },
+      "probs": {
+        "laptop": 0.9958140174796526,
+        "phone": 0.0003991898023266562,
+        "shoe": 0.0008768853571160745,
+        "suitcase": 0.0029099073609048505
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/camera4_photo_jpg.rf.a5ecc71ccdcdd8f5fa7928bf3d345fe2.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.164340078830719,
+        "phone": 0.14209982752799988,
+        "shoe": 0.12654870748519897,
+        "suitcase": 0.1584985852241516
+      },
+      "probs": {
+        "laptop": 0.5922082541433874,
+        "phone": 0.06406083786020939,
+        "shoe": 0.013527453581607268,
+        "suitcase": 0.330203454414796
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/valid/images-64-_jpg.rf.c6703d26d97f2bb11806e3af42dfd98c.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.1880410611629486,
+        "phone": 0.1424659788608551,
+        "shoe": 0.11274705827236176,
+        "suitcase": 0.11864712834358215
+      },
+      "probs": {
+        "laptop": 0.9881480749383773,
+        "phone": 0.010363855599685867,
+        "shoe": 0.000530695043299467,
+        "suitcase": 0.0009573744186371882
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/370116014_265347126474136_4870941993653121884_n_jpg.rf.8c37b62add3e0ac8d2f77948f87986e2.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.24769458174705505,
+        "phone": 0.14471206068992615,
+        "shoe": 0.12937358021736145,
+        "suitcase": 0.15153874456882477
+      },
+      "probs": {
+        "laptop": 0.9998923707133265,
+        "phone": 3.368830744862302e-05,
+        "shoe": 7.2667036452931325e-06,
+        "suitcase": 6.667427557966349e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/1-w9ygt_jpg.rf.7e3bd9d02d155ada41670652c34fd76a.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.16906395554542542,
+        "phone": 0.15284717082977295,
+        "shoe": 0.13703157007694244,
+        "suitcase": 0.14002454280853271
+      },
+      "probs": {
+        "laptop": 0.7733928106990582,
+        "phone": 0.15279675076147023,
+        "shoe": 0.03142326482530184,
+        "suitcase": 0.042387173714169675
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/20240913123359_top_jpg.rf.0921e0d421d83b86b4113d785f5ce513.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.23163746297359467,
+        "phone": 0.14198313653469086,
+        "shoe": 0.1518898457288742,
+        "suitcase": 0.16328297555446625
+      },
+      "probs": {
+        "laptop": 0.9984556167789425,
+        "phone": 0.00012755304752171733,
+        "shoe": 0.0003435055457903449,
+        "suitcase": 0.0010733246277455045
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/2024-01-15-17-57-27_jpg.rf.0991f41dd1d7e3679dac0523bf59d539.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.19517117738723755,
+        "phone": 0.15625417232513428,
+        "shoe": 0.13445952534675598,
+        "suitcase": 0.15190207958221436
+      },
+      "probs": {
+        "laptop": 0.9653186205072333,
+        "phone": 0.01970274009766661,
+        "shoe": 0.0022284204575221352,
+        "suitcase": 0.01275021893757827
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/ezgif-frame-090_jpg.rf.97984f71b8c1e6a83133ec151dfb5dcd.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.1946117877960205,
+        "phone": 0.18459820747375488,
+        "shoe": 0.13190077245235443,
+        "suitcase": 0.12810848653316498
+      },
+      "probs": {
+        "laptop": 0.7296266735355058,
+        "phone": 0.2680503845753297,
+        "shoe": 0.0013791004831666944,
+        "suitcase": 0.0009438414059977792
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/600014368_jpg.rf.542dc7e16efe68905d8c9994aa754524.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2422536015510559,
+        "phone": 0.14534132182598114,
+        "shoe": 0.1273975670337677,
+        "suitcase": 0.13396145403385162
+      },
+      "probs": {
+        "laptop": 0.9999080958616962,
+        "phone": 6.181775847161523e-05,
+        "shoe": 1.0276042323088633e-05,
+        "suitcase": 1.9810337509245244e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/s7_jpg.rf.9410dbfa7f78704f8e3f32d5be667005.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2285872995853424,
+        "phone": 0.17654694616794586,
+        "shoe": 0.1439356654882431,
+        "suitcase": 0.14251114428043365
+      },
+      "probs": {
+        "laptop": 0.994146724026484,
+        "phone": 0.005462188118106661,
+        "shoe": 0.00020944824635100054,
+        "suitcase": 0.00018163960905836327
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/l10_jpg.rf.14735ff93d2918f3682878c5266786a5.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.20381025969982147,
+        "phone": 0.14081604778766632,
+        "shoe": 0.11602776497602463,
+        "suitcase": 0.10443786531686783
+      },
+      "probs": {
+        "laptop": 0.997964396099854,
+        "phone": 0.0018336278006500393,
+        "shoe": 0.00015373393401677527,
+        "suitcase": 4.82421654791181e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/photo_2024-01-10_13-59-24_jpg.rf.f1d8953ff829da38b15a4514c962bc28.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.20624884963035583,
+        "phone": 0.19065450131893158,
+        "shoe": 0.17366501688957214,
+        "suitcase": 0.17126749455928802
+      },
+      "probs": {
+        "laptop": 0.7818858212342131,
+        "phone": 0.164395299455039,
+        "shoe": 0.030063909942930737,
+        "suitcase": 0.023654969367817115
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/600014359_jpg.rf.d55b337beca82db4eb890903df9c7f9a.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.22821122407913208,
+        "phone": 0.16782283782958984,
+        "shoe": 0.10328587144613266,
+        "suitcase": 0.10359428077936172
+      },
+      "probs": {
+        "laptop": 0.9976137546334698,
+        "phone": 0.0023786368156124248,
+        "shoe": 3.7456164054735315e-06,
+        "suitcase": 3.862934512335808e-06
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/valid/P1010245_JPG_jpg.rf.8ebb1bb59d95089896db4b4d33a99d55.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.22616153955459595,
+        "phone": 0.16954271495342255,
+        "shoe": 0.1208847314119339,
+        "suitcase": 0.13961562514305115
+      },
+      "probs": {
+        "laptop": 0.9963363947142296,
+        "phone": 0.0034632327931801397,
+        "shoe": 2.6686542469290335e-05,
+        "suitcase": 0.0001736859501209791
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/valid/gf_webp_jpg.rf.14b422500aa42af204d8001f1643e496.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.20130184292793274,
+        "phone": 0.15410707890987396,
+        "shoe": 0.1173962876200676,
+        "suitcase": 0.13268615305423737
+      },
+      "probs": {
+        "laptop": 0.9899087529968242,
+        "phone": 0.008829835355315436,
+        "shoe": 0.00022471041265839504,
+        "suitcase": 0.0010367012352021402
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/images-83-_jpg.rf.0ae360d2601f05f090ea784b7dd86bff.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.14710892736911774,
+        "phone": 0.13925686478614807,
+        "shoe": 0.11996086686849594,
+        "suitcase": 0.09726119041442871
+      },
+      "probs": {
+        "laptop": 0.6539859857488859,
+        "phone": 0.29823437313361784,
+        "shoe": 0.043305509740260956,
+        "suitcase": 0.0044741313772354895
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/386884550_856628329109809_4430599761854262884_n_jpg.rf.b782d1558fdf8489ab39203795059469.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.24669551849365234,
+        "phone": 0.12597523629665375,
+        "shoe": 0.09235820174217224,
+        "suitcase": 0.12911975383758545
+      },
+      "probs": {
+        "laptop": 0.9999862549423005,
+        "phone": 5.717139501249459e-06,
+        "shoe": 1.9824832601009373e-07,
+        "suitcase": 7.829669872256817e-06
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/images-2021-12-12T155608-193_jpg.rf.40a4b9f902676c68b6f1d446eb081425.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.21230778098106384,
+        "phone": 0.14613071084022522,
+        "shoe": 0.12154141068458557,
+        "suitcase": 0.1291399747133255
+      },
+      "probs": {
+        "laptop": 0.9983076900543647,
+        "phone": 0.001334230233428338,
+        "shoe": 0.00011411192726002081,
+        "suitcase": 0.00024396778494696378
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/104_jpeg_jpg.rf.66af329fd00370c6d2e09c4df1d3aa45.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2636037766933441,
+        "phone": 0.164864644408226,
+        "shoe": 0.11532191187143326,
+        "suitcase": 0.15853101015090942
+      },
+      "probs": {
+        "laptop": 0.9999208054238526,
+        "phone": 5.149672079403871e-05,
+        "shoe": 3.6321689293961025e-07,
+        "suitcase": 2.7334638460431828e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/s7_jpg.rf.2c4f6fff0d928678801b7d38177c1bc0.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2401655912399292,
+        "phone": 0.17504924535751343,
+        "shoe": 0.1258942186832428,
+        "suitcase": 0.1324361115694046
+      },
+      "probs": {
+        "laptop": 0.998484397240445,
+        "phone": 0.0014837963995934342,
+        "shoe": 1.0879241782037429e-05,
+        "suitcase": 2.0927118179415142e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/ezgif-frame-003_jpg.rf.064ff7c5ba25a27597b644749e23c503.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.14462539553642273,
+        "phone": 0.15321587026119232,
+        "shoe": 0.16197332739830017,
+        "suitcase": 0.1361943930387497
+      },
+      "probs": {
+        "laptop": 0.10571896814347063,
+        "phone": 0.2495930525787123,
+        "shoe": 0.5991892644669156,
+        "suitcase": 0.04549871481090148
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/387459687_851659923067403_3822777885389831890_n_jpg.rf.6c5330177530d8fb459e3bb4c06c7839.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2428789585828781,
+        "phone": 0.15491943061351776,
+        "shoe": 0.14142873883247375,
+        "suitcase": 0.1554630547761917
+      },
+      "probs": {
+        "laptop": 0.9996497077570713,
+        "phone": 0.00015129134386388855,
+        "shoe": 3.92573319993517e-05,
+        "suitcase": 0.00015974356706546387
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/2024-01-15-18-27-22_jpg.rf.0645c6baa51d0a3e5401646ef472fdcf.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.24501903355121613,
+        "phone": 0.18288090825080872,
+        "shoe": 0.14513517916202545,
+        "suitcase": 0.14093893766403198
+      },
+      "probs": {
+        "laptop": 0.9979265961567273,
+        "phone": 0.00199744166179154,
+        "shoe": 4.583507202107923e-05,
+        "suitcase": 3.0127109459917816e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/image_2024-10-12_16-48-54_png.rf.891e2d04080246a713b54158ac91e1d1.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.1673697531223297,
+        "phone": 0.1608835607767105,
+        "shoe": 0.1396486610174179,
+        "suitcase": 0.16656208038330078
+      },
+      "probs": {
+        "laptop": 0.3987709227724726,
+        "phone": 0.20846431782503233,
+        "shoe": 0.02493513649795454,
+        "suitcase": 0.36782962290454047
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/camera5_photo_jpg.rf.2f154b0e706bef6d7115842b16c7d1b7.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2610413134098053,
+        "phone": 0.15053030848503113,
+        "shoe": 0.13486284017562866,
+        "suitcase": 0.1509808450937271
+      },
+      "probs": {
+        "laptop": 0.9999642182244303,
+        "phone": 1.5869107314323e-05,
+        "shoe": 3.3122491234620504e-06,
+        "suitcase": 1.6600419131689425e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/camera5_photo_jpg.rf.52e64412b7f0907ba08a76751b109491.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2560364305973053,
+        "phone": 0.15358179807662964,
+        "shoe": 0.1199548989534378,
+        "suitcase": 0.1388881802558899
+      },
+      "probs": {
+        "laptop": 0.9999550815522479,
+        "phone": 3.551667790995145e-05,
+        "shoe": 1.2303669695576543e-06,
+        "suitcase": 8.171402872617672e-06
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/600014338_jpg.rf.a58cb85e2692eff29dce193c9cf43883.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.25036558508872986,
+        "phone": 0.12173230201005936,
+        "shoe": 0.12488462030887604,
+        "suitcase": 0.11756625771522522
+      },
+      "probs": {
+        "laptop": 0.9999921486116551,
+        "phone": 2.5913381400438026e-06,
+        "shoe": 3.5516284924122023e-06,
+        "suitcase": 1.7084217125514305e-06
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/-223014448_jpeg.rf.f316b1196c0430f35a27d47282bb653c.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.13608019053936005,
+        "phone": 0.15859238803386688,
+        "shoe": 0.1414453685283661,
+        "suitcase": 0.11568719893693924
+      },
+      "probs": {
+        "laptop": 0.08104071052297915,
+        "phone": 0.7698312822761203,
+        "shoe": 0.13858300031197487,
+        "suitcase": 0.010545006888925762
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/ezgif-frame-084_jpg.rf.c2ec43e36b54da4ceb91022430b3548f.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.1267249584197998,
+        "phone": 0.14055760204792023,
+        "shoe": 0.1520579606294632,
+        "suitcase": 0.12953291833400726
+      },
+      "probs": {
+        "laptop": 0.05289022411122573,
+        "phone": 0.2109208374651732,
+        "shoe": 0.6661525799620687,
+        "suitcase": 0.07003635846153224
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/20220907_155400_jpg.rf.a32f386b4c07a4ef615523b718679a87.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.16213470697402954,
+        "phone": 0.14148034155368805,
+        "shoe": 0.12414858490228653,
+        "suitcase": 0.11243855208158493
+      },
+      "probs": {
+        "laptop": 0.8649691483101277,
+        "phone": 0.10964603323127682,
+        "shoe": 0.019376899951179576,
+        "suitcase": 0.0060079185074159705
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/valid/IMG_3171_jpeg_jpg.rf.d159717ac807a98545af2a051ec22afb.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.161862313747406,
+        "phone": 0.15320904552936554,
+        "shoe": 0.15969589352607727,
+        "suitcase": 0.1599169373512268
+      },
+      "probs": {
+        "laptop": 0.32793902856702717,
+        "phone": 0.1380341172133474,
+        "shoe": 0.2640624637984081,
+        "suitcase": 0.2699643904212172
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/photo_1_2024-10-12_02-06-58_jpg.rf.626b4e641c395051e7df399f4fef01f7.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.27653923630714417,
+        "phone": 0.15567336976528168,
+        "shoe": 0.1159324124455452,
+        "suitcase": 0.1565098613500595
+      },
+      "probs": {
+        "laptop": 0.9999881334539503,
+        "phone": 5.6345204236982195e-06,
+        "shoe": 1.0590808382101091e-07,
+        "suitcase": 6.126117542091078e-06
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/valid/c61_jpg.rf.7e724e384f30e2bb6bb0d76dc04c8570.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.19351239502429962,
+        "phone": 0.17127521336078644,
+        "shoe": 0.1496117115020752,
+        "suitcase": 0.1251550316810608
+      },
+      "probs": {
+        "laptop": 0.8915193947269835,
+        "phone": 0.09646777607328597,
+        "shoe": 0.011054734967254799,
+        "suitcase": 0.0009580942324757697
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/370060857_232952403109249_2201671253730766584_n_jpg.rf.af9903d957e7035ec1f9d0c57793d713.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.21860119700431824,
+        "phone": 0.12980547547340393,
+        "shoe": 0.12626707553863525,
+        "suitcase": 0.14519736170768738
+      },
+      "probs": {
+        "laptop": 0.9991150592301811,
+        "phone": 0.0001390805236611246,
+        "shoe": 9.763275863294107e-05,
+        "suitcase": 0.0006482274875249843
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/370197575_280865421487294_7982785502145262537_n_jpg.rf.ba037bc93303e703ab940bbd033b4929.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2554433345794678,
+        "phone": 0.16018244624137878,
+        "shoe": 0.12843012809753418,
+        "suitcase": 0.1596958190202713
+      },
+      "probs": {
+        "laptop": 0.9998545892101297,
+        "phone": 7.291368197316091e-05,
+        "shoe": 3.046655673124729e-06,
+        "suitcase": 6.945045222384375e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/ezgif-frame-077_jpg.rf.18328ddc62ff412fce75593f42e584f9.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.15995097160339355,
+        "phone": 0.196060448884964,
+        "shoe": 0.12250405550003052,
+        "suitcase": 0.12207773327827454
+      },
+      "probs": {
+        "laptop": 0.026283003320782043,
+        "phone": 0.9725001180264162,
+        "shoe": 0.0006214069226746453,
+        "suitcase": 0.0005954717301269705
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/2024-01-15-18-31-32_jpg.rf.d7303457efb371680de74c13e1c98c67.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.17859326303005219,
+        "phone": 0.14698070287704468,
+        "shoe": 0.12091493606567383,
+        "suitcase": 0.117983877658844
+      },
+      "probs": {
+        "laptop": 0.954352167279641,
+        "phone": 0.04043827494600975,
+        "shoe": 0.0029838071581964457,
+        "suitcase": 0.0022257506161528938
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/valid/diploma_jpg.rf.de05c53acbd22dbe57a4d6343da02cf5.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.25647327303886414,
+        "phone": 0.13443852961063385,
+        "shoe": 0.10306459665298462,
+        "suitcase": 0.09123337268829346
+      },
+      "probs": {
+        "laptop": 0.9999947028382371,
+        "phone": 5.012981851389176e-06,
+        "shoe": 2.1754221011254683e-07,
+        "suitcase": 6.663770141645766e-08
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/386870979_667448808471839_1849354985514905760_n_jpg.rf.72ce90a3ceeff25ac6d5d3d62a60e118.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.26089227199554443,
+        "phone": 0.15038150548934937,
+        "shoe": 0.13208502531051636,
+        "suitcase": 0.16380172967910767
+      },
+      "probs": {
+        "laptop": 0.9999208584177165,
+        "phone": 1.586879754538161e-05,
+        "shoe": 2.5464665835305803e-06,
+        "suitcase": 6.072631815477011e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/7100014457_jpg.rf.06c69bdb55e7c4117496db79ac499c10.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.25738367438316345,
+        "phone": 0.14413553476333618,
+        "shoe": 0.12655238807201385,
+        "suitcase": 0.1577736735343933
+      },
+      "probs": {
+        "laptop": 0.9999386485512382,
+        "phone": 1.20689403915366e-05,
+        "shoe": 2.0799015763236496e-06,
+        "suitcase": 4.7202606794166074e-05
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/30_jpg.rf.dc27dee73dd4933547f91bd4f19836d1.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.26785093545913696,
+        "phone": 0.14615337550640106,
+        "shoe": 0.095856212079525,
+        "suitcase": 0.1303471028804779
+      },
+      "probs": {
+        "laptop": 0.9999937139110208,
+        "phone": 5.184888186164509e-06,
+        "shoe": 3.3912619877217405e-08,
+        "suitcase": 1.067288173369564e-06
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/valid/dbsdbbadbdb_jpg.rf.316d0f0742391db624a8def7c2696d67.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.12802532315254211,
+        "phone": 0.13758419454097748,
+        "shoe": 0.12336179614067078,
+        "suitcase": 0.0950002372264862
+      },
+      "probs": {
+        "laptop": 0.23446363385922625,
+        "phone": 0.6098345160581012,
+        "shoe": 0.14707575514838392,
+        "suitcase": 0.008626094934288458
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/photo_38_2024-10-12_02-06-58_jpg.rf.a3d80681238e1cb4d76534a7e2a96bb8.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2574530839920044,
+        "phone": 0.16383446753025055,
+        "shoe": 0.1371699571609497,
+        "suitcase": 0.1372794508934021
+      },
+      "probs": {
+        "laptop": 0.9999020584914657,
+        "phone": 8.593154281470193e-05,
+        "shoe": 5.9721077888646485e-06,
+        "suitcase": 6.037857930636642e-06
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/20220907_155402_jpg.rf.cffce085b163da336636c7fc5273c7fc.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.19591540098190308,
+        "phone": 0.1475849747657776,
+        "shoe": 0.10516281425952911,
+        "suitcase": 0.11603858321905136
+      },
+      "probs": {
+        "laptop": 0.9916539018627393,
+        "phone": 0.007895804445457441,
+        "shoe": 0.0001135077099741835,
+        "suitcase": 0.000336785981829151
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/photo_36_2024-10-12_02-06-58_jpg.rf.8d85854b7bf1cc364a1859fa201fa4cb.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.21729330718517303,
+        "phone": 0.1887698471546173,
+        "shoe": 0.12061584740877151,
+        "suitcase": 0.1561373472213745
+      },
+      "probs": {
+        "laptop": 0.9434138231691414,
+        "phone": 0.054443257917989346,
+        "shoe": 5.971088455207886e-05,
+        "suitcase": 0.0020832080283173108
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/train/camera3_photo_jpg.rf.e37539417d246ae6a81c3ab34fa2c7f7.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.19816139340400696,
+        "phone": 0.1348734050989151,
+        "shoe": 0.08526433259248734,
+        "suitcase": 0.13375350832939148
+      },
+      "probs": {
+        "laptop": 0.9966196406611634,
+        "phone": 0.001778144425194612,
+        "shoe": 1.2458690246121797e-05,
+        "suitcase": 0.0015897562233960372
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/valid/f42_jpg.rf.4fc586abec90098ae1d4f5509a449c7f.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.23102030158042908,
+        "phone": 0.14050902426242828,
+        "shoe": 0.10274049639701843,
+        "suitcase": 0.10235993564128876
+      },
+      "probs": {
+        "laptop": 0.9998774873399843,
+        "phone": 0.00011724436025499148,
+        "shoe": 2.6842665353686005e-06,
+        "suitcase": 2.584033225194084e-06
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/valid/2024-01-15-18-31-32_jpg.rf.dcb3c2d842c05e006162ac00ca1afd6e.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.18109230697155,
+        "phone": 0.15015818178653717,
+        "shoe": 0.12598374485969543,
+        "suitcase": 0.12185575813055038
+      },
+      "probs": {
+        "laptop": 0.9505116207162422,
+        "phone": 0.043102796079968565,
+        "shoe": 0.0038425806170178023,
+        "suitcase": 0.002543002586771453
+      }
+    },
+    {
+      "file": "corpus/product_damage/laptop-damage-detection-testing/valid/P1010269_JPG_jpg.rf.7156783cd05ababe6c63105622169c13.jpg",
+      "true": "laptop",
+      "sims": {
+        "laptop": 0.2088688611984253,
+        "phone": 0.17005977034568787,
+        "shoe": 0.11858230084180832,
+        "suitcase": 0.11903312057256699
+      },
+      "probs": {
+        "laptop": 0.9795495161251987,
+        "phone": 0.020210124733837674,
+        "shoe": 0.0001174710631132374,
+        "suitcase": 0.00012288807785040313
+      }
+    }
+  ]
+}

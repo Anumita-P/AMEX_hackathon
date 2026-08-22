@@ -61,3 +61,44 @@ def test_duplicate_pattern_auto_approves_with_refund():
                                              "partial_refund": 4999})
     assert dec["action"] == "AUTO_APPROVE"
     assert dec["refund_amount"] == 4999
+
+
+def test_every_weighted_dimension_is_actually_computed():
+    """The weight table and the engine must name the same dimensions.
+
+    They did not. `weights.AR` carried `network_records: 0.15` for a dimension
+    the AR branch never produced, so run() substituted a 0.0 signal and fifteen
+    percent of every authorisation decision was a constant zero — while
+    `device_location_context`, which the branch DID compute, had no weight and
+    was silently discarded. Neither shows up as an error: the score just quietly
+    means something other than what the config says it means.
+    """
+    from app import config
+    from app.engines import decision
+
+    cfg = config.decision_config()
+    problems = []
+    for category, weights in cfg["weights"].items():
+        produced = set(decision._dimension_signals(category, {}, {"claim": "damage"}))
+        configured = set(weights)
+        dead = configured - produced
+        orphan = produced - configured
+        if dead:
+            lost = sum(weights[d] for d in dead)
+            problems.append(f"{category}: weighted but never computed {sorted(dead)} "
+                            f"({lost:.2f} of the weight mass is a constant zero)")
+        if orphan:
+            problems.append(f"{category}: computed but never weighted {sorted(orphan)} "
+                            f"(signal discarded)")
+    assert not problems, "\n".join(problems)
+
+
+def test_weights_sum_to_one_per_category():
+    """A category whose weights do not sum to 1.0 cannot produce a score on the
+    documented -1..+1 scale, so the thresholds stop meaning what they say."""
+    from app import config
+
+    cfg = config.decision_config()
+    for category, weights in cfg["weights"].items():
+        total = sum(weights.values())
+        assert abs(total - 1.0) < 1e-9, f"{category} weights sum to {total}, not 1.0"

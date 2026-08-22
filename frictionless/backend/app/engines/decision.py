@@ -327,9 +327,21 @@ def _dimension_signals(category: str, items: dict, ctx: dict) -> dict[str, tuple
             "merchant_documentation": _fr_merchant_docs(items),
         }
     if category == "AR":
+        # These four keys must match configuration/decision.yaml `weights.AR`
+        # exactly. They did not: the config weighted `network_records` at 0.15
+        # and the engine never produced it, so run() substituted a 0.0 signal
+        # and fifteen percent of every authorisation decision was a constant
+        # zero. Meanwhile `device_location_context` WAS computed and had no
+        # weight, so its signal was discarded. tests/test_decision.py now pins
+        # the two lists together.
+        #
+        # network_records is the right dimension to keep: an authorisation
+        # dispute turns on the authorisation and settlement records, which is
+        # exactly what _ba_network_records reads. Where the customer was
+        # standing is a fraud question, not an authorisation one.
         return {
             "authorization_context": _fr_auth(items),
-            "device_location_context": _fr_device_location(items),
+            "network_records": _ba_network_records(items),
             "merchant_documentation": _fr_merchant_docs(items),
             "customer_evidence": _ba_customer(items),
         }

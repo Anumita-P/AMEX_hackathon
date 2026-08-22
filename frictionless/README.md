@@ -46,8 +46,26 @@ pip install -r requirements.txt
 python scripts/build_db.py --synthetic 10000     # build DB + 10k synthetic dataset
 cd frontend ; npm install ; npm run build ; cd ..
 cd backend ; uvicorn app.main:app --host 127.0.0.1 --port 8000
-# open http://127.0.0.1:8000  ->  "Demo Scenarios"  ->  RUN AI RESOLUTION
 ```
+
+```bash
+# macOS / Linux
+cd frictionless
+python3.11 -m venv ../.venv311 && ../.venv311/bin/pip install -r requirements.txt
+../.venv311/bin/python scripts/build_db.py        # reference data + curated cases
+AI_MODE=real ../.venv311/bin/python scripts/resolve_seeded.py   # arrive pre-reasoned
+cd frontend && npm install && npm run build && cd ..
+cd backend && AI_MODE=real ../../.venv311/bin/python -m uvicorn app.main:app --port 8000
+```
+
+Open <http://127.0.0.1:8000>. Sign in as a card member (`rahul@example.com`),
+press **File a dispute**, pick a charge, and describe what went wrong: resolution
+starts on submit and you watch it run. Sign out, sign in as the analyst
+(`analyst@example.com`), and the alert is already waiting on a case that has
+already been reasoned. Every demo password is `Frictionless#2026`.
+
+Use `AI_MODE=strict` when anyone is watching — it refuses to start rather than
+quietly serving a stand-in model.
 
 The demo is **offline-first**: no OpenAI/Amex/Visa APIs, no cloud DB, no GPU required.
 If torch/transformers are installed, the same code paths run the real models

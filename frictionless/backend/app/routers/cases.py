@@ -21,6 +21,13 @@ class DisputeIntake(BaseModel):
     customer_name: str = "New Card Member (Synthetic)"
     merchant_name: str = "New Merchant (Synthetic)"
     product_name: str = "Unspecified product"
+    # A real dispute is always raised against a charge the customer can see on
+    # their statement. When this is supplied the case attaches to that actual
+    # transaction - and therefore to the real merchant, product, SKU, listing
+    # image and reference description. Free-text intake is kept as a fallback,
+    # but it produces a product with no reference data, which measurably
+    # weakens the decision (see create_dispute).
+    transaction_id: str | None = None
 
 
 CLAIM_BY_CATEGORY = {"QD": "damage", "NR": "non_receipt", "BA": "duplicate",
@@ -46,7 +53,9 @@ def create_dispute(body: DisputeIntake, actor: Actor = Depends(resolve_actor)):
     if not (actor.is_analyst or actor.is_card_member):
         raise HTTPException(403, "only a card member or an analyst may file a dispute")
     conn = _conn()
-    if body.amount_inr <= 0:
+    # Only free-text intake needs an amount from the caller; filing against a
+    # real charge takes the amount from the charge itself.
+    if not body.transaction_id and body.amount_inr <= 0:
         raise HTTPException(400, "amount must be positive")
     from ..engines import classifier
     quick = classifier.run(body.description, body.dropdown_selection or None)
@@ -56,52 +65,175 @@ def create_dispute(body: DisputeIntake, actor: Actor = Depends(resolve_actor)):
     # dispute would not appear in their own case list.
     cm_id = actor.card_member_id if actor.is_card_member and actor.card_member_id \
         else f"CM-N{uuid.uuid4().hex[:6]}"
-    m_id, p_id, t_id = (f"M-N{uuid.uuid4().hex[:6]}",
-                        f"P-N{uuid.uuid4().hex[:6]}", f"T-N{uuid.uuid4().hex[:6]}")
     did = f"D-N{uuid.uuid4().hex[:8]}"
     now = db.now_iso()
+
+    txn = None
+    if body.transaction_id:
+        txn = db.q1(conn, "SELECT * FROM transactions WHERE id=?", (body.transaction_id,))
+        if not txn:
+            raise HTTPException(404, "transaction not found")
+        # A card member may only dispute a charge on their own account.
+        if actor.is_card_member and txn["card_member_id"] != actor.card_member_id:
+            raise HTTPException(403, "that charge is not on your account")
+
+    if txn:
+        # Attach to the REAL charge. The case inherits the merchant, the product
+        # record, its SKU, its listing image and its reference description - so
+        # image analysis has a reference to compare against and the product
+        # condition dimension (the heaviest one, 0.30) can actually be assessed.
+        m_id, p_id, t_id = txn["merchant_id"], txn["product_id"], txn["id"]
+        amount = float(txn["amount_inr"])
+    else:
+        # Free-text intake: no reference data exists for this purchase, so
+        # image analysis has only the description to compare against. That is a
+        # genuinely weaker position and the decision will reflect it - the
+        # engine is not told to pretend otherwise.
+        m_id, p_id, t_id = (f"M-N{uuid.uuid4().hex[:6]}",
+                            f"P-N{uuid.uuid4().hex[:6]}", f"T-N{uuid.uuid4().hex[:6]}")
+        amount = body.amount_inr
+        conn.execute("INSERT INTO merchants VALUES (?,?,?,?,?)",
+                     (m_id, body.merchant_name, "General", 3.0, 0.7))
+        conn.execute("INSERT INTO products VALUES (?,?,?,?,?,?,?)",
+                     (p_id, m_id, body.product_name, f"SKU-{p_id}", amount, None,
+                      # The customer named the item; using their words beats the
+                      # literal string "synthetic intake", which matched nothing
+                      # and dragged every self-filed case to an escalation.
+                      body.product_name))
+        conn.execute("INSERT INTO transactions VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                     (t_id, cm_id, m_id, p_id, amount, "INR", now,
+                      f"AUTH-{uuid.uuid4().hex[:6]}", "online", "known-device", "Delhi", 1))
+
     conn.execute("INSERT OR IGNORE INTO card_members VALUES (?,?,?,?,?)",
                  (cm_id, body.customer_name, "2024-01-01", "Delhi", "ne•••@example.com"))
-    conn.execute("INSERT INTO merchants VALUES (?,?,?,?,?)",
-                 (m_id, body.merchant_name, "General", 3.0, 0.7))
-    conn.execute("INSERT INTO products VALUES (?,?,?,?,?,?,?)",
-                 (p_id, m_id, body.product_name, f"SKU-{p_id}", body.amount_inr, None, "synthetic intake"))
-    conn.execute("INSERT INTO transactions VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
-                 (t_id, cm_id, m_id, p_id, body.amount_inr, "INR", now,
-                  f"AUTH-{uuid.uuid4().hex[:6]}", "online", "known-device", "Delhi", 1))
+
+    def _add_evidence(item, kind, source, title, data, asset_path=None, verified=1):
+        conn.execute(
+            "INSERT INTO evidence (id, dispute_id, item, kind, source, title, asset_path, "
+            "data_json, verified, acquired_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (f"EV-{uuid.uuid4().hex[:10]}", did, item, kind, source, title,
+             asset_path, db.jdumps(data), verified, now))
+
+    if txn:
+        # Records the system ALREADY HOLDS become evidence at filing time. A real
+        # issuer does not ask a customer to produce the courier's delivery scan
+        # or the merchant's published return policy - it has them. Leaving them
+        # out made every self-filed case look evidentially empty: the decision
+        # read "no delivery record" and "no return policy on file" for a
+        # transaction whose shipment and policy rows were sitting in the same
+        # database. Nothing here is invented; each row is copied from a record
+        # that predates the dispute, and is marked with where it came from.
+        ship = db.q1(conn, "SELECT * FROM shipments WHERE transaction_id=?", (t_id,))
+        if ship:
+            _add_evidence(
+                "delivery_confirmation", "structured", "carrier",
+                f"{ship['carrier']} delivery record",
+                {"carrier": ship["carrier"], "tracking_no": ship["tracking_no"],
+                 "status": ship["status"], "delivered_at": ship["delivered_at"],
+                 "delivery_city": ship["delivery_city"],
+                 "near_registered_address": bool(ship["gps_near_address"]),
+                 "signed": bool(ship["signed"]),
+                 "provenance": "carrier record on file at filing"},
+                verified=1 if ship["status"] == "DELIVERED" else 0)
+
+        pol = db.q1(conn, "SELECT * FROM policies WHERE merchant_id=?", (m_id,))
+        if pol:
+            _add_evidence(
+                "return_policy", "document", "merchant", pol["title"],
+                {"summary": pol["summary"], "supports_claim": bool(pol["supports_claim"]),
+                 "window_days": pol["window_days"], "kind": pol["kind"],
+                 "provenance": "merchant's published policy on file at filing"})
+
+        prod = db.q1(conn, "SELECT * FROM products WHERE id=?", (p_id,)) if p_id else None
+        if prod and prod["listing_image"]:
+            # The reference image - what the item is SUPPOSED to look like. Stage
+            # A compares the customer's photograph against this; the pipeline
+            # deliberately never scores it for damage itself.
+            _add_evidence(
+                "product_listing", "image", "merchant",
+                f"Listing image - {prod['name']}",
+                {"sku": prod["sku"], "reference_description": prod["reference_description"],
+                 "provenance": "merchant catalogue record at filing"},
+                asset_path=prod["listing_image"])
     conn.execute(
         "INSERT INTO disputes (id, case_no, card_member_id, merchant_id, transaction_id, description, "
         "dropdown_selection, status, filed_at, network, amount_at_risk, curated, demo_key, ctx_json, "
         "integrity_ctx_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,0,'intake',?,?)",
         (did, f"D-2026-N{uuid.uuid4().hex[:5]}", cm_id, m_id, t_id, body.description,
-         body.dropdown_selection, "FILED", now, "AMEX", body.amount_inr,
+         body.dropdown_selection, "FILED", now, "AMEX", amount,
          db.jdumps({"claim": CLAIM_BY_CATEGORY.get(cat, "damage"),
                     "merchant_doc_items": ["merchant_packaging_qc"] if cat == "QD" else [],
-                    "amount_at_risk": body.amount_inr}),
+                    "amount_at_risk": amount}),
          db.jdumps({"prior_disputes_90d": 0, "merchant_dispute_rate_pct": 3.0, "txn_hour": 12,
                     "device_known": True, "location_matches": True, "prior_cm_merchant_disputes": 0})))
+
+    # The description IS the card member's statement, and `customer_statement`
+    # is a critical default for every dispute type (configuration/evidence_rules
+    # .yaml). Without this row the engine turns round and asks the customer for
+    # a statement they just wrote, and - because the item is critical - refuses
+    # to decide until they repeat themselves. Record what they actually said.
+    conn.execute(
+        "INSERT INTO evidence (id, dispute_id, item, kind, source, title, asset_path, "
+        "data_json, verified, acquired_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+        (f"EV-{uuid.uuid4().hex[:10]}", did, "customer_statement", "structured",
+         "card_member", "Card member statement", None,
+         db.jdumps({"statement": body.description, "timely_filing": True,
+                    "filed_via": "self-service intake"}), 1, now))
     conn.commit()
     from ..services import audit
     audit.log(conn, actor.role, "dispute_filed", "dispute", did,
-              after={"amount": body.amount_inr}, reason="Intake")
+              after={"amount": amount, "transaction": t_id,
+                     "attached_to_real_charge": bool(txn)}, reason="Intake")
 
     from ..services import jobs, notifications
     dispute_row = db.q1(conn, "SELECT * FROM disputes WHERE id=?", (did,))
     notifications.emit(conn, "dispute_filed", dispute_row,
-                       f"{body.customer_name} filed a {body.amount_inr:,.0f} INR dispute "
-                       f"against {body.merchant_name}. Automatic resolution has started.")
+                       f"{body.customer_name} filed a {amount:,.0f} INR dispute "
+                       f"against {body.merchant_name}. Evidence has been requested "
+                       f"from both parties.")
     notifications.emit(conn, "resolution_started", dispute_row,
-                       "We've received your dispute and started reviewing it. "
-                       "You'll see progress here as it happens.")
-    job = jobs.start(did)
-    audit.log(conn, "system", "resolution_started_automatically", "dispute", did,
-              after={"job": job["status"]},
-              reason="Filing starts resolution; no human trigger required")
+                       "We've received your dispute. We're working out what "
+                       "evidence is needed and will tell you in a moment exactly "
+                       "what to send and by when.")
+    # INTAKE only. Filing classifies the dispute, maps the reason code, works
+    # out what it requires and asks both parties for it - then stops. Running
+    # the assessment here would weigh a case whose evidence nobody has been
+    # asked for yet, which is how every self-filed dispute ended up escalated.
+    job = jobs.start(did, phase="intake")
+    audit.log(conn, "system", "intake_started_automatically", "dispute", did,
+              after={"job": job["status"], "phase": "intake"},
+              reason="Filing starts intake; assessment waits for the evidence")
     conn.commit()
 
-    return {"id": did, "status": "FILED", "resolution": job,
+    return {"id": did, "status": "FILED", "resolution": job, "phase": "intake",
             "quick_classification_hint": quick["type_code"],
             "hint_confidence": quick["confidence"]}
+
+
+@router.get("/api/my/transactions")
+def my_transactions(actor: Actor = Depends(resolve_actor)):
+    """Recent charges on this card member's account, for the filing screen.
+
+    Disputes are raised against a charge, not typed from memory. Returning the
+    real transaction lets the case inherit the merchant, product, SKU, listing
+    image and reference description - which is what gives the vision engine
+    something to compare a damage photograph against.
+    """
+    if not actor.is_card_member:
+        raise HTTPException(403, "card member only")
+    conn = _conn()
+    rows = db.q(conn, """
+        SELECT t.id, t.amount_inr, t.txn_ts, t.channel, t.auth_code,
+               m.id AS merchant_id, m.name AS merchant_name,
+               p.id AS product_id, p.name AS product_name, p.sku,
+               p.listing_image IS NOT NULL AS has_reference,
+               (SELECT COUNT(*) FROM disputes d WHERE d.transaction_id = t.id) AS disputes
+          FROM transactions t
+          JOIN merchants m ON m.id = t.merchant_id
+     LEFT JOIN products  p ON p.id = t.product_id
+         WHERE t.card_member_id = ?
+      ORDER BY t.txn_ts DESC LIMIT 40""", (actor.card_member_id,))
+    return {"count": len(rows), "transactions": rows}
 
 
 @router.get("/api/cases")
@@ -161,25 +293,66 @@ def resolution_progress(dispute_id: str, actor: Actor = Depends(resolve_actor)):
     access.ensure_can_view(dispute, actor)
     from ..services import jobs
     job = jobs.status(dispute_id)
-    if job is None:
-        # Not started in this process - curated cases were resolved at build
-        # time, and a restart forgets in-flight jobs.
-        return {"dispute_id": dispute_id, "status":
-                "done" if dispute.get("decision_action") else "not_started",
-                "action": dispute.get("decision_action"),
-                "stage": None, "progress": 1.0 if dispute.get("decision_action") else 0.0}
-    return job
+    if job is not None:
+        return job
+
+    # No job in memory. That is not the same as nothing having happened: worker
+    # state is per-process and is lost on restart, while the database remembers.
+    # Reading the answer off the dispute row is what stops a case that is
+    # genuinely waiting for evidence from rendering as "nothing started" - the
+    # bug where the customer saw a status only if they had not reloaded.
+    decided = bool(dispute.get("decision_action"))
+    status_col = dispute.get("status") or ""
+    awaiting = status_col in ("AWAITING_EVIDENCE", "REQUESTED_EVIDENCE") and not decided
+    classified = bool(dispute.get("internal_type"))
+    return {
+        "dispute_id": dispute_id,
+        "status": "done" if (decided or awaiting or classified) else "not_started",
+        "phase": "assessment" if decided else "intake",
+        "action": dispute.get("decision_action"),
+        "stage": "Action" if decided else ("Evidence Requested" if awaiting else None),
+        "stage_index": 12 if decided else (5 if awaiting else 0),
+        "total_stages": 12 if decided else 5,
+        "progress": 1.0 if (decided or awaiting) else 0.0,
+        "elapsed_s": None, "error": None,
+        "source": "database",   # say where this came from, not just what it says
+    }
 
 
-@router.post("/api/disputes/{dispute_id}/resolve")
-def start_resolution(dispute_id: str, actor: Actor = Depends(resolve_actor)):
-    """Re-run resolution. Normally unnecessary - filing starts it - but useful
-    after new evidence arrives."""
+@router.get("/api/disputes/{dispute_id}/readiness")
+def evidence_readiness(dispute_id: str, actor: Actor = Depends(resolve_actor)):
+    """Who the case is waiting on, what they owe, and how long they have left.
+
+    This is the state between filing and assessment: the engine has classified
+    the dispute and asked both sides for evidence, and is doing nothing further
+    until it arrives or the clocks run out. Any party to the dispute may see it.
+    """
     conn = _conn()
     dispute = db.q1(conn, "SELECT * FROM disputes WHERE id=?", (dispute_id,))
     access.ensure_can_view(dispute, actor)
-    from ..services import jobs
-    return jobs.start(dispute_id)
+    from ..services import intake
+    return intake.readiness(conn, dispute)
+
+
+@router.post("/api/disputes/{dispute_id}/resolve")
+def start_resolution(dispute_id: str, force: bool = False,
+                     actor: Actor = Depends(resolve_actor)):
+    """Weigh the case now, if it is ready.
+
+    Normally nothing needs to call this: assessment starts by itself when both
+    parties have supplied what was asked of them, or when their deadlines pass.
+    It is here for the analyst, who may always decide a case is ready to weigh -
+    and `force` is restricted to them, because letting either party skip the
+    other's response window would defeat the point of having one.
+    """
+    conn = _conn()
+    dispute = db.q1(conn, "SELECT * FROM disputes WHERE id=?", (dispute_id,))
+    access.ensure_can_view(dispute, actor)
+    if force and not actor.is_analyst:
+        raise HTTPException(403, "only an analyst may assess before the "
+                                 "response windows close")
+    from ..services import intake
+    return intake.advance(conn, dispute_id, force=force)
 
 
 @router.get("/api/ops/queue")

@@ -28,6 +28,7 @@ one in later touches this file and nothing else.
 """
 from __future__ import annotations
 
+import os
 import threading
 import time
 import traceback
@@ -43,6 +44,7 @@ _semaphore = threading.Semaphore(MAX_CONCURRENT)
 @dataclass
 class Job:
     dispute_id: str
+    phase: str = "all"               # intake | assessment | all
     status: str = "queued"           # queued | running | done | failed
     stage: str | None = None         # the pipeline stage currently executing
     stage_index: int = 0
@@ -58,7 +60,12 @@ class Job:
         d.pop("events", None)
         d["elapsed_s"] = round((self.finished_at or time.time()) - self.started_at, 1) \
             if self.started_at else None
-        d["progress"] = round(self.stage_index / self.total_stages, 2)
+        # Intake is five stages, not eleven; dividing by the full count would
+        # show a completed intake stuck at 45%.
+        total = 5 if self.phase == "intake" else self.total_stages
+        d["total_stages"] = total
+        d["progress"] = 1.0 if self.status == "done" else \
+            round(min(self.stage_index / total, 1.0), 2)
         return d
 
 
@@ -120,10 +127,15 @@ def _run(dispute_id: str) -> None:
                 job.stage_index = ev.get("seq", job.stage_index)
                 job.events.append(ev)
 
-        result = pipeline.run_pipeline_sync(conn, dispute_id, emit=on_stage)
+        result = pipeline.run_pipeline_sync(conn, dispute_id, emit=on_stage,
+                                            phase=job.phase)
         with _lock:
             job.status = "done"
-            job.action = result["decision"]["action"]
+            # An intake run has no decision - it deliberately stops before the
+            # case is weighed. Reporting "done" with a null action is the
+            # accurate answer, and the UI reads `phase` to say which it was.
+            dec = result.get("decision")
+            job.action = dec["action"] if dec else None
             job.finished_at = time.time()
         conn.close()
         _count(job.status)
@@ -138,13 +150,18 @@ def _run(dispute_id: str) -> None:
         _semaphore.release()
 
 
-def start(dispute_id: str) -> dict:
-    """Queue a dispute for resolution. Returns immediately."""
+def start(dispute_id: str, phase: str = "all") -> dict:
+    """Queue a dispute for resolution. Returns immediately.
+
+    ``phase`` is "intake" on filing (classify and ask both parties for
+    evidence) and "assessment" once the evidence is in or the clocks have run
+    out. See services/intake.py for who decides which.
+    """
     with _lock:
         existing = _jobs.get(dispute_id)
         if existing and existing.status in ("queued", "running"):
             return existing.public()
-        _jobs[dispute_id] = Job(dispute_id=dispute_id)
+        _jobs[dispute_id] = Job(dispute_id=dispute_id, phase=phase)
     threading.Thread(target=_run, args=(dispute_id,), daemon=True,
                      name=f"resolve-{dispute_id}").start()
     with _lock:
@@ -155,3 +172,53 @@ def reset() -> None:
     """Test helper: forget all jobs."""
     with _lock:
         _jobs.clear()
+
+
+# ---------------------------------------------------------------------------
+# Deadline sweep
+# ---------------------------------------------------------------------------
+# A case parked waiting for evidence has to be able to move on its own. Uploads
+# and merchant responses push it forward (routers call intake.advance), but the
+# case where NOBODY does anything is exactly the one that must not stall: the
+# clock running out is itself an event, and the decision engine's burden-of-
+# proof rules are written to handle a party that stayed silent.
+#
+# Same trade as the worker threads above: a real deployment would put this on a
+# scheduler with persistence. An in-process ticker is honest for a prototype
+# that starts with one command, and it stops when the process does.
+
+SWEEP_SECONDS = float(os.environ.get("DEADLINE_SWEEP_SECONDS", "60"))
+
+_sweeper: threading.Thread | None = None
+_stop_sweeping = threading.Event()
+
+
+def _sweep_loop() -> None:
+    from .. import db
+    from . import intake
+    while not _stop_sweeping.wait(SWEEP_SECONDS):
+        try:
+            conn = db.connect()          # a thread must not share a connection
+            try:
+                intake.sweep(conn)
+            finally:
+                conn.close()
+        except Exception:                # a sweep failure must not kill the loop
+            traceback.print_exc()
+
+
+def start_sweeper() -> bool:
+    """Begin the deadline sweep. Idempotent; called once at startup."""
+    global _sweeper
+    if SWEEP_SECONDS <= 0:               # DEADLINE_SWEEP_SECONDS=0 disables it
+        return False
+    if _sweeper and _sweeper.is_alive():
+        return True
+    _stop_sweeping.clear()
+    _sweeper = threading.Thread(target=_sweep_loop, daemon=True, name="deadline-sweep")
+    _sweeper.start()
+    return True
+
+
+def stop_sweeper() -> None:
+    _stop_sweeping.set()

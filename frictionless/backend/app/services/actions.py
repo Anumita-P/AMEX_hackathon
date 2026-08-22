@@ -48,8 +48,47 @@ def merchant_response(conn, case_id: str, statement: str, evidence_items: list[d
               after={"statement": statement[:120], "evidence_added": len(evidence_items)},
               reason="Representment window")
 
+    # A response is not automatically a verdict. If the card member is still
+    # inside their own evidence window the case keeps waiting, because deciding
+    # the moment the merchant files would let the better-organised party close
+    # the case before the other had finished answering. The gate owns that call.
+    # A response is not automatically a verdict. If the card member is still
+    # inside their own evidence window the case keeps waiting, because deciding
+    # the moment the merchant files would let the better-organised party close
+    # the case before the other had finished answering. The gate owns that call.
+    from . import intake
+    # A curated case may never have been classified; readiness is meaningless
+    # until it is, because nothing knows what the dispute requires.
+    fresh = intake.ensure_intake(conn, case_id) or db.q1(
+        conn, "SELECT * FROM disputes WHERE id=?", (case_id,))
+    state = intake.readiness(conn, fresh)
+    already = bool(dispute["decision_action"])
+    may = already or state["may_assess"]
+
+    outcome = None
+    if may and already:
+        # The case has been weighed before, so every image on it has already
+        # been through vision. Re-scoring with the merchant's new documents is
+        # the whole job.
+        outcome = recalculate(conn, case_id, trigger="merchant_response")
+    elif may:
+        # FIRST assessment. `recalculate` cannot do this one: it reads
+        # `ai_analysis_json` off the evidence rows and never runs vision or the
+        # document reader, so a case assessed through it would be decided
+        # without anyone having looked at the card member's photograph. Run the
+        # real thing, unpaced because a merchant is waiting on the response.
+        from . import pipeline
+        res = pipeline.run_pipeline_sync(conn, case_id, phase="assessment", pace=False)
+        dec = res["decision"]
+        outcome = {"score": dec["score"], "action": dec["action"],
+                   "confidence": dec["confidence"],
+                   "explanation": res["explanation"]["text"],
+                   "before": {"action": None, "score": None}}
+
     return {"response_id": rid, "evidence_added": added_ids,
-            "recalculation": recalculate(conn, case_id, trigger="merchant_response")}
+            "assessed_now": bool(outcome),
+            "waiting_for": None if may else state["reason"],
+            "recalculation": outcome}
 
 
 def recalculate(conn, case_id: str, trigger: str = "manual") -> dict:

@@ -100,10 +100,106 @@ def _evt(seq: int, stage: str, title: str, detail: str, result: dict, ms: float)
             "result": result, "elapsed_ms": ms}
 
 
-def run_pipeline_sync(conn, case_id: str, emit=None):
-    """Execute the full pipeline synchronously (used by tests and the SSE
-    wrapper). `emit(stage_event)` is called after each stage."""
-    delay = config.STAGE_DELAY
+def _close_intake(conn, case_id, dispute, cls, nm, collection, events, push):
+    """End of intake: park the case and tell both parties what they owe.
+
+    The two deadlines are different in kind and are described as such. The
+    merchant's comes from the rulebook - retrieved per dispute, because Amex
+    Merchant Regulations 5.5 sets 20 days generally but 10 for India and 5 for
+    Argentina - and carries its citation. The card member's 24 hours is our own
+    service policy and says so, because inventing a regulation to justify a
+    product decision would be worse than the product decision.
+    """
+    import time as _time
+    from ..engines import deadlines
+    from . import audit, notifications
+
+    t0 = _time.perf_counter()
+    ctx = db.jloads(dispute.get("ctx_json")) or {}
+    ctx.setdefault("network", dispute.get("network") or "AMEX")
+    ctx.setdefault("jurisdiction", "IN")
+    dl = deadlines.for_dispute(dispute, ctx)
+
+    conn.execute("UPDATE disputes SET status='AWAITING_EVIDENCE' WHERE id=?", (case_id,))
+    conn.commit()
+
+    owed = {"card_member": [], "merchant": []}
+    for m in collection["missing"]:
+        src = m.get("source") or "merchant"
+        if src in owed:
+            owed[src].append(m)
+
+    def _list(items):
+        return ", ".join(i["item"].replace("_", " ") for i in items[:5])
+
+    if owed["card_member"]:
+        notifications.emit(
+            conn, "better_photo_needed", dispute,
+            f"To review your dispute we need: {_list(owed['card_member'])}. "
+            f"Please upload within {deadlines.CARD_MEMBER_HOURS} hours "
+            f"(by {dl['card_member']['due_date']}) — condition evidence is only "
+            f"useful while the item and packaging still exist.",
+            action_url=f"/case/{case_id}")
+
+    if owed["merchant"]:
+        cite = dl["merchant"].get("citation")
+        notifications.emit(
+            conn, "evidence_needed", dispute,
+            f"A dispute has been raised on this transaction. You must provide: "
+            f"{_list(owed['merchant'])}. You have {dl['merchant']['window']} to "
+            f"respond (by {dl['merchant']['due_date']})"
+            + (f" — {cite}." if cite else "."),
+            action_url=f"/case/{case_id}")
+
+    audit.log(conn, "pipeline", "intake_completed", "dispute", case_id,
+              after={"type": cls["type_code"], "reason_code": nm["reason_code"],
+                     "required": collection["required_count"],
+                     "already_on_file": collection["available_count"],
+                     "card_member_due": dl["card_member"]["due"],
+                     "merchant_due": dl["merchant"]["due"],
+                     "merchant_window_basis": dl["merchant"]["basis"],
+                     "merchant_window_citation": dl["merchant"].get("citation")},
+              reason="Both parties asked for evidence; assessment waits for it")
+    conn.commit()
+
+    push("evidence_request", "Evidence Requested",
+         f"{len(owed['card_member'])} item(s) from the card member (24h), "
+         f"{len(owed['merchant'])} from the merchant "
+         f"({dl['merchant']['window']}) — assessment starts when both are in",
+         {"owed": {k: [i["item"] for i in v] for k, v in owed.items()},
+          "deadlines": dl}, t0)
+
+    return {"events": events, "phase": "intake", "classification": cls,
+            "network_mapping": nm, "collection": collection, "deadlines": dl,
+            "owed": {k: [i["item"] for i in v] for k, v in owed.items()},
+            "decision": None, "explanation": None}
+
+
+def run_pipeline_sync(conn, case_id: str, emit=None, phase: str = "all",
+                      pace: bool = True):
+    """Execute the pipeline synchronously. `emit(stage_event)` fires per stage.
+
+    ``phase`` selects how much of it runs, because resolution is two acts
+    separated by a wait for evidence (see services/intake.py):
+
+      "intake"     stages 01-04 only. Classify, map the reason code, work out
+                   what this dispute requires and record what is already on
+                   file - then stop and ask both parties for the rest. This is
+                   what filing triggers.
+      "assessment" the whole thing. Stages 01-04 are cheap and deterministic
+                   and are re-run so the assessment reads its own inputs rather
+                   than trusting columns written minutes earlier by another
+                   process; 05-12 then weigh the evidence and decide.
+      "all"        the same as "assessment". The default, so every existing
+                   caller - the SSE stream, the tests, scripts/resolve_seeded -
+                   behaves exactly as before.
+    """
+    if phase not in ("all", "intake", "assessment"):
+        raise ValueError(f"unknown phase {phase!r}")
+    # STAGE_DELAY paces the stages so a viewer can follow them. That is right
+    # for a background job someone is watching and wrong for a request someone
+    # is waiting on, which is why `pace` exists.
+    delay = config.STAGE_DELAY if pace else 0.0
     events: list[dict] = []
 
     def push(stage: str, title: str, detail: str, result: dict, t0: float):
@@ -188,6 +284,16 @@ def run_pipeline_sync(conn, case_id: str, emit=None):
          collection, t0)
     if delay:
         time.sleep(delay)
+
+    # ================= INTAKE ENDS HERE ====================================
+    # Everything above establishes WHAT THIS DISPUTE IS and what it needs.
+    # Everything below WEIGHS EVIDENCE. Running the second half before both
+    # parties have been asked for anything scores an empty case, which is how
+    # every self-filed dispute used to end up escalated: not because the
+    # evidence was inconclusive, but because none had been requested yet.
+    if phase == "intake":
+        return _close_intake(conn, case_id, bundle_row, cls, nm, collection,
+                             events, push)
 
     # ---------------- 05 IMAGE ANALYSIS ------------------------------------
     t0 = time.perf_counter()
@@ -396,10 +502,17 @@ def run_pipeline_sync(conn, case_id: str, emit=None):
     try:
         from . import notifications
         if collection.get("missing"):
+            # The window is a retrieved rule, not a constant: Amex Merchant
+            # Regulations 5.5 is 20 days generally, 10 for India, 5 for
+            # Argentina. Stating "20 days" to an Indian merchant would have
+            # been wrong by a factor of two.
+            from ..engines import deadlines as _dl
+            _win = _dl.for_dispute(bundle_row, ctx)["merchant"]
             owed = ", ".join(m["item"].replace("_", " ") for m in collection["missing"][:4])
             notifications.emit(conn, "evidence_needed", bundle_row,
-                               f"This dispute needs: {owed}. You have 20 days from "
-                               f"the filing date to respond.",
+                               f"This dispute needs: {owed}. You have "
+                               f"{_win['window']} from the filing date to respond "
+                               f"(by {_win['due_date']}).",
                                action_url=f"/case/{case_id}")
         if dec["action"] == "ESCALATE_TO_ANALYST":
             notifications.emit(conn, "escalated", bundle_row,

@@ -20,6 +20,9 @@ def case_bundle(conn, case_id: str, actor: Actor | None = None) -> dict | None:
     # Ownership check: raises 404 for a dispute outside the actor's scope so a
     # swapped/guessed id never reveals another party's case.
     access.ensure_can_view(dispute, actor)
+    # Same retrieved window the list rows carry, so the case page and the table
+    # can never disagree about when a merchant must respond by.
+    _attach_response_window([dispute])
 
     cm = db.q1(conn, "SELECT * FROM card_members WHERE id=?", (dispute["card_member_id"],))
     merchant = db.q1(conn, "SELECT * FROM merchants WHERE id=?", (dispute["merchant_id"],))
@@ -85,4 +88,41 @@ def list_cases(conn, portal: str | None = None, curated_only: bool = False,
         sql += " WHERE " + " AND ".join(where)
     sql += " ORDER BY d.curated DESC, d.filed_at DESC LIMIT 400"
     rows = db.q(conn, sql, tuple(params))
+    _attach_response_window(rows)
     return [pii.project_list_row(r, actor) for r in rows]
+
+
+def _attach_response_window(rows: list[dict]) -> None:
+    """Put the merchant's real response deadline on every row.
+
+    The frontend used to compute this itself as filed_at + 14 days. That number
+    appeared nowhere in the regulations - the app was simultaneously showing 20
+    days in one notification, 14 in the case tables and, once the rulebook was
+    actually consulted, 10 for India. A legal deadline is not something a UI
+    should be inventing, so it is computed here, once, from the retrieved rule.
+    """
+    if not rows:
+        return
+    from datetime import datetime, timedelta, timezone
+
+    from ..engines import deadlines
+
+    # One retrieval for the batch: the window depends on jurisdiction and
+    # network, which are the same across a portal's cases.
+    first = rows[0]
+    ctx = db.jloads(first.get("ctx_json")) or {}
+    ctx.setdefault("network", first.get("network") or "AMEX")
+    ctx.setdefault("jurisdiction", "IN")
+    win = deadlines.merchant_window(ctx)
+    days, now = win["days"], datetime.now(timezone.utc)
+    for r in rows:
+        try:
+            filed = datetime.fromisoformat((r.get("filed_at") or "").replace("Z", "+00:00"))
+        except Exception:
+            continue
+        due = filed + timedelta(days=days)
+        r["response_window_days"] = days
+        r["response_due"] = due.strftime("%Y-%m-%d")
+        r["response_days_left"] = (due.date() - now.date()).days
+        r["response_overdue"] = due < now
+        r["response_basis"] = win["basis"]

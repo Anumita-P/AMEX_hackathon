@@ -38,6 +38,7 @@ from __future__ import annotations
 import json
 import os
 import smtplib
+import threading
 from email.message import EmailMessage
 from pathlib import Path
 
@@ -98,6 +99,9 @@ def _record(entry: dict) -> None:
         fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
 
 
+SMTP_TIMEOUT = float(os.environ.get("SMTP_TIMEOUT", "10"))
+
+
 def send(audience: str, subject: str, body: str, dispute: dict) -> str:
     """Best-effort send. Returns a status string; never raises."""
     to = _recipient(audience, dispute)
@@ -133,17 +137,32 @@ def send(audience: str, subject: str, body: str, dispute: dict) -> str:
         + f"{body}\n\n"
         f"Dispute {dispute.get('case_no') or dispute.get('id')}\n"
         f"This is a synthetic demonstration system. No real account is affected.\n")
-    try:
-        with smtplib.SMTP(cfg["host"], cfg["port"], timeout=10) as smtp:
-            smtp.starttls()
-            if cfg["user"]:
-                smtp.login(cfg["user"], cfg["password"] or "")
-            smtp.send_message(msg)
-        entry["status"] = "sent"
-    except Exception as exc:
-        # A mail failure is recorded, never raised: the dispute must proceed.
-        entry["status"] = f"failed: {type(exc).__name__}"
+    # The outbox is written NOW, delivery is attempted in the background.
+    #
+    # This used to be one blocking call inside the resolution pipeline, and an
+    # SMTP handshake against an unreachable server sits on its 10-second
+    # timeout: two notifications at the end of intake stalled every filing for
+    # twenty seconds, and the customer watched a spinner while the system waited
+    # on a mail server. Nothing about a decision should depend on whether email
+    # is reachable, so nothing about a decision waits for it now.
+    entry["status"] = "queued"
     _record(entry)
+
+    def _deliver() -> None:
+        try:
+            with smtplib.SMTP(cfg["host"], cfg["port"], timeout=SMTP_TIMEOUT) as smtp:
+                smtp.starttls()
+                if cfg["user"]:
+                    smtp.login(cfg["user"], cfg["password"] or "")
+                smtp.send_message(msg)
+            status = "sent"
+        except Exception as exc:
+            # A mail failure is recorded, never raised: the dispute proceeds.
+            status = f"failed: {type(exc).__name__}"
+        _record({**entry, "status": status, "delivery": "async"})
+
+    threading.Thread(target=_deliver, daemon=True,
+                     name=f"mail-{dispute.get('id')}").start()
     return entry["status"]
 
 

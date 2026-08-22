@@ -106,6 +106,11 @@ def startup() -> None:
         db.ensure_indexes(conn)
     finally:
         conn.close()
+    # A case waiting on evidence must be able to move when a deadline passes,
+    # not only when someone uploads something. See services/jobs.start_sweeper.
+    from .services import jobs
+    if jobs.start_sweeper():
+        print(f"  deadline sweep every {jobs.SWEEP_SECONDS:.0f}s")
 
 
 # ---- serve the built React frontend (offline, no CDN needed) ----------------

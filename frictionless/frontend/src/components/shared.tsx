@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { ACTION_META, pct } from "../api";
 import { getSession, logout, homeFor } from "../auth";
+import { NotificationBell } from "./live";
 
 /* ---------------- session-aware navigation ---------------- */
 export function Nav() {
@@ -37,6 +38,7 @@ export function Nav() {
       <div className="nav-right">
         {session ? (
           <>
+            <NotificationBell />
             <span className="user-chip">
               <span className="user-name">{session.user.display_name}</span>
               <span className="user-role">{role === "card_member" ? "Card Member" : role}</span>

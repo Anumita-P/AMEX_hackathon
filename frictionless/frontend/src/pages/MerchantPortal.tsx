@@ -51,7 +51,7 @@ export default function MerchantPortal() {
           <thead><tr><th>Dispute</th><th>Cardholder</th><th>Card</th><th>Amount</th><th>Filed</th><th>Response deadline</th><th>Status</th><th>Recommendation</th></tr></thead>
           <tbody>
             {cases.map(c => {
-              const dl = responseDeadline(c.filed_at);
+              const dl = responseDeadline(c);
               const openCase = !["RESOLVED", "DECIDED"].includes(c.status);
               return (
                 <tr key={c.id} onClick={() => nav(`/merchant/case/${c.id}`)}>

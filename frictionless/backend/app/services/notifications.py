@@ -60,6 +60,21 @@ def ensure_schema(conn) -> None:
     conn.commit()
 
 
+PORTAL_PATH = {"analyst": "/analyst", "merchant": "/merchant",
+               "card_member": "/cardmember"}
+
+
+def action_url_for(audience: str, dispute_id, explicit: str | None = None) -> str:
+    """Where this alert should take its recipient.
+
+    An explicit URL that already names a portal is honoured; the bare
+    "/case/{id}" form that callers used is rewritten, because it 404s.
+    """
+    if explicit and not explicit.startswith("/case/"):
+        return explicit
+    return f"{PORTAL_PATH.get(audience, '/analyst')}/case/{dispute_id}"
+
+
 def emit(conn, kind: str, dispute: dict, body: str, action_url: str | None = None,
          email: bool | None = None) -> dict:
     """Record a notification and, when it warrants one, send an email."""
@@ -72,7 +87,10 @@ def emit(conn, kind: str, dispute: dict, body: str, action_url: str | None = Non
         "merchant_id": dispute.get("merchant_id"),
         "title": title, "body": body, "created_at": db.now_iso(), "read": 0,
         "email_status": None,
-        "action_url": action_url or f"/case/{dispute.get('id')}",
+        # Route by audience. Every caller was passing "/case/{id}", which is not
+        # a route in the app - the portals live at /analyst/case, /merchant/case
+        # and /cardmember/case - so every alert led nowhere.
+        "action_url": action_url_for(audience, dispute.get("id"), action_url),
     }
 
     send = email_default if email is None else email
