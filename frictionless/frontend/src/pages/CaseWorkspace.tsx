@@ -108,7 +108,15 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
 
   /* ================= CARD MEMBER — simple, trust-first ================= */
   if (isMember) {
-    const why = explanationFacts ? explanationFacts.filter((f: any) => f.weight != null).slice(0, 4) : [];
+    /* Split by direction. `signal` is the engine's own -1..+1 lean; the note
+       text alone never says which way a factor pointed, which is how a factor
+       that counted AGAINST the claim ended up listed among the reasons it
+       succeeded. Anything contributing less than 0.005 is rounding noise. */
+    const scored = (explanationFacts || []).filter(
+      (f: any) => typeof f.signal === "number" && Math.abs(f.contribution ?? 0) >= 0.005);
+    const supported = scored.filter((f: any) => f.signal > 0);
+    const against = scored.filter((f: any) => f.signal < 0);
+    const sentence = (t: string) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
     return (
       <div className="page" style={{ maxWidth: 880 }}>
         <Link to="/cardmember" className="small muted">← My disputes</Link>
@@ -126,8 +134,8 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
             <div className="tl">
               <div className="tl-item done"><div className="tl-t">Filed</div><div className="tl-d">{(d.filed_at || "").slice(0, 10)} — we received your dispute</div></div>
               <div className={`tl-item ${decided ? "done" : "muted"}`}><div className="tl-t">Evidence gathered</div><div className="tl-d">Transaction, delivery and merchant records collected automatically</div></div>
-              <div className={`tl-item ${decided ? "done" : "muted"}`}><div className="tl-t">Reviewed</div><div className="tl-d">Every piece of evidence scored independently</div></div>
-              <div className={`tl-item ${decided ? "done" : "muted"}`}><div className="tl-t">Decided</div><div className="tl-d">{decided ? "Outcome issued with full reasoning" : "In progress"}</div></div>
+              <div className={`tl-item ${decided ? "done" : "muted"}`}><div className="tl-t">Reviewed</div><div className="tl-d">Each item weighed on its own — nothing was taken on trust</div></div>
+              <div className={`tl-item ${decided ? "done" : "muted"}`}><div className="tl-t">Decided</div><div className="tl-d">{decided ? "Outcome and the reasons behind it, below" : "In progress"}</div></div>
             </div>
           </div>
         </div>
@@ -154,19 +162,66 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
             </div></div>
             <div className="panel"><div className="panel-body">
               <SectionLabel icon={<FileSearch size={12} />}>Why this decision</SectionLabel>
-              {why.map((f: any, i: number) => (
-                <div className="fact-chip" key={i}>
-                  <span className="f-dim">{f.dimension.replace(/_/g, " ")} ({Math.round(f.weight * 100)}%)</span>
-                  <span className="muted">{f.note}</span>
-                </div>
-              ))}
-              {!why.length && <div className="small muted">Your case is being prepared.</div>}
+              {/* Two corrections here, both about not misleading the card member.
+
+                  Direction was missing. Every factor was listed identically, so a
+                  factor that counted AGAINST the claim read as a reason it
+                  succeeded — on this very case, merchant documentation scored
+                  -0.45 and appeared alongside the reasons Rahul won.
+
+                  Weights were shown as percentages. "Product Condition (30%)" is
+                  the scoring machinery, not an explanation. It tells a customer
+                  nothing they can act on, and invites "why 30?" with no answer
+                  that helps them. The analyst view keeps the weights, because
+                  auditing the arithmetic is that role's job. */}
+              {supported.length > 0 && (
+                <>
+                  <div className="tiny muted" style={{ marginBottom: 6 }}>What supported your claim</div>
+                  {supported.map((f: any, i: number) => (
+                    <div className="fact-chip" key={`s${i}`}>
+                      <span style={{ color: "var(--green)", fontWeight: 700, marginRight: 8 }}>✓</span>
+                      <span>{sentence(f.note)}</span>
+                    </div>
+                  ))}
+                </>
+              )}
+              {against.length > 0 && (
+                <>
+                  <div className="tiny muted" style={{ margin: "12px 0 6px" }}>What counted against it</div>
+                  {against.map((f: any, i: number) => (
+                    <div className="fact-chip" key={`a${i}`}>
+                      <span style={{ color: "var(--amber)", fontWeight: 700, marginRight: 8 }}>–</span>
+                      <span>{sentence(f.note)}</span>
+                    </div>
+                  ))}
+                </>
+              )}
+              {!supported.length && !against.length && <div className="small muted">Your case is being prepared.</div>}
             </div></div>
           </div>
         )}
         <div className="panel mt"><div className="panel-body">
-          <SectionLabel icon={<ClipboardList size={12} />}>Evidence used ({bundle.evidence.length} items)</SectionLabel>
-          <div className="small muted">{bundle.evidence.map((e: any) => e.title).join(" · ")}</div>
+          <SectionLabel icon={<ClipboardList size={12} />}>Evidence we looked at ({bundle.evidence.length})</SectionLabel>
+          {/* A single dot-separated run of nine titles is unreadable, and it hid
+              the fact worth seeing: that both sides contributed. Grouped by who
+              supplied each item, which is the distinction a customer cares about. */}
+          <div className="evidence-groups">
+            {[["You provided", (e: any) => e.source === "card_member"],
+              ["The merchant provided", (e: any) => e.source === "merchant"],
+              ["Collected automatically", (e: any) => e.source !== "card_member" && e.source !== "merchant"]]
+              .map(([label, pred]: any) => {
+                const items = bundle.evidence.filter(pred);
+                if (!items.length) return null;
+                return (
+                  <div className="evidence-group" key={label}>
+                    <div className="tiny muted evidence-group-label">{label}</div>
+                    <ul className="evidence-list">
+                      {items.map((e: any) => <li key={e.id}>{e.title}</li>)}
+                    </ul>
+                  </div>
+                );
+              })}
+          </div>
           <div className="tiny muted mt-8">You and the merchant see the same reasoning.</div>
         </div></div>
       </div>
