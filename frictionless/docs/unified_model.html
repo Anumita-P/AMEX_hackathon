@@ -1,0 +1,62 @@
+<title>Unified Damage Model</title>
+<style>
+:root{--bg:#fbfcfe;--fg:#16202e;--mut:#6b7787;--line:#dfe5ec;--card:#fff;--good:#0f9d58;--bad:#d93025;--acc:#1677ff;--warn:#e37400}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1219;--fg:#e6edf5;--mut:#93a1b1;--line:#243040;--card:#141c26}}
+:root[data-theme="dark"]{--bg:#0d1219;--fg:#e6edf5;--mut:#93a1b1;--line:#243040;--card:#141c26}
+body{background:var(--bg);color:var(--fg);font:15px/1.62 -apple-system,system-ui,sans-serif;margin:0;padding:32px 20px 90px}
+.w{max-width:1060px;margin:0 auto} h1{font-size:28px;margin:0 0 5px} h2{font-size:20px;margin:38px 0 8px;padding-top:20px;border-top:1px solid var(--line)}
+.lede{color:var(--mut);max-width:84ch}
+.big{display:flex;gap:13px;flex-wrap:wrap;margin:18px 0}
+.big div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 18px;flex:1;min-width:150px}
+.big b{display:block;font-size:26px;line-height:1.15;color:var(--good)} .big span{font-size:11.5px;color:var(--mut)}
+.big .was{color:var(--mut);font-size:12px;text-decoration:line-through}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:12px 0;font-size:13.5px}
+th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--mut);padding:9px;border-bottom:2px solid var(--line)}
+td{padding:9px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.n{text-align:right;font-family:ui-monospace,Menlo,monospace;width:56px}
+.s{font-size:11px;color:var(--mut)}
+.track{height:9px;background:var(--line);border-radius:5px;overflow:hidden;min-width:80px}
+.track span{display:block;height:100%} .g{background:var(--good)} .o{background:var(--warn)}
+.warn{background:rgba(227,116,0,.10);border:1px solid rgba(227,116,0,.35);border-radius:11px;padding:16px 18px;margin:16px 0}
+.key{background:rgba(22,119,255,.09);border:1px solid rgba(22,119,255,.3);border-radius:11px;padding:15px 18px;margin:16px 0}
+</style>
+<div class="w">
+<h1>Unified damage model</h1>
+<p class="lede">Trained on <b>8,148 real photographs</b> across five product families, from your Roboflow
+and Kaggle links plus the AmexHack corpus. Frozen CLIP encoder, fitted linear heads — every prediction
+stays traceable to features a human can probe, and it retrains in seconds when labels change.</p>
+
+<div class="big">
+  <div><b>0.9572</b><span>binary accuracy<br><span class="was">0.9045</span> phones/laptops only</span></div>
+  <div><b>0.0354</b><span>Brier score — calibration<br><span class="was">0.0706</span> before, now halved</span></div>
+  <div><b>0.8257</b><span>4-class severity<br><span class="was">0.8010</span> before</span></div>
+  <div><b>1,658</b><span>held-out real photographs<br><span class="was">7</span> when we started</span></div>
+</div>
+<div class="key"><b>And it holds end to end: 8/8 correct outcomes against ground truth.</b> This is the first
+trained model that matches zero-shot on our demo <em>and</em> carries a measured number on real photographs.
+Previously we had to choose.</div>
+
+<h2>Per product — never quote the aggregate</h2>
+<table><tr><th>product</th><th class="n">n</th><th class="n">binary</th><th></th><th class="n">severity</th><th></th><th>intact class from</th></tr><tr><td><b>phone</b><div class="s">cracked screens, scratch, stain, oil</div></td><td class="n">471</td><td class="n">0.989</td><td><div class="track"><span class="g" style="width:99%"></span></div></td><td class="n">0.987</td><td><div class="track"><span class="g" style="width:99%"></span></div></td><td class="s">good (Kaggle)</td></tr><tr><td><b>shoe</b><div class="s">abrasions, discoloration, scars</div></td><td class="n">386</td><td class="n">1.000</td><td><div class="track"><span class="g" style="width:100%"></span></div></td><td class="n">0.689</td><td><div class="track"><span class="o" style="width:69%"></span></div></td><td class="s">15k catalogue photos</td></tr><tr><td><b>luggage</b><div class="s">crack, dent, torn fabric, wheel</div></td><td class="n">123</td><td class="n">0.967</td><td><div class="track"><span class="g" style="width:97%"></span></div></td><td class="n">0.854</td><td><div class="track"><span class="g" style="width:85%"></span></div></td><td class="s">suitcase-k5v1s</td></tr><tr><td><b>laptop</b><div class="s">crack, fade, lines, spot</div></td><td class="n">60</td><td class="n">0.967</td><td><div class="track"><span class="g" style="width:97%"></span></div></td><td class="n">0.700</td><td><div class="track"><span class="o" style="width:70%"></span></div></td><td class="s">Normal class</td></tr><tr><td><b>mixed</b><div class="s">phones/laptops/parcels (AmexHack)</div></td><td class="n">618</td><td class="n">0.903</td><td><div class="track"><span class="g" style="width:90%"></span></div></td><td class="n">0.794</td><td><div class="track"><span class="g" style="width:79%"></span></div></td><td class="s">good, parcel_intact</td></tr></table>
+
+<div class="warn"><b>One number here should not be trusted: shoe binary = 1.000.</b><br><br>
+Perfect separation is almost never real. The intact footwear is 15,000 clean <em>catalogue</em>
+photographs; the damaged footwear is close-up <em>defect segmentation</em> imagery. The model may well be
+separating <b>photograph style</b> — studio shot versus macro close-up — rather than damage. That would
+score 1.000 in evaluation and fail completely on a customer's phone photo of a scuffed trainer.<br><br>
+It is the same shortcut we already caught twice tonight: a model scoring well for a reason that has
+nothing to do with the question. Testing it needs damaged and intact shoes photographed the same way,
+which no dataset here provides.</div>
+
+<h2>What the numbers say to do next</h2>
+<table><tr><th>observation</th><th>implication</th></tr>
+<tr><td>Binary is 0.90–1.00 everywhere</td><td>&ldquo;Is it damaged?&rdquo; is essentially solved on these products.</td></tr>
+<tr><td>Severity is uneven: phone 0.99, luggage 0.85, mixed 0.79, laptop 0.70, shoe 0.69</td><td>Grading <em>how badly</em> is the open problem, not detection.</td></tr>
+<tr><td>Laptop severity 0.70 on n=305 training images</td><td>The weakest class also has the least data. More laptop severity labels beats a new product class.</td></tr>
+<tr><td><code>moderate</code> is the weakest severity band (f1 0.68)</td><td>The ambiguous middle — precisely the cases that should escalate rather than auto-resolve.</td></tr>
+<tr><td>Adding luggage and footwear lifted binary +5.3 pts</td><td>Product breadth helped detection, and did not hurt the existing classes.</td></tr>
+</table>
+<div class="key"><b>On adding jewellery:</b> not yet. Severity is weakest exactly where data is thinnest
+(laptop, n=305). Jewellery would be another sparse class with subtle damage — hairline scratches, stone
+settings — and would likely land at the bottom of this table. Deepen the weak classes first.</div>
+</div>

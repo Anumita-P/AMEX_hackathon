@@ -60,6 +60,15 @@ CLIP_CHECKPOINT = "openai/clip-vit-large-patch14"
 #   brier score            0.0706              0.1030
 #   severity accuracy      0.8010              0.7524
 #   licence            Apache-2.0 / CC BY 4.0   CC BY-NC-SA (unshippable)
+# Preference order. The unified head is trained across phone, laptop, luggage,
+# footwear and parcel; the clean head only on phones/laptops/parcels.
+#
+#                     unified    clean     original
+#   binary accuracy    0.9572   0.9045     0.8777
+#   brier score        0.0354   0.0706     0.1030
+#   severity accuracy  0.8257   0.8010     0.7524
+#   held-out n          1,658      618        638
+UNIFIED_HEAD = Path(__file__).parent / "artifacts" / "damage_head_unified.joblib"
 CLEAN_HEAD = Path(__file__).parent / "artifacts" / "damage_head_clean.joblib"
 
 # Falling back to the NON-COMMERCIAL head stays opt-in, never a silent default.
@@ -70,7 +79,8 @@ SEVERITY_SCORE = {"none": 0.0, "minor": 0.33, "moderate": 0.66, "severe": 0.90}
 
 def is_enabled() -> bool:
     """The clean head needs no opt-in; the non-commercial one does."""
-    return CLEAN_HEAD.exists() or os.environ.get(ENABLE_ENV, "").lower() in ("1", "true", "yes")
+    return (UNIFIED_HEAD.exists() or CLEAN_HEAD.exists()
+            or os.environ.get(ENABLE_ENV, "").lower() in ("1", "true", "yes"))
 
 
 class CalibratedDamageAssessmentModel(DamageAssessmentModel):
@@ -93,7 +103,13 @@ class CalibratedDamageAssessmentModel(DamageAssessmentModel):
         except Exception as exc:                                # pragma: no cover
             raise RuntimeError(f"dependencies unavailable: {exc}") from exc
 
-        if CLEAN_HEAD.exists():
+        if UNIFIED_HEAD.exists():
+            bundle = joblib.load(UNIFIED_HEAD)
+            self.licence = bundle.get("licence", "permissive sources")
+            self.products = bundle.get("products", [])
+            self.name = "CLIP damage head (unified, multi-product)"
+            self.checkpoint = "damage_head_unified.joblib"
+        elif CLEAN_HEAD.exists():
             bundle = joblib.load(CLEAN_HEAD)
             self.licence = bundle.get("licence", "commercially usable")
             self.name = "CLIP damage head (retrained, commercially clean)"
