@@ -27,7 +27,9 @@ def get_classifier() -> ClassificationModel:
             _info = info
             return _classifier
         except Exception:
-            pass
+            from ... import config
+            if config.AI_MODE == "strict":
+                raise
         try:
             from .bart_mnli import BARTMNLIClassifier
 
@@ -35,6 +37,9 @@ def get_classifier() -> ClassificationModel:
             _info = info
             return _classifier
         except Exception:
+            from ... import config
+            if config.AI_MODE == "strict":
+                raise
             info = dict(info, effective_mode="demo",
                         classification_backend="DeterministicClassifier (DEMO - real model unavailable)")
     _classifier = DeterministicClassifier()

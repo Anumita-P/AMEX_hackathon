@@ -65,6 +65,22 @@ def resolve_ai_mode() -> dict:
     requested = config.AI_MODE
     if requested == "demo":
         effective = "demo"
+    elif requested == "strict":
+        # STRICT: every model must be genuinely loaded or the application must
+        # not serve at all. `real` still degrades to DEMO when a dependency is
+        # missing, which is the right behaviour for a laptop but the wrong
+        # behaviour for a demonstration or a production deployment: the system
+        # keeps working while quietly answering with something weaker, and the
+        # only sign is a small badge nobody reads. Strict removes that failure
+        # mode by refusing to start instead.
+        if not real_possible:
+            raise RuntimeError(
+                "AI_MODE=strict but the real models cannot run: "
+                f"torch={'ok' if torch_ok else 'MISSING'}, "
+                f"transformers={'ok' if transformers_ok else 'MISSING'}. "
+                "Install them, or run with AI_MODE=demo to use the offline "
+                "deterministic path deliberately.")
+        effective = "real"
     elif requested == "real":
         effective = "real" if real_possible else "demo"
     else:  # auto
@@ -72,6 +88,7 @@ def resolve_ai_mode() -> dict:
     return {
         "requested_mode": requested,
         "effective_mode": effective,
+        "strict": requested == "strict",
         "classification_backend": "BART-large-MNLI (zero-shot)" if effective == "real" else "DeterministicClassifier (DEMO)",
         "vision_backend": "CLIP ViT-L/14 + BLIP-2" if effective == "real" else "MockVisionModel (DEMO inference)",
         "torch_installed": torch_ok,

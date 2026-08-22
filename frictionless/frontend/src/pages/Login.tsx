@@ -3,6 +3,13 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, ShieldCheck, Lock } from "lucide-react";
 import { login, getSession, homeFor } from "../auth";
 
+/* Deliberately NOT "demo123": that string appears in public breach corpora, so
+   browsers raise a compromised-password warning on sign-in. Nothing real is at
+   risk - these are synthetic accounts - but a breach banner during a demo reads
+   as a security failure, and the warning is a fair signal to have listened to.
+   Must match services/auth.py DEMO_PASSWORD. */
+const DEMO_PASSWORD = "Frictionless#2026";
+
 const DEMO_ACCOUNTS = [
   { label: "Card Member", email: "rahul@example.com" },
   { label: "Merchant", email: "electromart@example.com" },
@@ -74,11 +81,11 @@ export default function Login() {
             <div className="demo-accounts">
               {DEMO_ACCOUNTS.map(a => (
                 <button key={a.email} type="button" className="demo-account"
-                        onClick={() => { setEmail(a.email); setPassword("demo123"); }}>
+                        onClick={() => { setEmail(a.email); setPassword(DEMO_PASSWORD); }}>
                   <span>{a.label}</span><span className="mono">{a.email}</span>
                 </button>
               ))}
-              <div className="tiny muted">Password for all demo accounts: <span className="mono">demo123</span></div>
+              <div className="tiny muted">Password for all demo accounts: <span className="mono">{DEMO_PASSWORD}</span></div>
             </div>
           )}
         </form>

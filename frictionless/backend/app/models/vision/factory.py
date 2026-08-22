@@ -30,6 +30,8 @@ def _try_clip() -> VisionModel:
 
         return CLIPVisionModel()
     except Exception:
+        if _strict():
+            raise
         return MockVisionModel()
 
 
@@ -65,7 +67,14 @@ def _try_damage() -> DamageAssessmentModel:
 
         return BLIPVQADamageAssessmentModel()
     except Exception:
+        if _strict():
+            raise
         return MockDamageAssessmentModel()
+
+
+def _strict() -> bool:
+    from ... import config
+    return config.AI_MODE == "strict"
 
 
 def _build() -> dict:

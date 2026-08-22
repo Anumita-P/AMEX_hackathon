@@ -1,0 +1,16 @@
+.git
+.venv
+.venv311
+node_modules
+frontend/node_modules
+corpus/product_damage
+corpus/kaggle
+corpus/damage_reference/images
+evaluation/ocr_pressure
+data/*.db
+data/*.db-*
+demo_uploads
+docs/*.html
+__pycache__
+*.pyc
+.env

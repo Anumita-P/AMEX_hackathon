@@ -5,15 +5,16 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.services import auth
+from app.services.auth import DEMO_PASSWORD
 
 M = {a["email"]: a for a in auth.DEMO_ACCOUNTS}
 
 
-def _login(client, email, password="demo123"):
+def _login(client, email, password=DEMO_PASSWORD):
     return client.post("/api/auth/login", json={"email": email, "password": password})
 
 
-def test_every_account_logs_in_with_demo123(client):
+def test_every_account_logs_in_with_the_demo_password(client):
     for acc in auth.DEMO_ACCOUNTS:
         r = _login(client, acc["email"])
         assert r.status_code == 200, acc["email"]

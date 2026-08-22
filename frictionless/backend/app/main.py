@@ -42,6 +42,11 @@ for r in (health.router, auth.router, cases.router, pipeline.router, evidence.ro
     app.include_router(r)
 
 # Synthetic demo evidence (images + document previews)
+# Prove the deployment is what it claims before serving anything. Under
+# AI_MODE=strict this raises rather than allowing a silent downgrade.
+from . import startup as _startup  # noqa: E402
+_startup.enforce()
+
 app.mount("/assets/evidence_images",
           StaticFiles(directory=str(config.DEMO_ASSETS_DIR / "evidence_images")), name="images")
 app.mount("/assets/evidence_documents",

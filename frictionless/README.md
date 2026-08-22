@@ -109,27 +109,27 @@ Users sign in with email + password; the account determines the role (no role pi
 no persona dropdowns). A small signed session token scopes every read server-side.
 
 Every curated scenario has a Card Member and a Merchant login, so the portals behave
-like a real multi-party system. All passwords are `demo123` (synthetic demo credentials).
+like a real multi-party system. All passwords are `Frictionless#2026` (synthetic demo credentials, salted+scrypt hashed at load).
 
 | Role | Name / Organization | Email | Password |
 |---|---|---|---|
-| Card Member | Rahul Sharma | `rahul@example.com` | `demo123` |
-| Card Member | Arjun Mehta | `arjun@example.com` | `demo123` |
-| Card Member | Priya Nair | `priya@example.com` | `demo123` |
-| Card Member | Meera Iyer | `meera@example.com` | `demo123` |
-| Card Member | Kabir Bose | `kabir@example.com` | `demo123` |
-| Card Member | Sara Fernandes | `sara@example.com` | `demo123` |
-| Card Member | Aditi Rao | `aditi@example.com` | `demo123` |
-| Card Member | Rohan Verma | `rohan@example.com` | `demo123` |
-| Merchant | ElectroMart | `electromart@example.com` | `demo123` |
-| Merchant | UrbanKart | `urbankart@example.com` | `demo123` |
-| Merchant | CloudTune Music | `cloudtune@example.com` | `demo123` |
-| Merchant | Aurora Home Decor | `aurorahome@example.com` | `demo123` |
-| Merchant | GameHive Digital | `gamehive@example.com` | `demo123` |
-| Merchant | SoundMax Audio | `soundmax@example.com` | `demo123` |
-| Merchant | Grand Orchid Hotel | `gradorchid@example.com` | `demo123` |
-| Merchant | OakCraft Studio | `oakcraft@example.com` | `demo123` |
-| Analyst | Operations Analyst | `analyst@example.com` | `demo123` |
+| Card Member | Rahul Sharma | `rahul@example.com` | `Frictionless#2026` |
+| Card Member | Arjun Mehta | `arjun@example.com` | `Frictionless#2026` |
+| Card Member | Priya Nair | `priya@example.com` | `Frictionless#2026` |
+| Card Member | Meera Iyer | `meera@example.com` | `Frictionless#2026` |
+| Card Member | Kabir Bose | `kabir@example.com` | `Frictionless#2026` |
+| Card Member | Sara Fernandes | `sara@example.com` | `Frictionless#2026` |
+| Card Member | Aditi Rao | `aditi@example.com` | `Frictionless#2026` |
+| Card Member | Rohan Verma | `rohan@example.com` | `Frictionless#2026` |
+| Merchant | ElectroMart | `electromart@example.com` | `Frictionless#2026` |
+| Merchant | UrbanKart | `urbankart@example.com` | `Frictionless#2026` |
+| Merchant | CloudTune Music | `cloudtune@example.com` | `Frictionless#2026` |
+| Merchant | Aurora Home Decor | `aurorahome@example.com` | `Frictionless#2026` |
+| Merchant | GameHive Digital | `gamehive@example.com` | `Frictionless#2026` |
+| Merchant | SoundMax Audio | `soundmax@example.com` | `Frictionless#2026` |
+| Merchant | Grand Orchid Hotel | `gradorchid@example.com` | `Frictionless#2026` |
+| Merchant | OakCraft Studio | `oakcraft@example.com` | `Frictionless#2026` |
+| Analyst | Operations Analyst | `analyst@example.com` | `Frictionless#2026` |
 
 Multi-dispute identities (for realism): **Rahul Sharma** (Damaged Laptop + Duplicate
 Charge), **Arjun Mehta** (Item Not Received + Refund Missing), **Sara Fernandes**
