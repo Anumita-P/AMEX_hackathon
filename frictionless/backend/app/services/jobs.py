@@ -92,6 +92,14 @@ def queue_health() -> dict:
     }
 
 
+def _count(status: str) -> None:
+    try:
+        from ..observability import metrics
+        metrics.jobs_total.labels(status=status).inc()
+    except Exception:
+        pass
+
+
 def _run(dispute_id: str) -> None:
     from .. import db
     from . import pipeline
@@ -118,11 +126,13 @@ def _run(dispute_id: str) -> None:
             job.action = result["decision"]["action"]
             job.finished_at = time.time()
         conn.close()
+        _count(job.status)
     except Exception as exc:
         with _lock:
             job.status = "failed"
             job.error = f"{type(exc).__name__}: {exc}"
             job.finished_at = time.time()
+        _count("failed")
         traceback.print_exc()
     finally:
         _semaphore.release()

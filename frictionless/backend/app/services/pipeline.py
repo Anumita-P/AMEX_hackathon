@@ -108,6 +108,11 @@ def run_pipeline_sync(conn, case_id: str, emit=None):
 
     def push(stage: str, title: str, detail: str, result: dict, t0: float):
         ms = round((time.perf_counter() - t0) * 1000, 1)
+        try:
+            from ..observability import metrics
+            metrics.observe_stage(stage, ms / 1000.0)
+        except Exception:
+            pass
         ev = _evt(len(events) + 1, stage, title, detail, result, ms)
         events.append(ev)
         if emit:
@@ -234,6 +239,19 @@ def run_pipeline_sync(conn, case_id: str, emit=None):
     # assessment inconclusive, which routes the case to a human rather than
     # fabricating a severity. Early notice, unchanged rigour.
     if gated:
+        # Tell the card member NOW, not at stage 10. They can be uploading a
+        # better photograph while the rest of the case continues to process.
+        try:
+            from . import notifications
+            for g in gated:
+                rel = g.get("relevance") or {}
+                notifications.emit(
+                    conn, "better_photo_needed", bundle_row,
+                    f"The photo '{g['title']}' can't be used to assess the item's "
+                    f"condition — {rel.get('reason', 'it does not show the item')}. "
+                    f"Please send a clear, well-lit photo of the item showing the problem.")
+        except Exception:
+            pass
         t0 = time.perf_counter()
         requests = [{
             "evidence_id": g["evidence_id"],
@@ -374,8 +392,56 @@ def run_pipeline_sync(conn, case_id: str, emit=None):
          {"action": dec["action"], "refund_amount": dec["refund_amount"], "status": status,
           "decision_id": did}, t0)
 
+    # Tell each party what happened, in their own terms.
+    try:
+        from . import notifications
+        if collection.get("missing"):
+            owed = ", ".join(m["item"].replace("_", " ") for m in collection["missing"][:4])
+            notifications.emit(conn, "evidence_needed", bundle_row,
+                               f"This dispute needs: {owed}. You have 20 days from "
+                               f"the filing date to respond.",
+                               action_url=f"/case/{case_id}")
+        if dec["action"] == "ESCALATE_TO_ANALYST":
+            notifications.emit(conn, "escalated", bundle_row,
+                               f"Automatic resolution declined to decide "
+                               f"(score {dec['score']:+.2f}, confidence "
+                               f"{int(dec['confidence']*100)}%). Needs human judgement.")
+        else:
+            notifications.emit(conn, "decision_ready", bundle_row,
+                               f"{dec['action'].replace('_',' ').title()} — "
+                               f"score {dec['score']:+.2f}, confidence "
+                               f"{int(dec['confidence']*100)}%. Awaiting approval.")
+            notifications.emit(conn, "outcome_card_member", bundle_row,
+                               expl["text"][:400])
+    except Exception:
+        pass
+
     audit.log(conn, "pipeline", "resolution_completed", "dispute", case_id,
               after={"action": dec["action"], "confidence": dec["confidence"]})
+    try:
+        from ..observability import metrics
+        metrics.observe_decision(dec["action"], cls["type_code"], dec["score"],
+                                 cls["confidence"], bool(collection.get("missing_critical")))
+        if not cls.get("above_confidence_gate", True):
+            metrics.classification_below_gate.inc()
+        for s_ in scored:
+            metrics.evidence_items.labels(band=s_["band"]).inc()
+        for img in image_results:
+            rel = img.get("relevance") or {}
+            if rel and not rel.get("usable", True):
+                metrics.evidence_gated.labels(photo_type=rel.get("predicted", "unknown")).inc()
+            dmg = img.get("damage") or {}
+            metrics.stage_b_assessments.labels(
+                backend=(img.get("models", {}).get("damage_assessment", {}) or {}).get("model", "unknown"),
+                mode=dmg.get("severity", "unknown")).inc()
+        for doc in doc_results:
+            metrics.documents_read.labels(method=doc.get("method", "unknown")).inc()
+            if doc.get("readable") is False:
+                metrics.documents_unreadable.inc()
+            metrics.document_corroboration.observe(doc.get("corroboration", 0.0))
+        metrics.rag_rules_cited.observe(len(expl.get("citations") or []))
+    except Exception:
+        pass
     return {"events": events, "decision": dec, "explanation": expl,
             "classification": cls, "network_mapping": nm,
             "collection": collection, "integrity": integ, "burden": burd}

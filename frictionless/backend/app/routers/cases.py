@@ -85,7 +85,14 @@ def create_dispute(body: DisputeIntake, actor: Actor = Depends(resolve_actor)):
     audit.log(conn, actor.role, "dispute_filed", "dispute", did,
               after={"amount": body.amount_inr}, reason="Intake")
 
-    from ..services import jobs
+    from ..services import jobs, notifications
+    dispute_row = db.q1(conn, "SELECT * FROM disputes WHERE id=?", (did,))
+    notifications.emit(conn, "dispute_filed", dispute_row,
+                       f"{body.customer_name} filed a {body.amount_inr:,.0f} INR dispute "
+                       f"against {body.merchant_name}. Automatic resolution has started.")
+    notifications.emit(conn, "resolution_started", dispute_row,
+                       "We've received your dispute and started reviewing it. "
+                       "You'll see progress here as it happens.")
     job = jobs.start(did)
     audit.log(conn, "system", "resolution_started_automatically", "dispute", did,
               after={"job": job["status"]},
@@ -181,3 +188,34 @@ def queue_health(actor: Actor = Depends(resolve_actor)):
     access.ensure_analyst(actor)
     from ..services import jobs
     return jobs.queue_health()
+
+
+@router.get("/api/notifications")
+def notification_feed(actor: Actor = Depends(resolve_actor)):
+    """This actor's notifications. Scoped exactly like case access."""
+    from ..services import notifications
+    conn = _conn()
+    items = notifications.feed(conn, actor)
+    return {"count": len(items), "unread": sum(1 for n in items if not n["read"]),
+            "notifications": items}
+
+
+@router.post("/api/notifications/{notification_id}/read")
+def mark_notification_read(notification_id: str, actor: Actor = Depends(resolve_actor)):
+    from ..services import notifications
+    conn = _conn()
+    if not notifications.mark_read(conn, actor, notification_id):
+        raise HTTPException(404, "notification not found")
+    return {"ok": True}
+
+
+@router.get("/api/ops/outbox")
+def email_outbox(actor: Actor = Depends(resolve_actor)):
+    """Every email the system would have sent, whether or not SMTP is configured.
+
+    Analyst-only. Exists so mail can be demonstrated and reviewed without an
+    inbox, and so a reviewer can read exactly what each party was told.
+    """
+    access.ensure_analyst(actor)
+    from ..services import mailer
+    return {"smtp_configured": mailer.is_configured(), "messages": mailer.outbox()}

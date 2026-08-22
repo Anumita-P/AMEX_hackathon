@@ -131,7 +131,19 @@ def run(strict: bool | None = None) -> Preflight:
         except Exception as exc:
             add(Check("trained damage head", False, f"error: {exc}", critical=strict))
 
+    _publish(pf)
     return pf
+
+
+def _publish(pf: Preflight) -> None:
+    """Mirror preflight into Prometheus, so a silent downgrade is a line on a
+    graph rather than something only visible in a startup log nobody reads."""
+    try:
+        from .observability import metrics
+        for c in pf.checks:
+            metrics.set_backend_state(c.name.replace(" ", "_"), c.ok)
+    except Exception:
+        pass
 
 
 def enforce() -> Preflight:

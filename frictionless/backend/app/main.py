@@ -10,6 +10,7 @@ Neo4j + Kafka) is documented in docs/ARCHITECTURE.md.
 """
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -46,6 +47,39 @@ for r in (health.router, auth.router, cases.router, pipeline.router, evidence.ro
 # AI_MODE=strict this raises rather than allowing a silent downgrade.
 from . import startup as _startup  # noqa: E402
 _startup.enforce()
+
+# --- Prometheus ------------------------------------------------------------
+# Series names match the dashboards and alert rules in ops/, so those panels
+# light up against this pipeline instead of a second vocabulary.
+from fastapi import Request  # noqa: E402
+from fastapi.responses import Response  # noqa: E402
+
+from .observability import metrics as _metrics  # noqa: E402
+
+
+@app.middleware("http")
+async def _record_request(request: Request, call_next):
+    started = time.perf_counter()
+    response = await call_next(request)
+    # The route TEMPLATE, never the resolved path: /api/cases/{case_id} keeps
+    # cardinality at one series, where the raw path would create one per case.
+    route = request.scope.get("route")
+    path = getattr(route, "path", request.url.path)
+    _metrics.http_requests.labels(method=request.method, path=path,
+                                  status=str(response.status_code)).inc()
+    _metrics.stage_duration.labels(stage="http").observe(time.perf_counter() - started)
+    return response
+
+
+@app.get("/metrics", include_in_schema=False)
+def prometheus_metrics():
+    """Scrape target. Deliberately unauthenticated and bound to the app: in a
+    real deployment this port is reachable only from inside the network."""
+    from .services import jobs
+    h = jobs.queue_health()
+    _metrics.jobs_inflight.set(h["queued"] + h["running"])
+    body, content_type = _metrics.render()
+    return Response(content=body, media_type=content_type)
 
 app.mount("/assets/evidence_images",
           StaticFiles(directory=str(config.DEMO_ASSETS_DIR / "evidence_images")), name="images")
