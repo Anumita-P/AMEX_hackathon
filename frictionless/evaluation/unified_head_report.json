@@ -1,13 +1,13 @@
 {
-  "n_total": 8148,
-  "n_train": 6490,
-  "n_val": 1658,
-  "binary_accuracy": 0.9571773220747889,
-  "brier": 0.03539837524294853,
-  "severity_accuracy": 0.8256936067551267,
+  "n_total": 12481,
+  "n_train": 9959,
+  "n_val": 2522,
+  "binary_accuracy": 0.9655035685963521,
+  "brier": 0.025168126448988914,
+  "severity_accuracy": 0.8560666137985725,
   "by_product": {
     "phone": 2226,
-    "laptop": 305,
+    "laptop": 4638,
     "luggage": 658,
     "shoe": 1876,
     "mixed": 3083

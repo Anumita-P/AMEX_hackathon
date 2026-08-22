@@ -1,0 +1,210 @@
+<title>Frictionless — Product Architecture</title>
+<style>
+:root{--bg:#fbfcfe;--fg:#16202e;--mut:#6b7787;--line:#dfe5ec;--card:#fff;--good:#0f9d58;--acc:#1677ff;--warn:#e37400}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1219;--fg:#e6edf5;--mut:#93a1b1;--line:#243040;--card:#141c26}}
+:root[data-theme="dark"]{--bg:#0d1219;--fg:#e6edf5;--mut:#93a1b1;--line:#243040;--card:#141c26}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15.5px/1.65 -apple-system,system-ui,sans-serif;margin:0;padding:34px 20px 90px}
+.w{max-width:1080px;margin:0 auto}
+h1{font-size:28px;margin:0 0 4px;letter-spacing:-.4px} h2{font-size:16px;margin:30px 0 10px;color:var(--mut);text-transform:uppercase;letter-spacing:.8px}
+.lede{color:var(--mut);max-width:80ch;margin:0 0 6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:13px;margin-top:20px}
+.blk{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 17px;cursor:pointer;
+     font:inherit;color:inherit;transition:.13s;border-top:3px solid var(--acc)}
+.blk:hover{transform:translateY(-2px);border-color:var(--acc);box-shadow:0 6px 18px rgba(0,0,0,.08)}
+.bn{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:var(--acc);font-weight:800}
+.bt{font-size:16px;font-weight:680;margin:2px 0 4px} .bw{font-size:13px;color:var(--mut);line-height:1.5}
+.bm{font-size:11px;color:var(--good);margin-top:8px;font-weight:650}
+.page{display:none} .page.on{display:block} #home.on{display:block}
+.back{background:none;border:none;color:var(--acc);font:inherit;font-size:13px;cursor:pointer;padding:0;margin-bottom:14px}
+.q{font-size:17px;color:var(--mut);margin:0 0 16px}
+.plain,.pm{border-radius:11px;padding:14px 17px;margin:11px 0;font-size:14.5px;line-height:1.7}
+.plain{background:rgba(15,157,88,.09);border:1px solid rgba(15,157,88,.28)}
+.pm{background:rgba(22,119,255,.08);border:1px solid rgba(22,119,255,.26)}
+.mt{display:inline-block;background:rgba(15,157,88,.14);color:var(--good);font-weight:700;font-size:12.5px;padding:5px 12px;border-radius:20px;margin:6px 0}
+.kid{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--mut);border-radius:10px;padding:13px 16px;margin:9px 0}
+.kid b{font-size:14.5px} .kd{font-size:14px;color:var(--mut);line-height:1.65;margin-top:3px}
+.expand{background:none;border:none;color:var(--acc);font:inherit;font-size:12.5px;cursor:pointer;padding:6px 0 0}
+.deepwrap{display:none} .deepwrap.on{display:block}
+.deep{border-left:2px solid var(--acc);padding:8px 0 8px 13px;margin:9px 0 0}
+.deep b{font-size:13.5px} .deep div{font-size:13.5px;color:var(--mut);line-height:1.6}
+.files code{display:inline-block;background:var(--card);border:1px solid var(--line);border-radius:6px;
+            padding:3px 9px;margin:3px 5px 3px 0;font-size:11.5px;font-family:ui-monospace,Menlo,monospace;color:var(--mut)}
+</style>
+<div class="w">
+<section class="page on" id="p-home">
+<h1>Frictionless — how the product works</h1>
+<p class="lede">Ten blocks, in the order a dispute passes through them. Click any block to open it;
+inside, some parts open further. Written to be read by someone who does not work on it.</p>
+<div class="plain" style="margin-top:16px"><b>The one idea underneath everything.</b>
+Machine learning is used to <em>understand</em> — what is this complaint about, what does this photograph
+show, what does this document say. Fixed rules do the <em>deciding</em>. And anything uncertain goes to a
+person. No model output ever becomes money without passing through rules a human wrote and can change.</div>
+<div class="grid"><button class="blk" data-go="intake">
+  <div class="bn">1</div><div class="bt">Intake &amp; Identity</div>
+  <div class="bw">Who is asking, and what are they disputing?</div>
+  
+</button><button class="blk" data-go="understand">
+  <div class="bn">2</div><div class="bt">Understanding the complaint</div>
+  <div class="bw">What kind of problem is this?</div>
+  <div class="bm">Category accuracy 18/18 on held-out wording · was 15/18</div>
+</button><button class="blk" data-go="requirements">
+  <div class="bn">3</div><div class="bt">Evidence requirements</div>
+  <div class="bw">What would settle this?</div>
+  <div class="bm">14 reason codes derived from the rulebook, staged for review</div>
+</button><button class="blk" data-go="gather">
+  <div class="bn">4</div><div class="bt">Evidence gathering</div>
+  <div class="bw">What do we actually have?</div>
+  
+</button><button class="blk" data-go="analyse">
+  <div class="bn">5</div><div class="bt">Evidence analysis</div>
+  <div class="bw">What does the evidence actually show?</div>
+  <div class="bm">Vision 0.9572 binary / 0.8257 severity on 1,658 held-out real photos</div>
+</button><button class="blk" data-go="score">
+  <div class="bn">6</div><div class="bt">Evidence scoring</div>
+  <div class="bw">How much is each piece worth?</div>
+  
+</button><button class="blk" data-go="integrity">
+  <div class="bn">7</div><div class="bt">Dispute integrity</div>
+  <div class="bw">Is there anything unusual about this claim?</div>
+  
+</button><button class="blk" data-go="decide">
+  <div class="bn">8</div><div class="bt">Decision</div>
+  <div class="bw">What happens to this dispute?</div>
+  <div class="bm">8/8 correct outcomes against independent ground truth</div>
+</button><button class="blk" data-go="explain">
+  <div class="bn">9</div><div class="bt">Explanation</div>
+  <div class="bw">Why this outcome, and under which rule?</div>
+  <div class="bm">494 cited passages · Amex + RBI · version-hashed</div>
+</button><button class="blk" data-go="act">
+  <div class="bn">10</div><div class="bt">Action, lifecycle &amp; audit</div>
+  <div class="bw">What actually happens, and can we prove it?</div>
+  
+</button></div>
+</section>
+<section class="page" id="p-intake">
+  <button class="back" data-go="home">← all blocks</button>
+  <h1>1. Intake &amp; Identity</h1>
+  <p class="q">Who is asking, and what are they disputing?</p>
+  <div class="plain"><b>In plain terms.</b> A card member files a dispute. The system establishes who they are, what they may see, and captures their account of what went wrong.</div>
+  <div class="pm"><b>How it works.</b> Three portals over one backend. Identity is an HMAC-signed session token; every database read is filtered by the caller's role in SQL, never hidden in the browser. Ownership failures return 404 rather than 403, so a guessed case ID cannot confirm that someone else's dispute exists.</div>
+  
+  <h2>Inside this block</h2>
+  <div class="kid"><b>Session &amp; roles</b><div class="kd">Login issues a signed token carrying role plus scoped IDs. `resolve_actor` turns it into an Actor object; everything downstream consumes that one object, so moving to a real identity provider changes one function.</div></div><div class="kid"><b>Data scoping</b><div class="kd">`scope_clauses` adds the WHERE clause. Analyst sees everything; a merchant sees only their own merchant_id; a card member only their own disputes. One place, so list views and reports cannot drift apart.</div></div><div class="kid"><b>PII minimisation</b><div class="kd">A merchant seeing a card member's row gets the name masked to R•••• S•••••, email to a***@example.com, and the city removed entirely. The stored data is unchanged; what leaves the server is shaped per role.</div></div><div class="kid"><b>Encryption at rest</b><div class="kd">Uploaded receipts are Fernet-encrypted (AES-128-CBC + HMAC-SHA256) into a private directory that is never served statically. No key configured means the upload is refused rather than silently stored in plaintext.</div></div>
+  <h2>Where it lives</h2>
+  <div class="files"><code>services/auth.py</code><code>services/access.py</code><code>services/pii.py</code><code>routers/auth.py</code></div>
+</section><section class="page" id="p-understand">
+  <button class="back" data-go="home">← all blocks</button>
+  <h1>2. Understanding the complaint</h1>
+  <p class="q">What kind of problem is this?</p>
+  <div class="plain"><b>In plain terms.</b> Free text becomes one of 36 internal dispute types. This is the single most consequential step: the type selects which evidence is required and which scoring rules apply.</div>
+  <div class="pm"><b>How it works.</b> Zero-shot classification — no training data needed, so a new dispute type is a config entry rather than a labelling project. Confidence is a top-vs-runner-up margin, not a softmax over 36 labels, so it is comparable against a fixed gate. Below the gate the case goes to a human.</div>
+  <div class="mt">Category accuracy 18/18 on held-out wording · was 15/18</div>
+  <h2>Inside this block</h2>
+  <div class="kid"><b>Why the model was replaced</b><div class="kd">The original asked a 2019 model 'is this example <em>damaged goods</em>?' against bare label names. A complaint saying 'I want my 75,000 rupees back' matched the label 'Amount differs from authorization' and was routed to billing — after which the damage photo was never looked at.</div></div><div class="kid"><b>The prompt fix</b><div class="kd">It now asks 'is the customer's <em>complaint</em> about damaged goods?'. Framing the text as a complaint, which is what it is, stops the money-word hijacking it. Chosen over four alternatives on 18 sentences the variants had never seen.</div></div><div class="kid"><b>Calibrated confidence</b><div class="kd">With 36 options a clear winner only gets about a third of the vote, so a fixed 65% bar rejected everything. Confidence is now 'how far ahead is the winner from second place', and the gate is set where measured accuracy justifies it: above 0.60 it is right 82% of the time, below it 56%, so those go to a person.</div></div><div class="kid"><b>A rejected idea</b><div class="kd">A hierarchical category-then-type classifier was built and scored worse (9/18 vs 12/18). Recorded so it is not rebuilt.</div></div>
+  <h2>Where it lives</h2>
+  <div class="files"><code>engines/classifier.py</code><code>models/classification/grounded.py</code><code>configuration/taxonomy.yaml</code></div>
+</section><section class="page" id="p-requirements">
+  <button class="back" data-go="home">← all blocks</button>
+  <h1>3. Evidence requirements</h1>
+  <p class="q">What would settle this?</p>
+  <div class="plain"><b>In plain terms.</b> Given the dispute type, what must each side produce? This is where the burden of proof lives.</div>
+  <div class="pm"><b>How it works.</b> Configuration, not code — changing what a dispute needs is a YAML edit. Requirements are now being derived from the published Amex Merchant Regulations rather than typed by hand, so each one can cite its source.</div>
+  <div class="mt">14 reason codes derived from the rulebook, staged for review</div>
+  <h2>Inside this block</h2>
+  <div class="kid"><b>Evidence roles</b><div class="kd">Items now declare what QUESTION they answer — condition on arrival, item identity, delivery occurred — not just what they are called. The engine can ask 'what establishes identity?' instead of naming one item and missing an equivalent filed under another label.</div></div><div class="kid"><b>Alias families</b><div class="kd">`customer_photo` and `customer_damage_photo` are the same physical thing. Exact string matching once blocked a case scoring +0.55 because the evidence was present under the other name. Substitutions are recorded, never silent.</div></div><div class="kid"><b>Derived from the rulebook</b><div class="kd">The Merchant Regulations already specify, per reason code, 'Information provided with the Chargeback' (the card member's burden) and 'Support required to request a Chargeback Reversal' (the merchant's). We were guessing at something Amex publishes.</div></div><div class="kid"><b>Why derived, not applied</b><div class="kd">Requirements decide whether a case can auto-resolve, so they must not shift because a parser behaved differently on a re-run. Retrieval derives, a human approves, the runtime reads static config.</div></div>
+  <h2>Where it lives</h2>
+  <div class="files"><code>engines/evidence_engine.py</code><code>configuration/evidence_rules.yaml</code><code>scripts/derive_evidence_rules.py</code></div>
+</section><section class="page" id="p-gather">
+  <button class="back" data-go="home">← all blocks</button>
+  <h1>4. Evidence gathering</h1>
+  <p class="q">What do we actually have?</p>
+  <div class="plain"><b>In plain terms.</b> Collect what exists against what is required, and track precisely what is missing.</div>
+  <div class="pm"><b>How it works.</b> Missing evidence is a first-class outcome, not an error. A missing CRITICAL item can never auto-resolve in anyone's favour — it becomes a request for more evidence or an escalation.</div>
+  
+  <h2>Inside this block</h2>
+  <div class="kid"><b>Completeness</b><div class="kd">Tracked three ways: overall, critical-only, and a weighted blend that feeds the confidence model. A case can be 80% complete and still unable to decide if the missing 20% is the critical part.</div></div><div class="kid"><b>Adapters</b><div class="kd">Evidence is pulled from transaction, shipping, customer and merchant sources. In the prototype these read the local repository; in production they are the same interface over live carrier and network APIs.</div></div>
+  <h2>Where it lives</h2>
+  <div class="files"><code>engines/evidence_engine.py</code><code>services/store.py</code></div>
+</section><section class="page" id="p-analyse">
+  <button class="back" data-go="home">← all blocks</button>
+  <h1>5. Evidence analysis</h1>
+  <p class="q">What does the evidence actually show?</p>
+  <div class="plain"><b>In plain terms.</b> Photographs and documents are read, not merely stored. This is where the machine learning lives — and where it is deliberately fenced in.</div>
+  <div class="pm"><b>How it works.</b> Two independent pipelines, both of which can abstain. Abstention is the important design property: a model that must answer will invent an answer, and that answer becomes money.</div>
+  <div class="mt">Vision 0.9572 binary / 0.8257 severity on 1,658 held-out real photos</div>
+  <h2>Inside this block</h2>
+  <div class="kid"><b>Stage A — product category</b><div class="kd">Does the photo show the right kind of product? It answers only that. Measured on the demo corpus, a DIFFERENT model of headphones scored 0.713 against its listing while a genuine laptop scored 0.693 — so image similarity cannot establish which specific unit this is, and the system stopped claiming it could.</div><button class="expand" data-x="analyse-0">1 more ▾</button><div class="deepwrap" id="analyse-0"><div class="deep"><b>Where identity comes from instead</b><div>The SKU record: ordered SMS-PRO-ANC, shipped SMS-LT-BLK. Two strings compared. Exact, and an auditor can repeat it.</div></div></div></div><div class="kid"><b>Stage A2 — relevance gate</b><div class="kd">Is this a condition photograph at all? A severity model asked 'how damaged is this?' about a printed barcode answered p(damaged)=0.713, because it must answer something. The gate removes the question rather than tuning the answer. 9/10 on the demo images with zero false-accepts.</div><button class="expand" data-x="analyse-1">2 more ▾</button><div class="deepwrap" id="analyse-1"><div class="deep"><b>What it rejects</b><div>Printed labels, catalogue renders, doorstep parcels, screenshots. The merchant's own catalogue image used to be damage-scored and came back 'badly damaged' at 0.70 — noise feeding a refund calculation.</div></div><div class="deep"><b>What happens next</b><div>Stage B is skipped, damage returns 'inconclusive', and the card member is told immediately what to send instead. The case keeps processing; only the fabricated severity is prevented.</div></div></div></div><div class="kid"><b>Stage B — severity</b><div class="kd">How badly damaged? A linear head fitted on 12,481 real labelled photographs on top of a frozen CLIP encoder. Frozen on purpose: every prediction stays traceable to features a human can probe, and the head retrains in seconds when labels change.</div><button class="expand" data-x="analyse-2">2 more ▾</button><div class="deepwrap" id="analyse-2"><div class="deep"><b>Why not a fine-tuned network</b><div>A fine-tuned model outputs 0.83 and cannot say why. A fitted head over a fixed encoder can be interrogated, and its probabilities are calibrated frequencies rather than a softmax over prompts someone wrote.</div></div><div class="deep"><b>Per product, never the aggregate</b><div>Phone 0.99, luggage 0.85, laptop 0.70, shoe 0.69 on severity. An aggregate would hide that. One number is deliberately distrusted: shoe binary at 1.000, because the intact shoes are catalogue photographs and the damaged ones are macro close-ups, so the model may be separating photo style rather than damage.</div></div></div></div><div class="kid"><b>Document understanding</b><div class="kd">Eighteen of twenty-three configured dispute types have no photograph at all. Documents are read cheapest-path-first: PDF text layer, then SVG text, then OCR only if needed.</div><button class="expand" data-x="analyse-3">3 more ▾</button><div class="deepwrap" id="analyse-3"><div class="deep"><b>Extraction is not the point</b><div>Cross-checking is. An invoice quoting the transaction's authorisation code corroborates the claim; one quoting a different amount contradicts it. Rahul's invoice agrees on amount, auth code and SKU — three independent confirmations.</div></div><div class="deep"><b>Deriving facts from documents</b><div>A refund confirmation reading 'initiated — settlement pending' IS the credit-not-processed standard, taken from the merchant's own document instead of a flag someone set by hand in the database.</div></div><div class="deep"><b>The OCR abstention gate</b><div>Tested on receipts degraded to mimic phone photographs: extraction holds at 100% through moderate degradation and collapses at heavy (amount 42%) — while still returning a value every time. Confidence separates the two regimes without overlap, so below 0.93 it asks for a clearer photograph instead of guessing.</div></div></div></div><div class="kid"><b>Reference matching</b><div class="kd">The five most similar labelled reference images are shown beside the evidence so a reviewer can check the reasoning. Advisory only — measured on 638 real photographs it scored exactly the base rate, because a library of only problem categories can recognise damage but never its absence.</div></div>
+  <h2>Where it lives</h2>
+  <div class="files"><code>engines/vision_engine.py</code><code>engines/document_engine.py</code><code>ocr/</code><code>models/vision/</code></div>
+</section><section class="page" id="p-score">
+  <button class="back" data-go="home">← all blocks</button>
+  <h1>6. Evidence scoring</h1>
+  <p class="q">How much is each piece worth?</p>
+  <div class="plain"><b>In plain terms.</b> Every item is scored independently on how relevant and how reliable it is.</div>
+  <div class="pm"><b>How it works.</b> Deterministic and auditable. A signed delivery confirmation is worth more than a customer screenshot, and the anchors are written in config, not learned. Document contents now move reliability by at most ±0.08 — reading a document is corroboration, not proof.</div>
+  
+  <h2>Inside this block</h2>
+  <div class="kid"><b>Source-based priors</b><div class="kd">Signed proof 0.90, network records 0.80–0.85, merchant documents 0.65–0.75, customer statement 0.40, screenshot 0.35. Verification adds 0.05.</div></div><div class="kid"><b>Image strength</b><div class="kd">Derived from the vision outputs: similarity, severity and the model's confidence. When damage is inconclusive the strength reflects that rather than defaulting to a middle value.</div></div>
+  <h2>Where it lives</h2>
+  <div class="files"><code>engines/scoring.py</code></div>
+</section><section class="page" id="p-integrity">
+  <button class="back" data-go="home">← all blocks</button>
+  <h1>7. Dispute integrity</h1>
+  <p class="q">Is there anything unusual about this claim?</p>
+  <div class="plain"><b>In plain terms.</b> Behavioural signals: dispute frequency, unusual timing, device and location anomalies, repeated claims against the same merchant.</div>
+  <div class="pm"><b>How it works.</b> Advisory only, and enforced by a test. Integrity can send a case to a human; it can never deny one. This is the fairness guarantee that stops behavioural profiling from becoming an outcome.</div>
+  
+  <h2>Inside this block</h2>
+  <div class="kid"><b>The hard rule</b><div class="kd">A raised flag converts any automated outcome into ESCALATE. It cannot produce a denial, and the test suite fails if that ever changes.</div></div>
+  <h2>Where it lives</h2>
+  <div class="files"><code>engines/integrity.py</code></div>
+</section><section class="page" id="p-decide">
+  <button class="back" data-go="home">← all blocks</button>
+  <h1>8. Decision</h1>
+  <p class="q">What happens to this dispute?</p>
+  <div class="plain"><b>In plain terms.</b> Weighted evidence produces one number between -1 and +1, and a threshold table turns it into an action.</div>
+  <div class="pm"><b>How it works.</b> No model output reaches this stage unmediated. Weights and thresholds are configuration, so a policy change is reviewable and versioned rather than a code deployment.</div>
+  <div class="mt">8/8 correct outcomes against independent ground truth</div>
+  <h2>Inside this block</h2>
+  <div class="kid"><b>The five outcomes</b><div class="kd">Auto-approve, auto-deny, represent, request more evidence, escalate to analyst. The escalation band exists on purpose — a system that always decides is a system that guesses.</div></div><div class="kid"><b>Confidence decides whether, facts decide how much</b><div class="kd">The score never multiplies the refund. It measures how strongly evidence leans, not what proportion of value was lost, and Amex credits the disputed amount rather than a fraction of it. Genuine partial refunds come from counts and price deltas.</div></div><div class="kid"><b>Blocking rules</b><div class="kd">Missing critical evidence can never auto-resolve. An integrity flag forces human review over any automated outcome.</div></div>
+  <h2>Where it lives</h2>
+  <div class="files"><code>engines/decision.py</code><code>configuration/decision.yaml</code></div>
+</section><section class="page" id="p-explain">
+  <button class="back" data-go="home">← all blocks</button>
+  <h1>9. Explanation</h1>
+  <p class="q">Why this outcome, and under which rule?</p>
+  <div class="plain"><b>In plain terms.</b> A written explanation built only from the facts the decision engine emitted, with the governing rule quoted from the published rulebook.</div>
+  <div class="pm"><b>How it works.</b> The generator cannot add, drop or alter a fact — it rephrases a structured list. Citations are retrieved from 494 passages of the actual Amex Merchant Regulations and RBI Master Direction, quoted verbatim with a section, page, source URL and file hash.</div>
+  <div class="mt">494 cited passages · Amex + RBI · version-hashed</div>
+  <h2>Inside this block</h2>
+  <div class="kid"><b>Point in time, not today</b><div class="kd">Amex republishes the Merchant Regulations twice a year. A dispute is cited against the edition in force on the TRANSACTION date. Citing today's rules against a 2021 transaction would be wrong in a way nobody would notice.</div></div><div class="kid"><b>Quoted, never paraphrased</b><div class="kd">'Within two complete billing cycles but no later than 90 days' cannot be safely summarised. Legal wording is load-bearing, so the passage is carried verbatim.</div></div><div class="kid"><b>Hybrid retrieval</b><div class="kd">Embeddings blur the tokens that matter here — C08, ISO 4554, 30 days. Lexical search finds those and misses paraphrase; embeddings do the reverse. Both run and are fused.</div></div><div class="kid"><b>What it caught</b><div class="kd">Pointed at the real rulebook, it flagged that our own config had C08 as 'credit not processed' when C08 is goods-not-received and C02 is credit-not-processed. Five codes were wrong.</div></div>
+  <h2>Where it lives</h2>
+  <div class="files"><code>engines/reasoning.py</code><code>rag/rule_index.py</code><code>scripts/fetch_rules.py</code></div>
+</section><section class="page" id="p-act">
+  <button class="back" data-go="home">← all blocks</button>
+  <h1>10. Action, lifecycle &amp; audit</h1>
+  <p class="q">What actually happens, and can we prove it?</p>
+  <div class="plain"><b>In plain terms.</b> The outcome is applied, the parties are notified, and every step is recorded.</div>
+  <div class="pm"><b>How it works.</b> Merchants can contest with new evidence, which recalculates rather than overrides. Analysts can override with a mandatory reason, and those overrides accumulate as the only labelled dataset that is genuinely ours.</div>
+  
+  <h2>Inside this block</h2>
+  <div class="kid"><b>Representment</b><div class="kd">A merchant supplying new evidence re-runs the decision with it included. The outcome changes because the evidence changed, not because someone was overruled.</div></div><div class="kid"><b>Override and the learning loop</b><div class="kd">Every analyst override records a mandatory reason and lands in the feedback table. That is the training data a real deployment would accumulate — real disputes, real outcomes, real disagreements.</div></div><div class="kid"><b>Audit trail</b><div class="kd">Every stage writes an event: what ran, what it concluded, what changed. A decision can be reconstructed months later, including which version of which rule was cited.</div></div>
+  <h2>Where it lives</h2>
+  <div class="files"><code>services/actions.py</code><code>services/audit.py</code><code>routers/merchant.py</code></div>
+</section>
+</div>
+<script>
+function go(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.getElementById('p-'+id).classList.add('on');
+  window.scrollTo(0,0); location.hash=id;
+}
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]'); if(g) return go(g.dataset.go);
+  const x=e.target.closest('[data-x]');
+  if(x){ const el=document.getElementById(x.dataset.x); el.classList.toggle('on');
+          x.textContent = el.classList.contains('on') ? 'fewer ▴' : x.textContent.replace('fewer ▴','more ▾'); }
+});
+if(location.hash) go(location.hash.slice(1));
+</script>
