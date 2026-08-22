@@ -17,3 +17,4 @@ corpus/damage_reference/images/
 corpus/product_damage/
 evaluation/ocr_pressure/
 corpus/kaggle/
+corpus/hf_export/

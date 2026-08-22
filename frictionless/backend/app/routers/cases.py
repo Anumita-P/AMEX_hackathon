@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
 from .. import db
-from ..services import store
+from ..services import access, store
 from ..services.access import Actor, resolve_actor
 
 router = APIRouter(tags=["cases"])
@@ -29,22 +29,38 @@ CLAIM_BY_CATEGORY = {"QD": "damage", "NR": "non_receipt", "BA": "duplicate",
 
 @router.post("/api/disputes")
 def create_dispute(body: DisputeIntake, actor: Actor = Depends(resolve_actor)):
-    """Dispute intake: creates the case record + linked synthetic transaction.
-    Analyst-operated intake (demo filing desk); the AI pipeline runs when the
-    analyst triggers resolution."""
-    from ..services import access
-    access.ensure_analyst(actor)
+    """Dispute intake: create the case, then start resolving it immediately.
+
+    Two changes from the original behaviour, both about who drives the system.
+
+    A CARD MEMBER MAY NOW FILE. Intake was analyst-only, which meant a customer
+    could not raise their own dispute - the person the product exists for was
+    the one role that could not use it.
+
+    THE ENGINE STARTS ON FILING. Resolution used to wait for an analyst to open
+    the case and press a button, so nothing happened to a dispute until a human
+    noticed it, and the analyst's queue was raw complaints rather than reasoned
+    recommendations. The pipeline now runs in the background and this returns
+    immediately; progress is available from /api/disputes/{id}/progress.
+    """
+    if not (actor.is_analyst or actor.is_card_member):
+        raise HTTPException(403, "only a card member or an analyst may file a dispute")
     conn = _conn()
     if body.amount_inr <= 0:
         raise HTTPException(400, "amount must be positive")
     from ..engines import classifier
     quick = classifier.run(body.description, body.dropdown_selection or None)
     cat = quick["category"]
-    cm_id, m_id, p_id, t_id = (f"CM-N{uuid.uuid4().hex[:6]}", f"M-N{uuid.uuid4().hex[:6]}",
-                               f"P-N{uuid.uuid4().hex[:6]}", f"T-N{uuid.uuid4().hex[:6]}")
+    # A card member files against their own account; analyst intake (the demo
+    # filing desk) still mints a synthetic one. Otherwise a customer's own
+    # dispute would not appear in their own case list.
+    cm_id = actor.card_member_id if actor.is_card_member and actor.card_member_id \
+        else f"CM-N{uuid.uuid4().hex[:6]}"
+    m_id, p_id, t_id = (f"M-N{uuid.uuid4().hex[:6]}",
+                        f"P-N{uuid.uuid4().hex[:6]}", f"T-N{uuid.uuid4().hex[:6]}")
     did = f"D-N{uuid.uuid4().hex[:8]}"
     now = db.now_iso()
-    conn.execute("INSERT INTO card_members VALUES (?,?,?,?,?)",
+    conn.execute("INSERT OR IGNORE INTO card_members VALUES (?,?,?,?,?)",
                  (cm_id, body.customer_name, "2024-01-01", "Delhi", "ne•••@example.com"))
     conn.execute("INSERT INTO merchants VALUES (?,?,?,?,?)",
                  (m_id, body.merchant_name, "General", 3.0, 0.7))
@@ -66,9 +82,18 @@ def create_dispute(body: DisputeIntake, actor: Actor = Depends(resolve_actor)):
                     "device_known": True, "location_matches": True, "prior_cm_merchant_disputes": 0})))
     conn.commit()
     from ..services import audit
-    audit.log(conn, "card_member", "dispute_filed", "dispute", did,
+    audit.log(conn, actor.role, "dispute_filed", "dispute", did,
               after={"amount": body.amount_inr}, reason="Intake")
-    return {"id": did, "status": "FILED", "quick_classification_hint": quick["type_code"],
+
+    from ..services import jobs
+    job = jobs.start(did)
+    audit.log(conn, "system", "resolution_started_automatically", "dispute", did,
+              after={"job": job["status"]},
+              reason="Filing starts resolution; no human trigger required")
+    conn.commit()
+
+    return {"id": did, "status": "FILED", "resolution": job,
+            "quick_classification_hint": quick["type_code"],
             "hint_confidence": quick["confidence"]}
 
 
@@ -115,3 +140,44 @@ def demo_cases(actor: Actor = Depends(resolve_actor)):
                 "JOIN merchants m ON m.id=d.merchant_id JOIN transactions t ON t.id=d.transaction_id "
                 "WHERE d.curated=1 ORDER BY d.case_no")
     return {"count": len(rows), "cases": rows, "role": actor.role}
+
+
+@router.get("/api/disputes/{dispute_id}/progress")
+def resolution_progress(dispute_id: str, actor: Actor = Depends(resolve_actor)):
+    """How far automatic resolution has got. Safe for any party to the dispute.
+
+    Poll this while the engine runs; it is what lets a card member watch their
+    own case progress and an analyst see work arriving already done.
+    """
+    conn = _conn()
+    dispute = db.q1(conn, "SELECT * FROM disputes WHERE id=?", (dispute_id,))
+    access.ensure_can_view(dispute, actor)
+    from ..services import jobs
+    job = jobs.status(dispute_id)
+    if job is None:
+        # Not started in this process - curated cases were resolved at build
+        # time, and a restart forgets in-flight jobs.
+        return {"dispute_id": dispute_id, "status":
+                "done" if dispute.get("decision_action") else "not_started",
+                "action": dispute.get("decision_action"),
+                "stage": None, "progress": 1.0 if dispute.get("decision_action") else 0.0}
+    return job
+
+
+@router.post("/api/disputes/{dispute_id}/resolve")
+def start_resolution(dispute_id: str, actor: Actor = Depends(resolve_actor)):
+    """Re-run resolution. Normally unnecessary - filing starts it - but useful
+    after new evidence arrives."""
+    conn = _conn()
+    dispute = db.q1(conn, "SELECT * FROM disputes WHERE id=?", (dispute_id,))
+    access.ensure_can_view(dispute, actor)
+    from ..services import jobs
+    return jobs.start(dispute_id)
+
+
+@router.get("/api/ops/queue")
+def queue_health(actor: Actor = Depends(resolve_actor)):
+    """Resolution queue health. Analyst-only; feeds the operations view."""
+    access.ensure_analyst(actor)
+    from ..services import jobs
+    return jobs.queue_health()
