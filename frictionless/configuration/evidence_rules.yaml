@@ -28,6 +28,50 @@ version: "1.0"
 # requirement for label evidence. `delivery_scan` is NOT grouped with
 # `delivery_confirmation`, because the carrier scan is the stronger proof and
 # the distinction carries decision weight for non-receipt claims.
+# ---------------------------------------------------------------------------
+# EVIDENCE ROLES — what QUESTION each item can answer
+#
+# Items were previously identified only by name, so the engine could ask "do I
+# have something called `customer_damage_photo`?" but never "do I have anything
+# that establishes the condition it arrived in?". That is why a reclassification
+# inside one category could report physically-present evidence as missing.
+#
+# Roles make the real question explicit, and they make the explanation truthful:
+# "identity was established by the SKU record, not by the photograph" falls out
+# of the data instead of being hard-coded in the decision engine.
+#
+# `strength` orders the answers to the same question. A SKU record settles
+# identity exactly; a photograph cannot (measured: a different headphone model
+# scored 0.713 against the listing, higher than a genuine laptop at 0.693), so
+# the record outranks the image wherever both exist.
+item_roles:
+  condition_on_arrival:
+    strong:   [customer_damage_photo, customer_photo]
+    moderate: [customer_statement]
+  condition_pre_shipment:
+    strong:   [merchant_qc_record, merchant_packaging_qc, merchant_packaging_photo]
+  item_identity:
+    strong:   [sku_record, packaging_label]
+    moderate: [merchant_catalogue, product_listing]
+  delivery_occurred:
+    strong:   [delivery_scan, signature_proof, gps_metadata]
+    moderate: [delivery_confirmation, delivery_photo, shipping_record]
+  authorization:
+    strong:   [authorization_records, authorization_record, authentication_status]
+  settlement:
+    strong:   [settlement_status, refund_reference, merchant_refund_confirmation]
+  transaction_record:
+    strong:   [transaction_records, original_transaction, receipt_or_invoice, merchant_receipt]
+  policy_terms:
+    strong:   [return_policy, warranty_terms, refund_terms, trial_terms]
+  service_rendered:
+    strong:   [checkin_record, access_delivery_log, fulfilment_log]
+    moderate: [booking_record]
+  communication:
+    strong:   [communication_history, merchant_response, consent_log]
+  cardmember_account:
+    strong:   [customer_statement]
+
 item_alias_families:
   - [customer_photo, customer_damage_photo]
   - [merchant_qc_record, merchant_packaging_qc, merchant_packaging_photo]

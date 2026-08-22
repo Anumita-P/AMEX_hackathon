@@ -1,0 +1,100 @@
+# ============================================================================
+# PRODUCT-DAMAGE CORPUS — annotation class -> (product, damaged, severity)
+#
+# Six Roboflow Universe datasets of REAL photographs, chosen to match the
+# products an Amex cardholder actually disputes: electronics, luggage and
+# footwear. Public anomaly-detection sets usually recommended for this work
+# (VisA, GoodsAD) are candles, cashews, macaroni and supermarket packaging -
+# nothing like a chargeback.
+#
+# Labels come from the datasets' own human annotations. Two of these finally
+# supply the INTACT class our previous corpus lacked entirely, which is why
+# that one scored exactly the base rate on real photographs: with only problem
+# categories it could recognise damage but never its absence.
+#
+# Severity is assigned per annotation class, and is an argued mapping, not a
+# measurement. It is stated here rather than buried in code so it can be
+# disagreed with.
+# ============================================================================
+version: "1.0"
+provenance: Roboflow Universe
+label_origin: dataset annotations (human-assigned)
+
+datasets:
+  cracked-screen-vvrtv:
+    product: phone
+    classes:
+      cracked:        {damaged: true,  severity: severe}
+      crackedscreen:  {damaged: true,  severity: severe}
+
+  broken-laptop-parts:
+    product: laptop
+    classes:
+      Normal:         {damaged: false, severity: none}     # the intact class
+      crack:          {damaged: true,  severity: severe}
+      Broken-parts:   {damaged: true,  severity: severe}
+      lines:          {damaged: true,  severity: moderate}
+      spot:           {damaged: true,  severity: moderate}
+      fade:           {damaged: true,  severity: minor}
+      undefined:      {skip: true}                          # unlabelled, excluded
+
+  broken-luggages:
+    product: luggage
+    classes:
+      crack:          {damaged: true,  severity: severe}
+      tornfab:        {damaged: true,  severity: severe}    # torn fabric
+      wheelbr:        {damaged: true,  severity: moderate}  # broken wheel
+      dent:           {damaged: true,  severity: moderate}
+      handle:         {skip: true}                          # a part, not a defect
+      wheel:          {skip: true}
+      bag:            {skip: true}
+      Luggages:       {skip: true}
+
+  suitcase-k5v1s:
+    product: luggage
+    classes:
+      suitcase:         {damaged: false, severity: none}    # intact luggage
+      suitcaserotation: {damaged: false, severity: none}
+
+  segmentation-of-shoe-defects:
+    product: shoe
+    classes:
+      scars:           {damaged: true,  severity: severe}
+      abrasions:       {damaged: true,  severity: moderate}
+      discoloration:   {damaged: true,  severity: minor}
+      -abrasions-discoloration-scars: {skip: true}          # container class
+
+  # ---- Kaggle sources (folder-per-class) --------------------------------
+  kaggle/mobile-phone-defect:
+    product: phone
+    layout: folder_per_class
+    root: corpus/kaggle
+    classes:
+      good:      {damaged: false, severity: none}
+      scratch:   {damaged: true,  severity: minor}
+      stain:     {damaged: true,  severity: minor}
+      oil:       {damaged: true,  severity: minor}
+      ground_truth_1: {skip: true}      # segmentation masks, not photographs
+      ground_truth_2: {skip: true}
+
+  # 15,000 catalogue photographs of undamaged footwear. Capped hard when
+  # sampled: at full size it would be a quarter of the corpus and teach the
+  # model that "shoe" means "undamaged", which is the inverse of the bias we
+  # already fought. Included only to give footwear an intact class.
+  kaggle/shoe-vs-sandal-vs-boot:
+    product: shoe
+    layout: folder_per_class
+    root: corpus/kaggle/Shoe vs Sandal vs Boot Dataset
+    max_per_class: 200
+    classes:
+      Shoe:   {damaged: false, severity: none}
+      Sandal: {damaged: false, severity: none}
+      Boot:   {damaged: false, severity: none}
+
+  # Brand logos, not damage. Kept for a different question entirely -
+  # counterfeit / wrong-brand claims (QD-06), where what matters is whether the
+  # mark on the item matches the brand ordered. Excluded from severity training.
+  shoe-logo:
+    product: shoe
+    purpose: brand_identity
+    exclude_from_severity: true

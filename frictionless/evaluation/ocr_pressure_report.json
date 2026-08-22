@@ -1,0 +1,108 @@
+{
+  "n_receipts": 12,
+  "levels": {
+    "clean": {
+      "rotate": 0.0,
+      "blur": 0.0,
+      "quality": 95,
+      "brightness": 1.0,
+      "noise": 0
+    },
+    "light": {
+      "rotate": 1.5,
+      "blur": 0.6,
+      "quality": 85,
+      "brightness": 0.95,
+      "noise": 3
+    },
+    "moderate": {
+      "rotate": 4.0,
+      "blur": 1.2,
+      "quality": 60,
+      "brightness": 0.8,
+      "noise": 8
+    },
+    "heavy": {
+      "rotate": 9.0,
+      "blur": 2.2,
+      "quality": 35,
+      "brightness": 0.62,
+      "noise": 16
+    }
+  },
+  "results": {
+    "clean": {
+      "amount": {
+        "correct": 12,
+        "n": 12
+      },
+      "auth_code": {
+        "correct": 12,
+        "n": 12
+      },
+      "sku": {
+        "correct": 12,
+        "n": 12
+      },
+      "any_text": {
+        "correct": 12,
+        "n": 12
+      }
+    },
+    "light": {
+      "amount": {
+        "correct": 12,
+        "n": 12
+      },
+      "auth_code": {
+        "correct": 12,
+        "n": 12
+      },
+      "sku": {
+        "correct": 12,
+        "n": 12
+      },
+      "any_text": {
+        "correct": 12,
+        "n": 12
+      }
+    },
+    "moderate": {
+      "amount": {
+        "correct": 12,
+        "n": 12
+      },
+      "auth_code": {
+        "correct": 12,
+        "n": 12
+      },
+      "sku": {
+        "correct": 12,
+        "n": 12
+      },
+      "any_text": {
+        "correct": 12,
+        "n": 12
+      }
+    },
+    "heavy": {
+      "amount": {
+        "correct": 5,
+        "n": 12
+      },
+      "auth_code": {
+        "correct": 8,
+        "n": 12
+      },
+      "sku": {
+        "correct": 4,
+        "n": 12
+      },
+      "any_text": {
+        "correct": 12,
+        "n": 12
+      }
+    }
+  },
+  "note": "Synthesised receipts with known field values, degraded to mimic phone photographs. Measures the OCR path, which the demo SVGs never exercised because they carry a perfect text layer."
+}

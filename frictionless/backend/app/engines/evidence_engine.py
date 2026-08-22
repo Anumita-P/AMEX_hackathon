@@ -26,6 +26,41 @@ def _alias_index() -> dict[str, set[str]]:
     return index
 
 
+def role_index() -> dict[str, list[tuple[str, str]]]:
+    """question -> [(item, strength)], strongest first.
+
+    Built from ``item_roles`` in evidence_rules.yaml. Empty when the section is
+    absent, so behaviour is unchanged for a config that has not declared roles.
+    """
+    roles = config.evidence_rules().get("item_roles", {}) or {}
+    out: dict[str, list[tuple[str, str]]] = {}
+    for question, tiers in roles.items():
+        for tier in ("strong", "moderate", "weak"):
+            for item in (tiers.get(tier) or []):
+                out.setdefault(question, []).append((item, tier))
+    return out
+
+
+def roles_of(item: str) -> list[str]:
+    """Which questions this item can help answer."""
+    return [q for q, entries in role_index().items() if any(i == item for i, _ in entries)]
+
+
+def answering(question: str, repository: list[dict]) -> list[dict]:
+    """Evidence in `repository` that answers `question`, strongest first.
+
+    Lets the decision engine ask what it actually wants to know - "what
+    establishes item identity?" - instead of naming one item and missing an
+    equivalent one filed under a different label.
+    """
+    ranked = role_index().get(question, [])
+    order = {item: n for n, (item, _) in enumerate(ranked)}
+    tier = dict(ranked)
+    found = [dict(ev, role_strength=tier[ev["item"]]) for ev in repository
+             if ev.get("item") in order]
+    return sorted(found, key=lambda e: order[e["item"]])
+
+
 def required_for(internal_type: str) -> list[dict]:
     rules = config.evidence_rules()
     items = [dict(r, critical=True) for r in rules.get("defaults", [])]
@@ -64,6 +99,14 @@ def collect(required: list[dict], repository: list[dict]) -> dict:
             available.append(entry)
         else:
             missing.append(req)
+
+    # annotate each requirement with the question it exists to answer, so the
+    # explanation can say WHY an item was needed rather than only that it was
+    for group in (available, missing):
+        for entry in group:
+            r = roles_of(entry["item"])
+            if r:
+                entry["answers"] = r
 
     total = len(required)
     n_avail = len(available)

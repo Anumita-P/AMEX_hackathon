@@ -78,7 +78,8 @@ def analyse(row: dict, transaction: dict | None, product: dict | None = None,
         return {"available": False, "reason": note, "adjustment": 0.0}
 
     fields = parse(extraction.text)
-    checks = verify(fields, transaction, product, shipment)
+    checks = verify(fields, transaction, product, shipment,
+                    ocr_confidence=extraction.confidence)
 
     # Corroboration is in [-1, +1]; scale it into a bounded reliability nudge.
     adjustment = round(MAX_ADJUSTMENT * checks.corroboration, 3)
@@ -102,6 +103,7 @@ def analyse(row: dict, transaction: dict | None, product: dict | None = None,
         "corroboration": checks.corroboration,
         "summary": checks.summary,
         "adjustment": adjustment,
+        "readable": extraction.confidence >= 0.93,
         "influences_score": True,
         "policy": (f"Reliability is adjusted by at most +/-{MAX_ADJUSTMENT} based on whether the "
                    f"document's own contents agree with the transaction record. Reading a "

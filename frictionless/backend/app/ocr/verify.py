@@ -38,9 +38,28 @@ class Verification:
     summary: str = ""
 
 
+# Below this mean OCR confidence, extracted values are not trusted to assert
+# either agreement or disagreement. Measured on synthesised receipts degraded to
+# mimic phone photographs (scripts/ocr_pressure_test.py, n=48):
+#
+#   clean / light / moderate   confidence 0.969-0.988   field accuracy 100%
+#   heavy                      confidence 0.857-0.893   amount 42%, SKU 33%
+#
+# The two ranges do not overlap, so a threshold between them separates reliable
+# extraction from unreliable cleanly. Without it the failure is silent and
+# dangerous: at heavy degradation the extractor still returned a value EVERY
+# time, and that value was wrong more than half the time. A wrong amount
+# asserted confidently against a transaction record is worse than no reading.
+MIN_OCR_CONFIDENCE = 0.93
+
+
 def verify(fields, transaction: dict | None, product: dict | None = None,
-           shipment: dict | None = None) -> Verification:
+           shipment: dict | None = None, ocr_confidence: float | None = None) -> Verification:
     v = Verification()
+
+    # Exact methods (PDF text layer, SVG text nodes) report confidence 1.0 and
+    # are unaffected; this gate only ever bites on the OCR path.
+    unreliable = ocr_confidence is not None and ocr_confidence < MIN_OCR_CONFIDENCE
     txn = transaction or {}
     prod = product or {}
     ship = shipment or {}
@@ -54,6 +73,10 @@ def verify(fields, transaction: dict | None, product: dict | None = None,
         # grounds to call a valid document contradictory - that produced
         # confident false contradictions against shipping records and email
         # threads that simply never mention a SKU.
+        if unreliable and result in (MATCH, MISMATCH):
+            result, detail = ABSENT, (
+                f"text quality too low to rely on (OCR confidence "
+                f"{ocr_confidence:.2f} < {MIN_OCR_CONFIDENCE}); better image requested")
         if result == MISMATCH and name not in anchored:
             result, detail = ABSENT, (
                 f"{name} not found in a labelled field; a loose pattern match is "
@@ -115,7 +138,10 @@ def verify(fields, transaction: dict | None, product: dict | None = None,
     decided = v.matched + v.mismatched
     v.corroboration = round((v.matched - v.mismatched) / decided, 2) if decided else 0.0
 
-    if not decided:
+    if unreliable:
+        v.summary = (f"document image too degraded to read reliably (OCR confidence "
+                     f"{ocr_confidence:.2f}); a clearer photograph is required")
+    elif not decided:
         v.summary = "no checkable field appeared in both the document and the record"
     elif v.mismatched:
         v.summary = (f"{v.mismatched} field(s) contradict the record "
