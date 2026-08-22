@@ -225,6 +225,86 @@ since that would deny the other side the window the regulations give them.
 
 ---
 
+## 6e. A dispute about something the system has never seen
+
+Filing against a seeded charge worked. Filing against a shop the customer typed
+in did not, and the failure was invisible from the card member's side: intake
+minted a merchant row with a fresh id, **no account existed for it**, so nobody
+could sign in as that merchant, so the evidence they owed could never arrive, so
+the case sat in `AWAITING_EVIDENCE` until its deadline expired. The customer was
+told "the merchant has been asked for a QC record" about a merchant with no way
+in. The analyst got an alert about a case their dashboard did not list.
+
+Three changes make free-text filing behave like the seeded path:
+
+1. **Merchant logins are derived from the merchants table** rather than the fixed
+   `DEMO_ACCOUNTS` list (`services/auth.py`). Any row in `merchants` can be
+   signed into with the demo password, so "every merchant in the database can log
+   in" is true by construction and survives a restart.
+2. **A typed name reuses the existing shop.** "electro mart" attaches to M-2001
+   rather than minting a second, unrelated ElectroMart that the real one never
+   hears about. Compared on letters and digits only.
+3. **The filing confirmation says who was notified and how to answer as them** —
+   one person plays all three parts in a demo, and a dispute filed against
+   SoundMax is invisible to ElectroMart no matter how many times you reload.
+   Suppressed unless `DEMO_HANDOFF=1`.
+
+Verified end to end: free-text dispute → merchant "Vivo India Store" created →
+`vivoindiastore@example.com` signs in, sees the case and what it owes with a
+10-day window → both sides upload → assessment runs → analyst sees it in the
+live queue with a clickable alert.
+
+---
+
+## 6f. Stage A, and what a caption template is worth
+
+CLIP's text encoder was trained on natural captions, so a bare catalogue name is
+out of distribution:
+
+```
+"Vivo V29 5G smartphone"                     i2t 0.151   below threshold
+"a photograph of a Vivo V29 5G smartphone"   i2t 0.161
+"a smartphone with a glass touchscreen"      i2t 0.215
+```
+
+A photograph that plainly shows a cracked phone was scored as inconsistent with
+"Vivo V29 5G smartphone" because model numbers and marketing tokens dilute the
+embedding — and free-text disputes always carry bare product names, so this hit
+exactly the path a customer types by hand. `PRODUCT_CAPTION` now wraps the
+description, the same trick the classifier (hypothesis template) and the
+relevance gate (natural prompts) already use.
+
+It is an improvement, not a fix: on a mixed set of real photos against real
+product names, **no threshold separates cleanly**. That matches the 840-image
+evaluation, where correct pairings (0.124–0.308) overlap wrong ones
+(−0.014–0.225). The known fix is a softmax over candidates drawn from the
+merchant's catalogue — measured at 96.7% argmax accuracy versus 92.9% balanced
+for the threshold — and it needs catalogue plumbing, not a better word list. A
+generic contrast set fails on the cases that matter: with "headphones, earphones
+or audio equipment" in it a genuine headphones photo scored 0.005 and was
+rejected; without electronics in it a cracked phone scored 0.740 for headphones
+and was accepted.
+
+**The threshold was then set from a sweep on those 840 photographs, not by eye:**
+
+| cut | true accept | false accept | balanced |
+|---|---|---|---|
+| 0.15 | 98.7% | 19.8% | 84.9% |
+| 0.17 | 94.8% | 8.3% | 92.5% |
+| **0.18** | **90.6%** | **4.6%** | **94.2%** |
+| 0.19 | 86.5% | 2.4% | 94.8% |
+
+The two errors do not cost the same, and not in the direction that first looks
+obvious. A **false reject** drops `product_condition` from ~+0.79 to +0.10, which
+pushes the case out of the auto-decide bands into ESCALATE — a human then looks
+at the photograph. A **false accept** lets a photograph of something else count
+as the transacted product, and that path can reach AUTO_APPROVE, where money
+moves with no human in the loop. Escalation is a safety net for the first error;
+there is no net for the second. So the cut sits above the balanced midpoint at
+**0.18**, roughly halving false accepts for four points of true accept.
+
+---
+
 ## 6d. Scoring: what the weights actually do
 
 `configuration/decision.yaml` → `weights:` holds the per-category dimension

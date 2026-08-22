@@ -151,6 +151,54 @@ DEMO_ACCOUNTS = [
 _ACCOUNTS = _prepare(DEMO_ACCOUNTS)
 
 
+# ---------------------------------------------------------------------------
+# Merchants created after start-up
+# ---------------------------------------------------------------------------
+# DEMO_ACCOUNTS is a fixed list built at import, which was fine while every
+# merchant was seeded by build_db. It stopped being fine the moment a card
+# member could file against a shop they typed in themselves: intake minted a
+# merchant record with a fresh id and no account existed for it, so nobody could
+# ever sign in as that merchant, so the evidence they owed could never arrive,
+# so the case sat in AWAITING_EVIDENCE until its deadline expired. The customer
+# was told "the merchant has been asked for a QC record" about a merchant that
+# had no way in.
+#
+# Rather than keep a second registry in sync, a merchant login is DERIVED from
+# the merchants table: any row in it can be signed into with the demo password.
+# That makes the rule "every merchant in the database can log in" true by
+# construction, including ones created a second ago, and it survives a restart
+# because the database does.
+#
+# This is a synthetic prototype with one shared demo password - the same
+# arrangement the eight seeded merchants already had. It is not a credential
+# system and does not pretend to be.
+
+def merchant_login_email(name: str) -> str:
+    """The address a merchant signs in with, derived from their trading name."""
+    slug = "".join(ch for ch in (name or "").lower() if ch.isalnum())
+    return f"{slug or 'merchant'}@example.com"
+
+
+def _merchant_account_for(email: str) -> dict | None:
+    """Look up a merchant by their derived login address."""
+    from .. import db
+
+    try:
+        conn = db.get_db()
+        rows = db.q(conn, "SELECT id, name FROM merchants")
+    except Exception:
+        return None
+    for r in rows:
+        if merchant_login_email(r["name"]) == email:
+            return {
+                "email": email, "role": "merchant",
+                "user_id": r["id"], "merchant_id": r["id"], "card_member_id": None,
+                "display_name": r["name"],
+                "derived": True,      # not from DEMO_ACCOUNTS
+            }
+    return None
+
+
 def authenticate(email: str, password: str) -> dict | None:
     """Verify a login. Constant-time, against a salted scrypt digest."""
     email = (email or "").strip().lower()
@@ -160,6 +208,16 @@ def authenticate(email: str, password: str) -> dict | None:
         if hmac.compare_digest(acc["_hash"], hash_password(password or "", acc["_salt"])):
             return acc
         return None
+    # Not a seeded account. It may still be a merchant created since start-up,
+    # in which case the demo password signs them in.
+    derived = _merchant_account_for(email)
+    if derived is not None:
+        salt = os.urandom(16)
+        if hmac.compare_digest(hash_password(DEMO_PASSWORD, salt),
+                               hash_password(password or "", salt)):
+            return derived
+        return None
+
     # Hash anyway on an unknown address so a wrong email and a wrong password
     # take the same time; otherwise the response time reveals which addresses
     # exist.

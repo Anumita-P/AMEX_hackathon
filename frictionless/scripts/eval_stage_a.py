@@ -96,7 +96,11 @@ def main() -> int:
     torch = vision.torch
     cos = torch.nn.functional.cosine_similarity
     # One text embedding per candidate description, computed once.
-    text_emb = {p: vision._embed(texts=[DESCRIPTIONS[p]])[1] for p in products}
+    # Same caption template the adapter uses, so the evaluation measures what
+    # actually ships rather than a bare description it never sees.
+    from app.models.vision.clip_model import PRODUCT_CAPTION
+    text_emb = {p: vision._embed(texts=[PRODUCT_CAPTION.format(DESCRIPTIONS[p])])[1]
+                for p in products}
 
     from app.models.vision.clip_model import CATEGORY_THRESHOLD
 
@@ -156,6 +160,21 @@ def main() -> int:
     print(f"  true accepted      {tp}/{len(correct_sims)} ({tp/len(correct_sims):.1%})")
     print(f"  false accepted     {fp}/{len(wrong_sims)} ({fp/len(wrong_sims):.1%})")
     print(f"  balanced accuracy  {raw_acc:.1%}")
+
+    # Where should the threshold actually sit? A false REJECT costs the card
+    # member their strongest evidence (product_condition drops from ~+0.79 to
+    # +0.10); a false ACCEPT is still filtered by the relevance gate upstream and
+    # has to survive Stage B finding damage. The costs are not symmetric, so the
+    # sweep reports both rates rather than one accuracy figure.
+    print("\n  threshold sweep")
+    print(f"    {'cut':>6} {'true accept':>12} {'false accept':>13} {'balanced':>10}")
+    for cut in [round(0.05 + 0.01 * i, 2) for i in range(21)]:
+        t = sum(1 for s_ in correct_sims if s_ >= cut)
+        f = sum(1 for s_ in wrong_sims if s_ >= cut)
+        bal = (t + (len(wrong_sims) - f)) / (len(correct_sims) + len(wrong_sims))
+        star = "  <-- current" if abs(cut - CATEGORY_THRESHOLD) < 1e-9 else ""
+        print(f"    {cut:6.2f} {t/len(correct_sims):11.1%} {f/len(wrong_sims):13.1%} "
+              f"{bal:9.1%}{star}")
 
     print(f"\nSOFTMAX over {len(products)} candidate descriptions (the calibrated form)")
     print(f"  argmax accuracy    {sm_acc:.1%}")

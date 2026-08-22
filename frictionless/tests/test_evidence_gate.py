@@ -202,3 +202,72 @@ def test_sweep_moves_expired_cases_without_anyone_asking(client, conn):
     # And it is idempotent: a second sweep must not queue the case again.
     again = intake.sweep(conn)
     assert filed["id"] not in again["started"]
+
+
+def test_a_merchant_the_system_has_never_seen_can_still_sign_in(client):
+    """Free-text filing must produce a merchant who can actually respond.
+
+    Intake mints a merchant record for a shop the customer typed in. DEMO_ACCOUNTS
+    is a fixed list built at import, so no account existed for that merchant:
+    nobody could sign in as them, the evidence they owed could never arrive, and
+    the case sat in AWAITING_EVIDENCE until its deadline expired. The customer was
+    told "the merchant has been asked for a QC record" about a merchant with no
+    way in.
+    """
+    from app.services.auth import DEMO_PASSWORD, merchant_login_email
+
+    tok = _login(client, "rohan@example.com")
+    r = client.post("/api/disputes", headers=_hdr(tok), json={
+        "description": "The handset arrived with the screen cracked across the "
+                       "front glass and a chip at the corner.",
+        "dropdown_selection": "damaged",
+        "transaction_id": None,
+        "amount_inr": 18999,
+        "customer_name": "Rohan Verma",
+        "merchant_name": "Aperture Mobiles",       # not in the seed data
+        "product_name": "Aperture A1 smartphone",
+    })
+    assert r.status_code == 200, r.text
+    filed = r.json()
+    _settle(client, tok, filed["id"])
+
+    merchant = filed["merchant"]
+    assert merchant["name"] == "Aperture Mobiles"
+    assert merchant["demo_login"] == merchant_login_email("Aperture Mobiles")
+
+    # The merchant can sign in...
+    login = client.post("/api/auth/login",
+                        json={"email": merchant["demo_login"], "password": DEMO_PASSWORD})
+    assert login.status_code == 200, "a merchant created at intake must be able to sign in"
+    mtok = login.json()["token"]
+    assert login.json()["user"]["merchant_id"] == merchant["id"]
+
+    # ...sees the dispute...
+    cases = client.get("/api/cases", headers=_hdr(mtok)).json()["cases"]
+    assert any(c["id"] == filed["id"] for c in cases), "the merchant must see it"
+
+    # ...and is told what they owe.
+    req = client.get(f"/api/cases/{filed['id']}/evidence-request",
+                     headers=_hdr(mtok)).json()
+    assert req["audience"] == "merchant"
+    assert req["outstanding"], "the merchant must be given something to respond with"
+
+    # The analyst sees it too, without it being a curated case.
+    atok = _login(client, "analyst@example.com")
+    seen = client.get("/api/cases", headers=_hdr(atok)).json()["cases"]
+    assert any(c["id"] == filed["id"] for c in seen)
+
+
+def test_a_typed_merchant_name_reuses_the_existing_shop(client):
+    """Typing "ElectroMart" must not mint a second, unrelated ElectroMart."""
+    tok = _login(client, "sara@example.com")
+    r = client.post("/api/disputes", headers=_hdr(tok), json={
+        "description": "The item arrived cracked along the casing and will not close.",
+        "dropdown_selection": "damaged", "transaction_id": None,
+        "amount_inr": 4999, "customer_name": "Sara Fernandes",
+        "merchant_name": "electro mart",           # different spacing and case
+        "product_name": "USB-C hub",
+    })
+    assert r.status_code == 200
+    assert r.json()["merchant"]["id"] == "M-2001", \
+        "a name that matches an existing merchant must attach to that merchant"

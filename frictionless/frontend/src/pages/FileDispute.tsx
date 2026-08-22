@@ -114,6 +114,22 @@ export default function FileDispute() {
           </div>
         </div>
 
+        {/* Who was told, and - in a demo where one person plays every part -
+            how to go and answer as them. A dispute filed against SoundMax is
+            invisible to ElectroMart no matter how many times you reload, and
+            that was the single most confusing thing about the flow. */}
+        {filed.merchant?.name && (
+          <div className="handoff">
+            <span className="handoff-k">Notified</span>
+            <span className="handoff-v">{filed.merchant.name}</span>
+            {filed.merchant.demo_login && (
+              <span className="handoff-hint">
+                to answer as them, sign in as <code>{filed.merchant.demo_login}</code>
+              </span>
+            )}
+          </div>
+        )}
+
         <LiveResolution disputeId={filed.id} tone="customer"
                         onDone={p => { if (p.action) setOutcome(p); }} />
 

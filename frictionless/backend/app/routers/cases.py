@@ -89,11 +89,28 @@ def create_dispute(body: DisputeIntake, actor: Actor = Depends(resolve_actor)):
         # image analysis has only the description to compare against. That is a
         # genuinely weaker position and the decision will reflect it - the
         # engine is not told to pretend otherwise.
-        m_id, p_id, t_id = (f"M-N{uuid.uuid4().hex[:6]}",
-                            f"P-N{uuid.uuid4().hex[:6]}", f"T-N{uuid.uuid4().hex[:6]}")
+        #
+        # REUSE AN EXISTING MERCHANT WHERE THE NAME MATCHES. Typing "ElectroMart"
+        # used to mint a second, unrelated ElectroMart with a new id, so the
+        # dispute landed on a merchant nobody could sign in as and the real
+        # ElectroMart never heard about it. Names are compared on their letters
+        # and digits alone, so "Electro Mart" and "electromart" find the same
+        # shop.
+        p_id, t_id = f"P-N{uuid.uuid4().hex[:6]}", f"T-N{uuid.uuid4().hex[:6]}"
         amount = body.amount_inr
-        conn.execute("INSERT INTO merchants VALUES (?,?,?,?,?)",
-                     (m_id, body.merchant_name, "General", 3.0, 0.7))
+
+        def _key(n: str) -> str:
+            return "".join(ch for ch in (n or "").lower() if ch.isalnum())
+
+        typed = _key(body.merchant_name)
+        existing = next((m for m in db.q(conn, "SELECT id, name FROM merchants")
+                         if _key(m["name"]) == typed), None) if typed else None
+        if existing:
+            m_id = existing["id"]
+        else:
+            m_id = f"M-N{uuid.uuid4().hex[:6]}"
+            conn.execute("INSERT INTO merchants VALUES (?,?,?,?,?)",
+                         (m_id, body.merchant_name, "General", 3.0, 0.7))
         conn.execute("INSERT INTO products VALUES (?,?,?,?,?,?,?)",
                      (p_id, m_id, body.product_name, f"SKU-{p_id}", amount, None,
                       # The customer named the item; using their words beats the
@@ -205,9 +222,13 @@ def create_dispute(body: DisputeIntake, actor: Actor = Depends(resolve_actor)):
               reason="Filing starts intake; assessment waits for the evidence")
     conn.commit()
 
+    from .auth_helpers import merchant_handoff   # noqa: E402  (local import)
     return {"id": did, "status": "FILED", "resolution": job, "phase": "intake",
             "quick_classification_hint": quick["type_code"],
-            "hint_confidence": quick["confidence"]}
+            "hint_confidence": quick["confidence"],
+            # Which shop was told, and - because this is a demo where one person
+            # plays every part - how to sign in as them and answer.
+            "merchant": merchant_handoff(conn, m_id)}
 
 
 @router.get("/api/my/transactions")

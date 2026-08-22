@@ -30,24 +30,49 @@ from .base import VisionModel, ProductVerification
 #        wrong pairings    n=2520  -0.014 .. 0.225   mean 0.121
 #                                          ^^^^^ overlaps the correct floor
 #
-#        true accept 94.0%   false accept 7.5%   balanced accuracy 92.9%
-#
 #    Workable, and now characterised on a real sample instead of a handful of
-#    demo files. The threshold stays at the value that produced those numbers.
+#    demo files. Re-run with the shipped caption template, sweeping the cut:
 #
-# A softmax over candidate descriptions measured BETTER on that corpus - 96.7%
-# argmax accuracy, p(true) median 1.000 - because CLIP is trained with a learned
-# temperature against a softmax objective, so raw cosine is compressed into
-# ~0.1-0.3 by construction and thresholding it discards the calibration the
-# model was built to have. It is not shipped, because it needs candidates that
-# do not collide with the real product: a generic contrast set fails on exactly
-# the cases that matter (with "headphones, earphones or audio equipment" in the
-# set, a genuine headphones photo scored 0.005 and was REJECTED; without any
-# electronics in the set, a cracked phone scored 0.740 for headphones and was
-# ACCEPTED). The fix is to draw candidates from the merchant's own catalogue,
-# which is what the 96.7% measurement used. That is the next change here, and it
-# needs catalogue plumbing rather than a better guess at a word list.
-CATEGORY_THRESHOLD = 0.17
+#        cut    true accept   false accept   balanced
+#        0.15      98.7%         19.8%         84.9%
+#        0.16      97.0%         13.1%         89.4%
+#        0.17      94.8%          8.3%         92.5%
+#        0.18      90.6%          4.6%         94.2%   <-- adopted
+#        0.19      86.5%          2.4%         94.8%
+#        0.20      79.9%          1.0%         94.3%
+#
+# The two errors do not cost the same, and not in the direction that first looks
+# obvious. A FALSE REJECT drops product_condition from ~+0.79 to +0.10, which
+# pushes the case below the auto-decide bands and into ESCALATE - a human then
+# looks at the photograph. A FALSE ACCEPT lets a photograph of something else
+# count as the transacted product, and that path can reach AUTO_APPROVE, where
+# money moves with no human in the loop. Escalation is a safety net for the
+# first error; there is no net for the second.
+#
+# So the cut sits above the balanced-accuracy midpoint: 0.18 roughly halves
+# false accepts (8.3% -> 4.6%) for four points of true accept, and the genuine
+# photographs it turns away land in front of an analyst rather than being denied.
+CATEGORY_THRESHOLD = 0.18
+
+# CLIP's text encoder was trained on natural captions, so a bare catalogue name
+# is out of distribution for it. Measured on a mixed set of seven real photos
+# against their own product names and against a wrong one:
+#
+#     bare name              "Vivo V29 5G smartphone"                 i2t 0.151
+#     captioned              "a photograph of a Vivo V29 5G ..."      i2t 0.161
+#     generic               "a smartphone with a glass touchscreen"   i2t 0.215
+#
+# The bare name fell BELOW the threshold for a photograph that plainly shows the
+# product - model numbers and marketing tokens dilute the embedding. This is the
+# same trick already used by the classifier (a hypothesis template) and the
+# relevance gate (natural prompts): give the encoder the shape of sentence it
+# was trained on. Clean separations went 5/7 -> 6/7, worst-case margin
+# -0.019 -> -0.005.
+#
+# It is an improvement, not a fix. On that harder set NO threshold separates
+# cleanly, which is the same conclusion the 840-image evaluation reached.
+PRODUCT_CAPTION = "a photograph of a {}"
+
 
 # Still reported, never the test: a genuine measure of how close the photograph
 # is to the listing shot, useful to an analyst reading the case.
@@ -125,7 +150,7 @@ class CLIPVisionModel(VisionModel):
         """
         img_i2i, _ = self._embed(images=[image_path])
         img_ref, _ = self._embed(images=[reference_image]) if reference_image else (None, None)
-        _, txt_e = self._embed(texts=[product_text])
+        _, txt_e = self._embed(texts=[PRODUCT_CAPTION.format(product_text)])
         cos = self.torch.nn.functional.cosine_similarity
         i2i = float(cos(img_i2i, img_ref)) if img_ref is not None else 0.0
         i2t = float(cos(img_i2i, txt_e))
@@ -143,7 +168,7 @@ class CLIPVisionModel(VisionModel):
                 f"Image-to-text similarity {i2t:.3f} against the product "
                 f"description {'meets' if category_consistent else 'falls below'} "
                 f"the category threshold {CATEGORY_THRESHOLD} (measured on 840 real "
-                f"photographs: 94% true accept, 7.5% false accept). The photograph "
+                f"photographs: 91% true accept, 4.6% false accept). The photograph "
                 f"{'is' if category_consistent else 'is not'} consistent with the "
                 f"transacted product category. Image-to-image similarity against "
                 f"the listing shot is {i2i:.3f}, reported for context but not used "

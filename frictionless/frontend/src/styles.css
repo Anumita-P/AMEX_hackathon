@@ -560,3 +560,21 @@ code, .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo
   font-size: 10.5px; color: var(--ink-3); margin-top: 5px; line-height: 1.5;
   padding-left: 8px; border-left: 2px solid var(--line); font-style: italic;
 }
+
+/* ---- who to sign in as next (demo handoff) ---- */
+.handoff {
+  display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+  background: var(--blue-soft); border: 1px solid #CDD5F8;
+  border-radius: var(--r-sm); padding: 9px 12px; margin-bottom: 12px;
+}
+.handoff-k {
+  font-size: 10px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase;
+  color: var(--blue-deep);
+}
+.handoff-v { font-size: 13px; font-weight: 650; color: var(--ink-1, #101828); }
+.handoff-hint { font-size: 11.5px; color: var(--ink-3); }
+.handoff-hint code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: #fff; border: 1px solid #CDD5F8; border-radius: 4px;
+  padding: 1px 5px; color: var(--blue-deep); font-size: 11px;
+}
