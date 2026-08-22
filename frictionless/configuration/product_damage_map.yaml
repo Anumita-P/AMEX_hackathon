@@ -64,6 +64,24 @@ datasets:
       discoloration:   {damaged: true,  severity: minor}
       -abrasions-discoloration-scars: {skip: true}          # container class
 
+  # 4,333 annotated laptop images - the class that was weakest (severity 0.700
+  # on only 305 training images). The annotations are damage TYPE rather than
+  # severity, so the mapping below is an argued judgement, stated here so it can
+  # be disagreed with: a cracked display makes the machine unusable, whereas
+  # body and keyboard damage usually leave it working.
+  laptop-damage-detection-testing:
+    product: laptop
+    classes:
+      display-damage:  {damaged: true,  severity: severe}
+      body-damage:     {damaged: true,  severity: moderate}
+      keyboard-damage: {damaged: true,  severity: moderate}
+      objects:         {skip: true}      # object detection, not a defect class
+
+  laptop-fronts:
+    product: laptop
+    classes:
+      laptop: {damaged: false, severity: none}
+
   # ---- Kaggle sources (folder-per-class) --------------------------------
   kaggle/mobile-phone-defect:
     product: phone

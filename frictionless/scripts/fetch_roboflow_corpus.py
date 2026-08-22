@@ -40,6 +40,9 @@ SOURCES = [
     ("detection-bc2gz", "cracked-screen-vvrtv", None, "phone", "cracked screens"),
     ("team-ks", "broken-laptop-parts", None, "laptop", "broken laptop components"),
     ("jzharov", "furniture-q5tkw", None, "furniture", "furniture"),
+    ("supcom-tgghe", "laptop-fronts", None, "laptop", "laptop fronts, largely INTACT"),
+    ("laptop-damage-detection-trtwv", "laptop-damage-detection-testing", None, "laptop",
+     "laptop damage - the weakest severity class needs exactly this"),
 ]
 
 
