@@ -547,3 +547,35 @@ def test_a_minted_placeholder_is_never_a_contradiction():
     sku = next(c for c in v.checks if c.name == "sku")
     assert sku.result == "not_present", \
         "a genuine catalogue code cannot contradict a placeholder we invented"
+
+
+def test_a_closed_window_actually_closes(client, conn):
+    """A party cannot upload their way out of a deadline they missed.
+
+    Nothing checked this. Every upload calls `intake.advance`, so a late file
+    re-ran the assessment and changed the decision: a merchant could let the
+    window pass, read the AUTO_APPROVE that followed from their silence, and
+    then upload. That makes the deadline advisory, and the deadline is the only
+    thing stopping one party freezing a dispute by saying nothing.
+    """
+    import base64
+    from app import db
+
+    tok = _login(client, "meera@example.com")
+    filed, _ = _file_dispute(client, tok)
+    _backdate(conn, filed["id"], "2026-01-01T09:00:00Z")
+
+    body = {"dispute_id": filed["id"], "filename": "late.txt",
+            "content_b64": base64.b64encode(b"late evidence").decode(),
+            "item": "customer_photo", "title": "late"}
+    r = client.post("/api/evidence/upload", json=body,
+                    headers={"Authorization": f"Bearer {tok}"})
+    assert r.status_code == 409
+    assert r.json()["detail"]["error"] == "response_window_closed"
+
+    # The analyst is not a party and is on no clock - they may always accept
+    # late evidence, on the record.
+    an = _login(client, "analyst@example.com")
+    r2 = client.post("/api/evidence/upload", json=body,
+                     headers={"Authorization": f"Bearer {an}"})
+    assert r2.status_code == 200

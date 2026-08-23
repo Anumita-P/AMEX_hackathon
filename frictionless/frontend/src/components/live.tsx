@@ -209,8 +209,8 @@ export function LiveResolution({ disputeId, tone = "internal", onDone }:
     The `answers` field matters more than the item name. Asking someone for a
     "delivery_confirmation" is a demand; telling them it answers "was the parcel
     actually handed over?" is a request they can act on. */
-export function EvidenceRequest({ caseId, onUploaded }:
-  { caseId: string; onUploaded?: () => void }) {
+export function EvidenceRequest({ caseId, onUploaded, refreshToken = 0 }:
+  { caseId: string; onUploaded?: () => void; refreshToken?: number }) {
 
   const [req, setReq] = useState<any>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -219,7 +219,30 @@ export function EvidenceRequest({ caseId, onUploaded }:
   const load = () => api.get(`/api/cases/${caseId}/evidence-request`)
     .then(setReq).catch(() => setReq(null));
 
-  useEffect(() => { load(); }, [caseId]);
+  // A dispute filed seconds ago has not been classified yet, so it requires
+  // nothing yet and this panel renders nothing. It used to load once and stop
+  // there - so the customer pressed send, saw no upload box, and had to leave
+  // the page and come back before the engine's request appeared. Keep asking
+  // until the case actually has requirements.
+  useEffect(() => {
+    let cancelled = false;
+    let tries = 0;
+    const tick = async () => {
+      if (cancelled) return;
+      try {
+        const r = await api.get(`/api/cases/${caseId}/evidence-request`);
+        if (cancelled) return;
+        setReq(r);
+        const settled = (r?.outstanding?.length ?? 0) > 0
+          || (r?.supplied?.length ?? 0) > 0;
+        if (!settled && tries++ < 40) setTimeout(tick, 2000);
+      } catch {
+        if (!cancelled && tries++ < 40) setTimeout(tick, 2000);
+      }
+    };
+    tick();
+    return () => { cancelled = true; };
+  }, [caseId, refreshToken]);
 
   const upload = async (item: string, label: string, file: File) => {
     setBusy(item); setMsg("");

@@ -18,8 +18,17 @@ export default function MerchantPortal() {
 
   const open = useMemo(() => cases.filter(c => c.status !== "RESOLVED"), [cases]);
   const atRisk = open.reduce((a, c) => a + (c.amount_at_risk || c.amount_inr || 0), 0);
-  const needResponse = open.filter(c =>
-    ["MERCHANT_WINDOW", "REQUESTED_EVIDENCE", "FILED"].includes(c.status));
+  // Anything still open is still the merchant's to answer, whatever label it
+  // currently carries. The old allow-list left ESCALATED out, so a merchant
+  // with two cases awaiting evidence and three escalated was shown "2" - and
+  // the three the analyst most wanted a response on were the invisible ones.
+  const RESOLVED_STATES = ["RESOLVED", "CLOSED", "DECIDED"];
+  const needResponse = open.filter(c => !RESOLVED_STATES.includes(c.status));
+  // Two different questions, so two different numbers. Both tiles previously
+  // showed `needResponse.length` under different labels.
+  const awaitingEvidence = open.filter(c =>
+    ["MERCHANT_WINDOW", "REQUESTED_EVIDENCE", "FILED", "AWAITING_EVIDENCE"]
+      .includes(c.status));
 
   return (
     <div className="page">
@@ -39,9 +48,9 @@ export default function MerchantPortal() {
         <div className="metric"><div className="m-label"><Coins size={11} /> Amount at risk</div>
           <div className="m-value">{fmtINR(atRisk)}</div><div className="m-sub">until resolved</div></div>
         <div className="metric"><div className="m-label"><Timer size={11} /> Response windows</div>
-          <div className="m-value">{needResponse.length}</div><div className="m-sub">deadlines running</div></div>
+          <div className="m-value">{needResponse.length}</div><div className="m-sub">open, awaiting your side</div></div>
         <div className="metric"><div className="m-label"><FileWarning size={11} /> Evidence requested</div>
-          <div className="m-value">{needResponse.length}</div><div className="m-sub">respond to influence</div></div>
+          <div className="m-value">{awaitingEvidence.length}</div><div className="m-sub">specific items outstanding</div></div>
       </div>
 
       <div className="panel">
