@@ -324,3 +324,79 @@ def test_an_unusable_photo_is_not_credited_to_the_card_member():
     signal2, note2 = decision._qd_product_condition(
         decision._by_item([no_reference]), {"claim": "damage"})
     assert signal2 == 0.15 and "no reference image" in note2
+
+
+def test_only_condition_evidence_is_judged_on_showing_condition():
+    """A packaging photo is not a damage photo.
+
+    Regression: the condition test was applied to every image, so the merchant's
+    `merchant_packaging_photo` was rejected because "the laptop is shown with
+    the lid closed, so the screen condition cannot be verified" - true, and
+    irrelevant. It evidences packaging. Judging it by whether it shows damage
+    marked valid merchant evidence as junk and flipped Rahul's curated case.
+    """
+    from app.engines import evidence_engine
+
+    unusable_for_condition = {"vlm": {
+        "model": "test-vlm",
+        "stage_a": {"identity_match": "cannot_tell"},
+        "stage_b": {"usable_as_condition_evidence": False,
+                    "description": "the lid is closed"}}}
+
+    # The card member's damage photo IS held to that standard...
+    assert evidence_engine._image_rejection(
+        unusable_for_condition, "customer_damage_photo") is not None
+    # ...the merchant's packaging photo and the listing are not.
+    for item in ("merchant_packaging_photo", "product_listing",
+                 "delivery_photo", "merchant_qc_record"):
+        assert evidence_engine._image_rejection(unusable_for_condition, item) is None, item
+
+
+def test_the_wrong_product_is_rejected_in_any_slot():
+    """Identity is not condition: a photo of a different product is wrong
+    evidence wherever it was filed."""
+    from app.engines import evidence_engine
+    mismatch = {"vlm": {"model": "test-vlm",
+                        "stage_a": {"identity_match": "mismatch",
+                                    "reason": "shows a phone, not the desk purchased"},
+                        "stage_b": {"usable_as_condition_evidence": True}}}
+    for item in ("customer_damage_photo", "merchant_packaging_photo", "product_listing"):
+        out = evidence_engine._image_rejection(mismatch, item)
+        assert out and out["problem"] == "wrong_product", item
+
+
+def test_a_blind_model_verdict_never_rejects_a_document_the_local_reader_read():
+    """SVG cannot be rasterised. The model sees nothing and says so - that is a
+    statement about the model, not about the document.
+
+    Measured: doc_return_policy.svg extracted 734 characters locally and was
+    refused as "does not contain any text or return policy details".
+    """
+    from app.ocr import gemini_reader
+    assert not gemini_reader.can_see("doc_return_policy.svg")
+    assert gemini_reader.can_see("photo.png")
+    assert gemini_reader.can_see("scan.pdf")
+
+
+def test_a_wrong_item_photo_is_proof_when_the_claim_is_a_wrong_item():
+    """The mismatch is the case, not a defect in the evidence.
+
+    Regression on the curated `sara-wrong-product`: ground truth CARD_MEMBER,
+    score +0.768, auto-denied because both of her photographs were rejected as
+    "wrong_product" - for showing the wrong product she was disputing.
+    """
+    from app.engines import evidence_engine
+
+    shows_other_product = {
+        "claim": "mismatch",
+        "vlm": {"model": "test-vlm",
+                "stage_a": {"identity_match": "mismatch",
+                            "reason": "basic wired headphones, not the ANC model"},
+                "stage_b": {"usable_as_condition_evidence": True}}}
+    for item in ("customer_photo", "packaging_label", "product_listing"):
+        assert evidence_engine._image_rejection(shows_other_product, item) is None, item
+
+    # On a DAMAGE claim the same photograph is still wrong evidence.
+    on_a_damage_claim = {**shows_other_product, "claim": "damage"}
+    out = evidence_engine._image_rejection(on_a_damage_claim, "customer_photo")
+    assert out and out["problem"] == "wrong_product"

@@ -864,3 +864,67 @@ still unusable does the existing deadline rule deny. Same treatment a mis-filed
 document already had, and fairer than an instant denial.
 
 168 tests pass (was 164). E2E green.
+
+---
+
+# Addendum 6 — three ways the new rejection logic rejected valid evidence
+
+The photograph-rejection path added in Addendum 5 was too broad in three
+distinct ways. All three surfaced within a day, two of them by flipping curated
+cases whose ground truth had held for months.
+
+## 1. Every image was judged on whether it showed damage
+
+`usable_as_condition_evidence` answers "can the disputed item's condition be
+judged from this photo?". That is the right question for the card member's
+damage photograph and the wrong question for every other image. The merchant's
+`merchant_packaging_photo` was rejected because *"the laptop is shown with the
+lid closed, so the screen condition cannot be verified"* — true, and irrelevant.
+It evidences packaging.
+
+`CONDITION_EVIDENCE_ITEMS` now scopes that test to the items whose job is to
+show condition. A listing, a packaging photo and a delivery photo answer their
+own questions.
+
+## 2. A wrong-item photograph was rejected for showing the wrong item
+
+`sara-wrong-product`: ground truth CARD_MEMBER, score **+0.768**, and it
+**auto-denied** — because both her photographs were thrown out as
+`wrong_product`. Her claim is that the wrong product arrived. The photograph
+showing a different product than she ordered is the proof, not a defect in it.
+
+Identity mismatch is now only a rejection when the mismatch is not itself the
+allegation (`claim != "mismatch"`).
+
+## 3. SVG was sent to a model that cannot render it
+
+`doc_return_policy.svg` and `doc_qc_checklist.svg` were refused with *"This
+image does not contain any readable text"* — while the local extractor read 734
+and 673 characters from them. The vision model cannot rasterise SVG. It received
+markup, truthfully reported seeing nothing, and that verdict overrode a perfect
+local read.
+
+Three changes:
+
+* `gemini_reader.can_see()` — only png/jpg/webp/gif/bmp/tif/pdf go to the vision
+  model.
+* `gemini_reader.read_text()` — for formats it cannot render but the local
+  reader extracted exactly (SVG text nodes, a PDF text layer), the **text** goes
+  up for typing. The judgement about what a document IS is still the model's; it
+  just does not need to squint at markup to make it.
+* The document engine now extracts **first** and treats a model that returned
+  no text while the local reader got a full page as not having seen the file at
+  all — its verdict is discarded rather than allowed to reject the document.
+
+Readings now record `via` (`vision` or `extracted text`) and the UI shows it, so
+"the model read it" never means "the model was handed text somebody else read".
+
+## Why the scores looked wrong
+
+Both flipped cases showed a **positive** score with AUTO_DENY, which is not
+reachable from the score bands — `AUTO_DENY` needs `max_score: -0.70`. Any
+positive-score denial is the deadline rule firing, and the deadline rule only
+fires when a party is incomplete. Both were incomplete only because valid
+evidence had been rejected.
+
+**Ground truth back to 8/8. 172 tests pass. E2E green.**

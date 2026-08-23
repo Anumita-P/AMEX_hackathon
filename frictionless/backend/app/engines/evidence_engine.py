@@ -108,10 +108,24 @@ def rejection(row: dict) -> dict | None:
         if isinstance(bad, dict):
             return bad
 
-    return _image_rejection(analysis)
+    return _image_rejection(analysis, row.get("item") or "")
 
 
-def _image_rejection(analysis: dict) -> dict | None:
+# Items whose job is to evidence the CONDITION of the disputed goods. Only these
+# may be rejected for failing to show that condition.
+#
+# This list is the fix for a regression: applying the condition test to every
+# image rejected the merchant's `merchant_packaging_photo` because "the laptop
+# is shown with the lid closed, so the screen condition cannot be verified" -
+# which is true, and irrelevant. A packaging photograph evidences packaging. A
+# product listing evidences what was advertised. Neither is a damage photo, and
+# judging them by whether they show damage marks valid evidence as junk.
+CONDITION_EVIDENCE_ITEMS = {
+    "customer_damage_photo", "customer_photo",
+}
+
+
+def _image_rejection(analysis: dict, item: str = "") -> dict | None:
     """A photograph that cannot answer the question it was filed to answer.
 
     Documents had this and photographs did not, so an image every reader agreed
@@ -132,6 +146,25 @@ def _image_rejection(analysis: dict) -> dict | None:
     photograph the models cannot interpret is weak evidence, and weak evidence
     is the scoring engine's business, not the gate's.
     """
+    # WHEN THE MISMATCH IS THE CLAIM, IT IS THE PROOF.
+    #
+    # A card member disputing "I received the wrong item" evidences it with a
+    # photograph of the wrong item. Rejecting that photo for showing a different
+    # product than the one ordered rejects the evidence for proving the case.
+    # Measured on the curated `sara-wrong-product`: ground truth CARD_MEMBER,
+    # score +0.768, and it auto-denied because both of her photographs were
+    # thrown out as "wrong_product".
+    mismatch_is_the_claim = (analysis.get("claim") or "") == "mismatch"
+
+    if item not in CONDITION_EVIDENCE_ITEMS:
+        # Still worth rejecting a photograph of the WRONG PRODUCT whatever slot
+        # it was filed in - that is about identity, not about condition - unless
+        # the wrong product is precisely what is being alleged.
+        stage_a = (analysis.get("vlm") or {}).get("stage_a") or {}
+        if stage_a.get("identity_match") == "mismatch" and not mismatch_is_the_claim:
+            return _wrong_product(analysis, stage_a)
+        return None
+
     # The relevance gate ruled it out before Stage B ever ran.
     if analysis.get("evidence_actionable") is False:
         rel = analysis.get("relevance") or {}
@@ -161,16 +194,21 @@ def _image_rejection(analysis: dict) -> dict | None:
         }
 
     # It shows a different product than the one that was bought. Not weak
-    # evidence about this dispute - evidence about something else.
-    if stage_a.get("identity_match") == "mismatch":
-        return {
-            "problem": "wrong_product",
-            "detail": (stage_a.get("reason")
-                       or "the item shown is not the product on this transaction")
-                      + ". Please upload a photograph of the item you purchased.",
-            "read_by": vlm.get("model") or "vision model",
-        }
+    # evidence about this dispute - evidence about something else. Unless the
+    # dispute IS that a different product arrived, in which case it is the case.
+    if stage_a.get("identity_match") == "mismatch" and not mismatch_is_the_claim:
+        return _wrong_product(analysis, stage_a)
     return None
+
+
+def _wrong_product(analysis: dict, stage_a: dict) -> dict:
+    return {
+        "problem": "wrong_product",
+        "detail": (stage_a.get("reason")
+                   or "the item shown is not the product on this transaction")
+                  + ". Please upload a photograph of the item you purchased.",
+        "read_by": (analysis.get("vlm") or {}).get("model") or "vision model",
+    }
 
 
 def collect(required: list[dict], repository: list[dict]) -> dict:

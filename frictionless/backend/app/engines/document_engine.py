@@ -207,15 +207,42 @@ def analyse(row: dict, transaction: dict | None, product: dict | None = None,
     context = _context_for(transaction, product, shipment)
 
     def _read_both(target: Path):
-        """Model first, OCR always - the fallback must be ready if the model errs."""
+        """Extract locally, then ask the model the question it is good at.
+
+        Order matters, and it is not "model first". The local extractor is
+        EXACT for the formats it handles - an SVG's text nodes and a PDF's text
+        layer are the document, not an approximation of it - while the vision
+        model cannot render SVG at all. Sending one anyway produced the worst
+        possible outcome: the model truthfully reported "no readable text", and
+        that verdict overrode a local read of 734 characters, refusing a
+        perfectly valid return policy.
+
+        So: extract first. If the file is something the model can actually see,
+        let it look. If it is not, but we have exact text, send the TEXT for
+        typing - the judgement about what a document IS is still the model's
+        job, it just does not need to squint at markup to make it.
+        """
+        extraction = ocr_extract.extract(target)
         reading = None
         if gemini_reader.available():
             try:
-                out = gemini_reader.read(target, item, context)
-                reading = out if out.ok else None
+                if gemini_reader.can_see(target):
+                    out = gemini_reader.read(target, item, context)
+                elif extraction.char_count >= 20:
+                    out = gemini_reader.read_text(extraction.text, item, context)
+                else:
+                    out = None
+                reading = out if (out is not None and out.ok) else None
             except Exception:
                 reading = None            # a reader must never fail a dispute
-        return reading, ocr_extract.extract(target)
+
+        # A model that came back with nothing while the local reader got a full
+        # page did not see the file. Its verdict is not evidence about the
+        # document and must not be allowed to reject it.
+        if (reading is not None and not (reading.text or "").strip()
+                and extraction.char_count >= 40):
+            reading = None
+        return reading, extraction
 
     if raw is not None:
         # Write to a temp file only long enough for the readers to open it, then
@@ -297,7 +324,7 @@ def analyse(row: dict, transaction: dict | None, product: dict | None = None,
         # number than a mean over OCR box scores; they are not the same scale.
         "readable": (extraction.confidence >= GEMINI_MIN_CONFIDENCE
                      if reading is not None else extraction.confidence >= 0.93),
-        "read_by": (f"{reading.model} (vision)" if reading is not None
+        "read_by": (f"{reading.model} ({reading.via})" if reading is not None
                     else f"{extraction.method} (local)"),
         "reader_mode": "real" if reading is not None else "fallback",
         "accept_reason": (reading.accept_reason if reading is not None else ""),

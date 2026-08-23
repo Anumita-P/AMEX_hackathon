@@ -40,6 +40,20 @@ from ..ai import cache, gemini
 # half-read document invites the engine to act on text nobody can vouch for.
 MIN_READ_CONFIDENCE = float(os.environ.get("DOC_MIN_CONFIDENCE", "0.55"))
 
+# Formats the vision model can actually rasterise. SVG is NOT one of them, and
+# sending it anyway is worse than useless: the model receives markup it cannot
+# render, truthfully reports "no readable text", and that verdict then overrides
+# a local extractor that had read the file perfectly. Measured on this repo's
+# own demo documents - `doc_return_policy.svg` extracted 734 characters locally
+# and was refused as "does not contain any text or return policy details".
+RASTERISABLE = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tif",
+                ".tiff", ".pdf"}
+
+
+def can_see(path: str | Path) -> bool:
+    """Can the vision model actually look at this file?"""
+    return Path(path).suffix.lower() in RASTERISABLE
+
 SYSTEM = (
     "You are a document examiner for a payment-card dispute system. You read "
     "evidence exactly as it appears and never invent, complete or guess at "
@@ -133,10 +147,14 @@ class Reading:
     latency_ms: int = 0
     error: str = ""
     cached: bool = False
+    # How the model was shown the document: it looked at the file, or it was
+    # given text somebody else extracted. Saying "vision" for the second would
+    # claim the model saw a page it never rendered.
+    via: str = "vision"
 
     @property
     def method(self) -> str:
-        return f"gemini:{self.model}" if self.ok else "none"
+        return f"gemini:{self.model}:{self.via}" if self.ok else "none"
 
 
 def available() -> bool:
@@ -179,7 +197,7 @@ def _prompt(item: str, context: dict | None) -> str:
 
 
 def _from_payload(d: dict, model: str, *, cached: bool = False,
-                  latency_ms: int = 0) -> Reading:
+                  latency_ms: int = 0, via: str = "vision") -> Reading:
     """Build a Reading from a model payload, cached or fresh."""
     doc_type = (d.get("document_type") or "").strip().lower() or None
     if doc_type in ("unknown", "none", "null"):
@@ -197,7 +215,48 @@ def _from_payload(d: dict, model: str, *, cached: bool = False,
         accepted=bool(d.get("accepted")),
         accept_reason=(d.get("accept_reason") or "").strip(),
         confidence=float(d.get("confidence") or 0.0),
-        fields=fields, model=model, latency_ms=latency_ms, cached=cached)
+        fields=fields, model=model, latency_ms=latency_ms, cached=cached,
+        via=via)
+
+
+def read_text(text: str, item: str = "", context: dict | None = None) -> Reading:
+    """Type a document from text somebody else extracted.
+
+    For formats the model cannot render - SVG, and any PDF whose text layer the
+    local reader already pulled exactly - the transcription is not the hard part
+    and does not need a vision call. What is still needed is the judgement the
+    phrase table could not make: what IS this document, and is it the thing it
+    was filed as. So the text goes up, not the file.
+    """
+    body = " ".join((text or "").split())
+    if len(body) < 20:
+        return Reading(False, error="too little text to type")
+    if not gemini.available():
+        return Reading(False, error="GEMINI_API_KEY is not set")
+
+    prompt = (_prompt(item, context)
+              + "\n\nThe document's text has already been extracted exactly "
+                "(it is a vector or text-layer file, not a photograph), so "
+                "transcribe it back verbatim and concentrate on what the "
+                "document IS and whether it is the requested item:\n\n"
+              + body[:12000])
+    model = gemini.model_name("documents")
+    ck = cache.key_for("doc_text", "", prompt, model)
+    hit = cache.get(ck)
+    if hit is not None:
+        out = _from_payload(hit, model, cached=True, via="extracted text")
+        return out if out.text else _from_payload(
+            {**hit, "transcription": text}, model, cached=True, via="extracted text")
+    res = gemini.generate(prompt, schema=SCHEMA, system=SYSTEM, stage="documents")
+    if not res.ok:
+        return Reading(False, error=res.error, model=res.model,
+                       latency_ms=res.latency_ms)
+    payload = dict(res.data)
+    # Never let the model's paraphrase replace an exact extraction.
+    payload["transcription"] = text
+    cache.put(ck, payload)
+    return _from_payload(payload, res.model, latency_ms=res.latency_ms,
+                        via="extracted text")
 
 
 def read(path: str | Path, item: str = "", context: dict | None = None) -> Reading:
@@ -207,6 +266,10 @@ def read(path: str | Path, item: str = "", context: dict | None = None) -> Readi
         return Reading(False, error=f"file not found: {p}")
     if not gemini.available():
         return Reading(False, error="GEMINI_API_KEY is not set")
+    if not can_see(p):
+        return Reading(False,
+                       error=f"{p.suffix or 'this format'} cannot be rendered by "
+                             f"the vision model; read it locally instead")
 
     prompt = _prompt(item, context)
     model = gemini.model_name("documents")
