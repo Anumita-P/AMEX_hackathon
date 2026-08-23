@@ -611,3 +611,80 @@ code, .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo
   align-self: center; font-style: italic; }
 .rejected-why { color: var(--warn-ink, #92400e); }
 .rejected-why em { font-style: normal; opacity: .75; }
+
+
+/* ==========================================================================
+   READABILITY PASS
+   The interface was dense and small: 13px body text, flat panels and long
+   paragraphs of decision prose in one block. An analyst reads this all day and
+   a card member reads it once, worried - both are served by more air, larger
+   type and information arriving in cards rather than in a wall.
+   ========================================================================== */
+body { font-size: 15px; line-height: 1.6; }
+.page { padding-top: 26px; }
+.panel { border-radius: 12px; }
+.panel-head h3 { font-size: 15px; letter-spacing: -.01em; }
+.table { font-size: 14px; }
+.table td { padding-top: 11px; padding-bottom: 11px; }
+.small { font-size: 12.5px; }
+.hint { font-size: 12.5px; }
+.mono-cell { font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px; font-weight: 600; }
+
+/* Metric tiles that are also filters. They must look pressable, and the
+   selected one must be obvious - a filter you cannot see is applied is worse
+   than no filter. */
+.metric.clickable { cursor: pointer; transition: transform .12s ease, box-shadow .12s ease; }
+.metric.clickable:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(15,23,42,.10); }
+.metric.clickable.on { outline: 2px solid var(--accent, #1677FF); outline-offset: 1px; }
+.metric .m-value { font-size: 27px; letter-spacing: -.02em; }
+.metric .m-label { font-size: 11.5px; letter-spacing: .04em; }
+
+/* Queue controls */
+.queue-controls { display: flex; gap: 10px; align-items: center;
+  padding: 12px 16px; border-bottom: 1px solid var(--line, #e6ebf2); flex-wrap: wrap; }
+.qsearch { flex: 1 1 320px; min-width: 220px; padding: 9px 12px; font-size: 14px;
+  border: 1px solid var(--line, #e6ebf2); border-radius: 8px; background: transparent;
+  color: inherit; }
+.qsearch:focus { outline: 2px solid var(--accent, #1677FF); outline-offset: -1px; }
+.qselect { padding: 9px 12px; font-size: 14px; border-radius: 8px;
+  border: 1px solid var(--line, #e6ebf2); background: transparent; color: inherit; }
+th.sortable { cursor: pointer; user-select: none; white-space: nowrap; }
+th.sortable:hover { color: var(--accent, #1677FF); }
+
+/* --------------------------------------------------------------------------
+   THE DECISION BLOCK
+   It was one long paragraph containing the outcome, every dimension, the
+   burden of proof and the citation - the most important thing on the page,
+   rendered as the least readable. Split into a headline, per-factor cards and
+   a quoted rule.
+   -------------------------------------------------------------------------- */
+.verdict { border-radius: 14px; padding: 20px 22px; margin-bottom: 14px;
+  border: 1px solid var(--line, #e6ebf2); background: var(--bg-2, #f7f9fc); }
+.verdict.approve { background: linear-gradient(135deg,#e8f7f1,#f4fbf8); border-color:#9ad9c0; }
+.verdict.deny    { background: linear-gradient(135deg,#fdeceb,#fdf5f4); border-color:#eab3ae; }
+.verdict.escalate{ background: linear-gradient(135deg,#fdf4e3,#fdfaf3); border-color:#e6c98d; }
+.verdict.request { background: linear-gradient(135deg,#e9f1fd,#f5f9fe); border-color:#a8c8ee; }
+.verdict-head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.verdict-title { font-size: 21px; font-weight: 700; letter-spacing:-.02em; }
+.verdict-sub { color: var(--ink-3, #667085); font-size: 13.5px; margin-top: 4px; }
+.verdict-figures { display:flex; gap:26px; margin-top:16px; flex-wrap:wrap; }
+.vfig .k { font-size:11px; text-transform:uppercase; letter-spacing:.06em;
+  color: var(--ink-4, #98a2b3); font-weight:700; }
+.vfig .v { font-size:23px; font-weight:700; letter-spacing:-.02em; }
+
+.factors { display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(238px,1fr)); }
+.factor { border:1px solid var(--line,#e6ebf2); border-radius:10px; padding:13px 15px;
+  background: var(--bg,#fff); }
+.factor-head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+.factor-name { font-weight:650; font-size:13.5px; }
+.factor-w { font-size:11.5px; color:var(--ink-4,#98a2b3); font-family:ui-monospace,monospace; }
+.factor-bar { height:5px; border-radius:3px; background:var(--bg-3,#eef2f7);
+  margin:9px 0 8px; overflow:hidden; position:relative; }
+.factor-bar i { position:absolute; top:0; bottom:0; display:block; border-radius:3px; }
+.factor-bar i.pos { background:#0b8f6a; left:50%; }
+.factor-bar i.neg { background:#c83a3a; right:50%; }
+.factor-note { font-size:12.5px; line-height:1.5; color:var(--ink-2,#475467); }
+.rule-quote { margin-top:14px; padding:13px 16px; border-left:3px solid var(--accent,#1677ff);
+  background:var(--bg-2,#f7f9fc); border-radius:0 8px 8px 0; font-size:13px; line-height:1.6; }
+.rule-quote .src { display:block; margin-top:6px; color:var(--ink-4,#98a2b3); font-size:11.5px; }

@@ -4,7 +4,7 @@ import {
   Zap, FileSearch, Scale, ShieldAlert, Image as ImageIcon, FileText, Table2,
   ScrollText, GitCompareArrows, History, Store, User, ClipboardList, BadgeCheck, Lock,
 } from "lucide-react";
-import { api, fmtINR, pct, responseDeadline, statusLabel } from "../api";
+import { ACTION_META, api, fmtINR, pct, responseDeadline, statusLabel } from "../api";
 import { ActionBadge, AuditTrail, BandBadge, ContributionRows, FactRow, IntegrityBadge, SectionLabel } from "../components/shared";
 import { PipelineOverlay, usePipeline } from "../components/pipeline";
 import { EvidenceViewer } from "../components/viewer";
@@ -104,7 +104,7 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
             <div className="tl">
               <div className="tl-item done"><div className="tl-t">Filed</div><div className="tl-d">{(d.filed_at || "").slice(0, 10)} — we received your dispute</div></div>
               <div className={`tl-item ${decided ? "done" : "muted"}`}><div className="tl-t">Evidence gathered</div><div className="tl-d">Transaction, delivery and merchant records collected automatically</div></div>
-              <div className={`tl-item ${decided ? "done" : "muted"}`}><div className="tl-t">Reviewed</div><div className="tl-d">Each item weighed on its own — nothing was taken on trust</div></div>
+              <div className={`tl-item ${decided ? "done" : "muted"}`}><div className="tl-t">Reviewed</div><div className="tl-d">Every item scored against what the rules require</div></div>
               <div className={`tl-item ${decided ? "done" : "muted"}`}><div className="tl-t">Decided</div><div className="tl-d">{decided ? "Outcome and the reasons behind it, below" : "In progress"}</div></div>
             </div>
           </div>
@@ -290,7 +290,7 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
             <>
               <FactRow k="Borne by" v={burden.bearer} />
               <div className="small mt-8" style={{ lineHeight: 1.5 }}>{burden.obligation}</div>
-              <div className="tiny muted mt-8">Satisfies with: {burden.satisfies_with?.join("; ")}</div>
+              <div className="tiny muted mt-8">This burden is met by any of: {burden.satisfies_with?.join("; ")}</div>
               <div className="tiny mt-8" style={{ color: "var(--amber-ink)" }}>If not met: {burden.default_if_not_met}</div>
               {isAnalyst && <div className="tiny muted mt-8 mono">Rule [{burden.rule}]</div>}
             </>
@@ -432,12 +432,81 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
             </div>
           ) : null}
 
-          {decided && (
-            <>
-              <SectionLabel style={{ marginTop: 14 }} icon={<ScrollText size={12} />}>Why this decision</SectionLabel>
-              <div className="expl-text">{d.explanation}</div>
-            </>
-          )}
+          {/* The most important thing on the page used to be one long
+              paragraph containing the outcome, every dimension, the burden of
+              proof and the citation. Split into a headline, one card per
+              factor, and the rule quoted separately - the same content, read
+              in the order a person actually asks for it. */}
+          {decided && (() => {
+            const tone = d.decision_action === "AUTO_APPROVE" ? "approve"
+              : d.decision_action === "AUTO_DENY" ? "deny"
+              : d.decision_action === "REQUEST_MORE_EVIDENCE" ? "request" : "escalate";
+            const factors = (explanationFacts || []).filter((f: any) => f.weight != null);
+            // The explanation is assembled sentence-per-clause upstream; the
+            // burden and the citation are the last two, and they belong in
+            // their own block rather than trailing a wall of prose.
+            const sentences = String(d.explanation || "")
+              .split(/(?<=\.)\s+(?=[A-Z])/);
+            const ruleBits = sentences.filter((x: string) =>
+              /^Governing rule|^Burden of proof/.test(x));
+            const headline = sentences.filter((x: string) => !ruleBits.includes(x))[0] || "";
+            return (
+              <>
+                <div className={`verdict ${tone}`}>
+                  <div className="verdict-head">
+                    <ActionBadge action={d.decision_action} />
+                    <div className="verdict-title">{ACTION_META[d.decision_action]?.label || d.decision_action}</div>
+                  </div>
+                  <div className="verdict-sub">{headline}</div>
+                  <div className="verdict-figures">
+                    <div className="vfig"><div className="k">Score</div>
+                      <div className="v">{d.decision_score > 0 ? "+" : ""}{Number(d.decision_score).toFixed(2)}</div></div>
+                    <div className="vfig"><div className="k">Confidence</div>
+                      <div className="v">{pct(d.decision_confidence)}</div></div>
+                    {d.refund_amount != null && (
+                      <div className="vfig"><div className="k">Refund</div>
+                        <div className="v">{fmtINR(d.refund_amount)}</div></div>)}
+                  </div>
+                </div>
+
+                {factors.length > 0 && (
+                  <>
+                    <SectionLabel icon={<ScrollText size={12} />}>What decided it</SectionLabel>
+                    <div className="factors">
+                      {factors
+                        .slice()
+                        .sort((a: any, b: any) => Math.abs(b.contribution) - Math.abs(a.contribution))
+                        .map((f: any) => {
+                          const pctW = Math.min(50, Math.abs(f.signal ?? 0) * 50);
+                          return (
+                            <div className="factor" key={f.dimension}>
+                              <div className="factor-head">
+                                <span className="factor-name">
+                                  {String(f.dimension).replace(/_/g, " ")}</span>
+                                <span className="factor-w">{Math.round((f.weight || 0) * 100)}%</span>
+                              </div>
+                              <div className="factor-bar">
+                                <i className={(f.signal ?? 0) >= 0 ? "pos" : "neg"}
+                                   style={{ width: `${pctW}%` }} />
+                              </div>
+                              <div className="factor-note">{f.note}</div>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </>
+                )}
+
+                {ruleBits.length > 0 && (
+                  <div className="rule-quote">
+                    {ruleBits.map((r: string, i: number) => <div key={i}>{r}</div>)}
+                    <span className="src">Retrieved from the rulebook in force on the
+                      transaction date.</span>
+                  </div>
+                )}
+              </>
+            );
+          })()}
 
           {isAnalyst && decided && (
             <>

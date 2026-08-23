@@ -22,6 +22,12 @@ export default function AnalystDashboard() {
   const [cases, setCases] = useState<any[]>([]);
   const [feedback, setFeedback] = useState<any>(null);
   const [live, setLive] = useState<any[]>([]);
+  // The queue is worked from, not just looked at. A metric that names a number
+  // and cannot show you which cases it counted is a poster, not a tool.
+  const [queueFilter, setQueueFilter] = useState<string>("active");
+  const [q, setQ] = useState("");
+  const [sortKey, setSortKey] = useState<string>("filed_at");
+  const [sortDir, setSortDir] = useState<1 | -1>(-1);
   const nav = useNavigate();
 
   useEffect(() => {
@@ -43,14 +49,74 @@ export default function AnalystDashboard() {
   if (!s || !dist) return <div className="page muted">Loading command center…</div>;
 
   const actionData = dist.by_action.filter((r: any) => r.action !== "PENDING");
-  const catData = dist.by_category.map((r: any) => ({ ...r, name: CAT_NAMES[r.category] || r.category }));
+  // The category chart was labelled with prose names that did not match the
+  // taxonomy anyone reads in the case view. The CODE is the identifier the
+  // analyst, the merchant and the reason-code mapping all share.
+  const typeData = (dist.by_type || []).map((r: any) => ({
+    code: r.internal_type, n: r.n,
+    label: `${r.internal_type} · ${CAT_NAMES[String(r.internal_type).slice(0, 2)] || ""}`,
+  }));
+  // Outcome mix per family: which kinds of dispute the engine can finish, and
+  // which it keeps handing back. That is the question an ops lead actually has.
+  const mixData = (() => {
+    const by: Record<string, any> = {};
+    for (const c of live) {
+      const cat = String(c.internal_type || "").slice(0, 2);
+      if (!cat) continue;
+      by[cat] = by[cat] || { cat, name: CAT_NAMES[cat] || cat, auto: 0, escalated: 0, asked: 0, open: 0 };
+      const a = c.decision_action;
+      if (a === "AUTO_APPROVE" || a === "AUTO_DENY" || a === "REPRESENT") by[cat].auto++;
+      else if (a === "ESCALATE_TO_ANALYST") by[cat].escalated++;
+      else if (a === "REQUEST_MORE_EVIDENCE") by[cat].asked++;
+      else by[cat].open++;
+    }
+    return Object.values(by);
+  })();
+  const resolutionData = (dist.resolution_time || []);
   const confData = ["pending", "<50", "50-60", "60-70", "70-80", "80-90", "90+"]
     .map(b => ({ bucket: b, n: dist.confidence_hist.find((x: any) => x.bucket === b)?.n || 0 }));
-  const compData = ["<50", "50-66", "67-83", "84-99", "100"]
-    .map(b => ({ bucket: b, n: (dist.completeness_hist || []).find((x: any) => x.bucket === b)?.n || 0 }));
   const suspData = ["0-10", "10-20", "20-30", "30-40", "40-50", "50+ (flag)"]
     .map(b => ({ bucket: b, n: (dist.integrity_suspicion_hist || []).find((x: any) => x.bucket === b)?.n || 0 }));
   const trendData = (trend?.daily || []).slice().reverse();
+
+  const AUTO = ["AUTO_APPROVE", "AUTO_DENY", "REPRESENT"];
+  const pick = (f: string) => {
+    setQueueFilter(prev => (prev === f ? "active" : f));
+    setTimeout(() => document.getElementById("queue")?.scrollIntoView(
+      { behavior: "smooth", block: "start" }), 60);
+  };
+
+  const FILTERS: Record<string, { label: string; test: (c: any) => boolean }> = {
+    all:             { label: "Everything",              test: () => true },
+    active:          { label: "Open cases",              test: c => c.status !== "RESOLVED" },
+    escalated:       { label: "Escalated to analyst",    test: c => c.decision_action === "ESCALATE_TO_ANALYST" },
+    auto_unreviewed: { label: "Auto-resolved · unreviewed",
+                       test: c => AUTO.includes(c.decision_action) && c.review_state === "unreviewed" },
+    auto_verified:   { label: "Auto-resolved · verified",
+                       test: c => AUTO.includes(c.decision_action) && c.review_state === "verified" },
+    auto_superseded: { label: "Auto-resolved · superseded",
+                       test: c => AUTO.includes(c.decision_action) && c.review_state === "superseded" },
+    asked:           { label: "Awaiting more evidence",  test: c => c.decision_action === "REQUEST_MORE_EVIDENCE" },
+    collecting:      { label: "Still collecting",        test: c => !c.decision_action },
+  };
+
+  const needle = q.trim().toLowerCase();
+  const queue = live
+    .filter(c => (FILTERS[queueFilter] || FILTERS.active).test(c))
+    .filter(c => !needle || [c.case_no, c.customer_name, c.merchant_name,
+                             c.internal_type, c.reason_code, c.id]
+      .some(v => String(v ?? "").toLowerCase().includes(needle)))
+    .sort((a, b) => {
+      const av = a[sortKey] ?? "", bv = b[sortKey] ?? "";
+      if (typeof av === "number" && typeof bv === "number") return (av - bv) * sortDir;
+      return String(av).localeCompare(String(bv)) * sortDir;
+    });
+
+  const sortBy = (k: string) => {
+    if (k === sortKey) setSortDir(d => (d === 1 ? -1 : 1));
+    else { setSortKey(k); setSortDir(-1); }
+  };
+  const arrow = (k: string) => (sortKey === k ? (sortDir === 1 ? " ▲" : " ▼") : "");
 
   return (
     <div className="page">
@@ -78,12 +144,24 @@ export default function AnalystDashboard() {
         <div className="metric dark"><div className="m-label"><Inbox size={11} /> Total disputes</div>
           <div className="m-value">{s.total_disputes.toLocaleString()}</div>
           <div className="m-sub">{s.decided.toLocaleString()} decided</div></div>
-        <div className="metric"><div className="m-label"><Zap size={11} /> Auto-resolved</div>
-          <div className="m-value">{pct(s.auto_resolution_rate)}</div>
-          <div className="m-sub">{s.auto_resolved.toLocaleString()} cases</div></div>
-        <div className="metric"><div className="m-label"><Flag size={11} /> Escalated</div>
+        {/* Every tile below is a filter. Clicking one scrolls to the queue
+            showing exactly the cases it counted. */}
+        <div className={`metric clickable ${queueFilter === "auto_unreviewed" ? "on" : ""}`}
+             onClick={() => pick("auto_unreviewed")}>
+          <div className="m-label"><Zap size={11} /> Auto-resolved, unreviewed</div>
+          <div className="m-value">{(s.auto_unreviewed ?? 0).toLocaleString()}</div>
+          <div className="m-sub">decided by the engine, no human yet</div></div>
+        <div className={`metric clickable ${queueFilter === "auto_verified" ? "on" : ""}`}
+             onClick={() => pick("auto_verified")}>
+          <div className="m-label"><Zap size={11} /> Auto-resolved, verified</div>
+          <div className="m-value">{(s.auto_verified ?? 0).toLocaleString()}</div>
+          <div className="m-sub">
+            {(s.auto_superseded ?? 0).toLocaleString()} superseded by an analyst</div></div>
+        <div className={`metric clickable ${queueFilter === "escalated" ? "on" : ""}`}
+             onClick={() => pick("escalated")}>
+          <div className="m-label"><Flag size={11} /> Escalated</div>
           <div className="m-value">{s.escalated.toLocaleString()}</div>
-          <div className="m-sub">{pct(s.escalation_rate)} rate</div></div>
+          <div className="m-sub">{(s.escalated_unreviewed ?? 0).toLocaleString()} awaiting a decision</div></div>
         <div className="metric"><div className="m-label"><Store size={11} /> Awaiting merchant</div>
           <div className="m-value">{s.awaiting_merchant.toLocaleString()}</div>
           <div className="m-sub">window open</div></div>
@@ -139,14 +217,16 @@ export default function AnalystDashboard() {
           </div>
         </div>
         <div className="panel">
-          <div className="panel-head"><h3>Dispute categories</h3><span className="hint">internal taxonomy</span></div>
+          <div className="panel-head"><h3>Dispute types</h3><span className="hint">internal taxonomy code</span></div>
           <div style={{ padding: "8px 8px 2px" }}>
             <ResponsiveContainer width="100%" height={188}>
-              <BarChart data={catData} margin={{ top: 6, right: 10, left: -18, bottom: 0 }}>
+              <BarChart data={typeData} margin={{ top: 6, right: 10, left: -18, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#EDF1F6" />
-                <XAxis dataKey="name" tick={AXIS} interval={0} angle={-18} textAnchor="end" height={40} />
+                <XAxis dataKey="code" tick={AXIS} interval={0} angle={-40} textAnchor="end" height={52} />
                 <YAxis tick={AXIS} />
-                <Tooltip />
+                <Tooltip formatter={(v: any) => [v, "disputes"]}
+                         labelFormatter={(c: any) =>
+                           typeData.find((t: any) => t.code === c)?.label || c} />
                 <Bar dataKey="n" name="disputes" fill="#12233D" radius={[3, 3, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
@@ -156,16 +236,25 @@ export default function AnalystDashboard() {
 
       {/* ---------- charts row 2 ---------- */}
       <div className="grid mt" style={{ gridTemplateColumns: "1fr 1fr 1fr" }}>
+        {/* Evidence completeness was dropped: it restated a ratio already
+            implied by every row's status, and answered no question anyone had.
+            What an ops lead actually wants to know is WHICH KINDS of dispute
+            the engine can finish and which it keeps handing back. */}
         <div className="panel">
-          <div className="panel-head"><h3>Evidence completeness</h3><span className="hint">% of required items collected</span></div>
+          <div className="panel-head"><h3>What each family does</h3>
+            <span className="hint">outcome mix by category</span></div>
           <div style={{ padding: "8px 8px 2px" }}>
             <ResponsiveContainer width="100%" height={164}>
-              <BarChart data={compData} margin={{ top: 6, right: 10, left: -18, bottom: 0 }}>
+              <BarChart data={mixData} margin={{ top: 6, right: 10, left: -18, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#EDF1F6" />
-                <XAxis dataKey="bucket" tick={AXIS} />
-                <YAxis tick={AXIS} />
+                <XAxis dataKey="cat" tick={AXIS} />
+                <YAxis tick={AXIS} allowDecimals={false} />
                 <Tooltip />
-                <Bar dataKey="n" name="cases" fill="#1677FF" radius={[3, 3, 0, 0]} />
+                <Legend wrapperStyle={{ fontSize: 10 }} />
+                <Bar dataKey="auto" stackId="a" name="auto-resolved" fill="#0B8F6A" />
+                <Bar dataKey="asked" stackId="a" name="more evidence" fill="#1677FF" />
+                <Bar dataKey="escalated" stackId="a" name="escalated" fill="#C88719" />
+                <Bar dataKey="open" stackId="a" name="still open" fill="#98A2B3" />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -200,52 +289,77 @@ export default function AnalystDashboard() {
         </div>
       </div>
 
-      {/* ---------- live queue: everything the engine is currently holding ---------- */}
-      {(() => {
-        const active = live.filter((c: any) => !c.curated && c.status !== "RESOLVED");
-        const waiting = active.filter((c: any) => !c.decision_action);
-        if (!active.length) return null;
-        return (
-          <div className="panel mt">
-            <div className="panel-head">
-              <h3><Hourglass size={13} /> Live queue</h3>
-              <span className="hint">
-                {active.length} active · {waiting.length} still collecting evidence
-              </span>
-            </div>
-            <table className="table">
-              <thead><tr>
-                <th>Case</th><th>Parties</th><th>Amount</th><th>Filed</th>
-                <th>Engine</th><th>Recommendation</th>
-              </tr></thead>
-              <tbody>
-                {active.map((c: any) => (
-                  <tr key={c.id} onClick={() => nav(`/analyst/case/${c.id}`)}>
-                    <td><div style={{ fontWeight: 650 }}>{c.case_no}</div>
-                        <div className="cell-id">{c.internal_type || "classifying…"}</div></td>
-                    <td><div>{c.customer_name}</div>
-                        <div className="cell-id">vs {c.merchant_name}</div></td>
-                    <td className="num">{fmtINR(c.amount_at_risk || c.amount_inr)}</td>
-                    <td className="small muted">{(c.filed_at || "").slice(0, 10)}</td>
-                    <td>
-                      {c.decision_action
-                        ? <span className="badge tone-green">assessed</span>
-                        : c.status === "AWAITING_EVIDENCE"
-                          ? <span className="badge tone-amber">
-                              <Hourglass size={9} /> {statusLabel(c.status)}
-                            </span>
-                          : <span className="badge tone-blue">
-                              <Loader2 size={9} className="spin" /> {statusLabel(c.status)}
-                            </span>}
-                    </td>
-                    <td><ActionBadge action={c.decision_action} size="sm" /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        );
-      })()}
+      {/* ---------- the queue, worked from ---------- */}
+      <div className="panel mt" id="queue">
+        <div className="panel-head">
+          <h3><Hourglass size={13} /> Case queue</h3>
+          <span className="hint">{queue.length} of {live.length} shown</span>
+        </div>
+        <div className="queue-controls">
+          <input className="qsearch" value={q} placeholder="Search case, cardholder, merchant, type or reason code…"
+                 onChange={e => setQ(e.target.value)} />
+          <select className="qselect" value={queueFilter}
+                  onChange={e => setQueueFilter(e.target.value)}>
+            {Object.entries(FILTERS).map(([k, v]) =>
+              <option key={k} value={k}>{v.label}</option>)}
+          </select>
+          {(queueFilter !== "active" || q) && (
+            <button className="btn btn-ghost btn-sm"
+                    onClick={() => { setQueueFilter("active"); setQ(""); }}>Clear</button>
+          )}
+        </div>
+        {queue.length === 0
+          ? <div className="panel-body muted">Nothing matches that filter.</div>
+          : (
+          <table className="table">
+            <thead><tr>
+              <th onClick={() => sortBy("case_no")} className="sortable">Case{arrow("case_no")}</th>
+              <th onClick={() => sortBy("customer_name")} className="sortable">Parties{arrow("customer_name")}</th>
+              <th onClick={() => sortBy("internal_type")} className="sortable">Type{arrow("internal_type")}</th>
+              <th onClick={() => sortBy("amount_at_risk")} className="sortable">Amount{arrow("amount_at_risk")}</th>
+              <th onClick={() => sortBy("filed_at")} className="sortable">Filed{arrow("filed_at")}</th>
+              <th>Engine</th>
+              <th onClick={() => sortBy("decision_action")} className="sortable">Recommendation{arrow("decision_action")}</th>
+              <th onClick={() => sortBy("review_state")} className="sortable">Review{arrow("review_state")}</th>
+            </tr></thead>
+            <tbody>
+              {queue.map((c: any) => (
+                <tr key={c.id} onClick={() => nav(`/analyst/case/${c.id}`)}>
+                  <td><div style={{ fontWeight: 650 }}>{c.case_no}</div>
+                      <div className="cell-id">{c.id}</div></td>
+                  <td><div>{c.customer_name}</div>
+                      <div className="cell-id">vs {c.merchant_name}</div></td>
+                  <td><div className="mono-cell">{c.internal_type || "—"}</div>
+                      <div className="cell-id">{c.reason_code ? `Amex ${c.reason_code}` : ""}</div></td>
+                  <td className="num">{fmtINR(c.amount_at_risk || c.amount_inr)}</td>
+                  <td className="small muted">{(c.filed_at || "").slice(0, 10)}</td>
+                  <td>
+                    {c.decision_action
+                      ? <span className="badge tone-green">assessed</span>
+                      : c.status === "AWAITING_EVIDENCE"
+                        ? <span className="badge tone-amber">
+                            <Hourglass size={9} /> {statusLabel(c.status)}
+                          </span>
+                        : <span className="badge tone-blue">
+                            <Loader2 size={9} className="spin" /> {statusLabel(c.status)}
+                          </span>}
+                  </td>
+                  <td><ActionBadge action={c.decision_action} size="sm" /></td>
+                  <td>
+                    {c.review_state === "verified"
+                      ? <span className="badge tone-green">verified</span>
+                      : c.review_state === "superseded"
+                        ? <span className="badge tone-amber">superseded</span>
+                        : c.decision_action
+                          ? <span className="badge">needs review</span>
+                          : <span className="cell-id">—</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
 
       {/* ---------- tables row ---------- */}
       <div className="grid mt" style={{ gridTemplateColumns: "1.6fr 1fr" }}>

@@ -48,8 +48,10 @@ export default function CardMemberPortal() {
           <div className="m-value">{decided.length}</div><div className="m-sub">with full reasoning</div></div>
         <div className="metric"><div className="m-label"><Coins size={11} /> Refunds issued</div>
           <div className="m-value">{fmtINR(refunds)}</div><div className="m-sub">approved claims</div></div>
-        <div className="metric"><div className="m-label"><ShieldCheck size={11} /> Fairness</div>
-          <div className="m-value" style={{ fontSize: 13, paddingTop: 4 }}>Same reasoning,<br />both sides</div></div>
+        {/* The 'Fairness' tile was removed. A customer wants to know what is
+            happening to their money; a system that advertises its own fairness
+            invites the question of why it needed saying. It is demonstrated by
+            the counterfactual check in the case view, not asserted here. */}
       </div>
 
       <div className="panel">

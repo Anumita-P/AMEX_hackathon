@@ -69,6 +69,32 @@ def summary(_: Actor = Depends(_analyst)):
     integrity_flags = db.q1(conn, "SELECT COUNT(*) n FROM disputes WHERE integrity_flag=1")["n"]
     merchant_responded = db.q1(conn, "SELECT COUNT(*) n FROM disputes WHERE merchant_responded=1")["n"]
     fb = db.q1(conn, "SELECT COUNT(*) n, COALESCE(AVG(agreement),0) agr FROM feedback")
+
+    # An automated outcome nobody has checked and one an analyst has confirmed
+    # are different objects to an operations team. "auto-resolved 20%" was
+    # mixing them, so the queue could not answer the question that actually
+    # drives the day: what still needs a human?
+    AUTO = "('AUTO_APPROVE','AUTO_DENY','REPRESENT')"
+    reviewed = db.q1(conn, f"""
+        SELECT
+          COALESCE(SUM(CASE WHEN a.state='verified'   THEN 1 ELSE 0 END),0) verified,
+          COALESCE(SUM(CASE WHEN a.state='superseded' THEN 1 ELSE 0 END),0) superseded,
+          COALESCE(SUM(CASE WHEN a.state IS NULL      THEN 1 ELSE 0 END),0) unreviewed
+        FROM disputes d
+        LEFT JOIN (
+          SELECT dispute_id,
+                 CASE WHEN SUM(CASE WHEN lower(action_taken) IN ('override','modify')
+                                    THEN 1 ELSE 0 END) > 0 THEN 'superseded'
+                      WHEN SUM(CASE WHEN lower(action_taken)='accept'
+                                    THEN 1 ELSE 0 END) > 0 THEN 'verified' END state
+          FROM analyst_actions GROUP BY dispute_id
+        ) a ON a.dispute_id = d.id
+        WHERE d.decision_action IN {AUTO}""")
+    esc_unreviewed = db.q1(conn, """
+        SELECT COUNT(*) n FROM disputes d
+        WHERE d.decision_action='ESCALATE_TO_ANALYST'
+          AND NOT EXISTS (SELECT 1 FROM analyst_actions a WHERE a.dispute_id=d.id)""")["n"]
+
     return {
         "synthetic_data": True,
         "total_disputes": total,
@@ -86,6 +112,11 @@ def summary(_: Actor = Depends(_analyst)):
         "feedback_records": fb["n"],
         "analyst_agreement_rate": round(fb["agr"], 3),
         "analyst_hours_saved_est": round(auto * 22 / 60),
+        # The three buckets the queue is actually worked from.
+        "auto_verified": reviewed["verified"],
+        "auto_superseded": reviewed["superseded"],
+        "auto_unreviewed": reviewed["unreviewed"],
+        "escalated_unreviewed": esc_unreviewed,
         "note": "Synthetic prototype data - figures demonstrate the mechanism, not real performance.",
     }
 

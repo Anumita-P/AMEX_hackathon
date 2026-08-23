@@ -89,7 +89,41 @@ def list_cases(conn, portal: str | None = None, curated_only: bool = False,
     sql += " ORDER BY d.curated DESC, d.filed_at DESC LIMIT 400"
     rows = db.q(conn, sql, tuple(params))
     _attach_response_window(rows)
+    _attach_review_state(conn, rows)
     return [pii.project_list_row(r, actor) for r in rows]
+
+
+def _attach_review_state(conn, rows: list[dict]) -> None:
+    """Has a human looked at this decision, and did they agree?
+
+    An automated outcome nobody has checked and one an analyst has confirmed are
+    very different objects to an operations team, and the queue could not tell
+    them apart - so "auto-resolved: 20%" mixed decisions that had been reviewed
+    with decisions that had merely happened. Three states:
+
+        verified    an analyst accepted the engine's decision
+        superseded  an analyst overrode or modified it
+        unreviewed  no human has looked at it yet
+
+    Read from `analyst_actions`, which already records every one of them with a
+    mandatory reason; nothing new is stored.
+    """
+    if not rows:
+        return
+    seen: dict[str, str] = {}
+    try:
+        for a in db.q(conn, "SELECT dispute_id, action_taken FROM analyst_actions "
+                            "ORDER BY created_at ASC"):
+            taken = (a.get("action_taken") or "").lower()
+            if taken in ("override", "modify"):
+                seen[a["dispute_id"]] = "superseded"
+            elif taken == "accept" and seen.get(a["dispute_id"]) != "superseded":
+                seen[a["dispute_id"]] = "verified"
+    except Exception:
+        return
+    for r in rows:
+        r["review_state"] = (seen.get(r["id"])
+                             or ("unreviewed" if r.get("decision_action") else "pending"))
 
 
 def _attach_response_window(rows: list[dict]) -> None:

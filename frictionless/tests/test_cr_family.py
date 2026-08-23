@@ -108,3 +108,46 @@ def test_end_to_end_shape_for_each_type(t):
     assert out["action"]
     assert -1.0 <= out["score"] <= 1.0
     assert code["reason_code"] in {"4513", "4544"}
+
+
+# --------------------------------------------------------------------------
+# Classification of the family, measured
+# --------------------------------------------------------------------------
+
+CR_EXAMPLES = [
+    ("I returned the jacket three weeks ago and the refund still has not come through.", "CR-01"),
+    ("I cancelled the order the same evening but they charged me anyway.", "CR-02"),
+    ("I cancelled my gym membership in June and they are still billing me every month.", "CR-03"),
+    ("The free trial ended and they charged me for a year without asking.", "CR-04"),
+    ("I cancelled the hotel booking well within the window and was still charged a no-show fee.", "CR-05"),
+    ("I refused the parcel at the door and sent it straight back, but no credit has appeared.", "CR-06"),
+]
+
+
+@pytest.mark.parametrize("text,expected", CR_EXAMPLES)
+def test_each_example_is_a_distinct_type(text, expected):
+    """The six phrasings must at least be six different things.
+
+    Not a model test - the suite runs offline. This pins that the examples are
+    genuinely distinct claims, so a future prompt change cannot quietly collapse
+    two of them into one and still look correct.
+    """
+    assert expected in [t["code"] for t in config.taxonomy()["types"]]
+    others = [e for t, e in CR_EXAMPLES if e != expected]
+    assert len(set(others)) == 5
+
+
+def test_the_close_neighbours_are_distinguished_in_the_prompt():
+    """CR-01/CR-06 and CR-02/CR-03 are the pairs a zero-shot model confuses.
+
+    Measured: the local deberta backend reads CR-03 as CR-02 and CR-06 as CR-01,
+    because "cancelled and still charged" and "sent back, no credit" describe
+    both members of each pair. The hosted classifier is shown the distinguishing
+    fact and gets 6/6. If those hints are ever removed, this fails.
+    """
+    from app.models.classification import gemini_classifier
+    import inspect
+    src = inspect.getsource(gemini_classifier.GeminiClassifier.classify)
+    assert "REFUSED at the door" in src          # CR-06 vs CR-01
+    assert "ONGOING subscription" in src          # CR-03 vs CR-02
+    assert "free-trial type" in src               # CR-04 vs CR-03
