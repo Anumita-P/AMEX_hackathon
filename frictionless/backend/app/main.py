@@ -20,7 +20,7 @@ from fastapi.responses import FileResponse
 
 from . import config, db
 from .routers import (health, cases, pipeline, evidence, merchant, analyst,
-                      analytics, meta, reports, auth)
+                      analytics, meta, reports, auth, rules_review)
 
 app = FastAPI(
     title="Frictionless - Dispute & Chargeback Resolution",
@@ -39,7 +39,7 @@ app.add_middleware(
 
 for r in (health.router, auth.router, cases.router, pipeline.router, evidence.router,
           merchant.router, analyst.router, analytics.router, meta.router,
-          reports.router):
+          reports.router, rules_review.router):
     app.include_router(r)
 
 # Synthetic demo evidence (images + document previews)

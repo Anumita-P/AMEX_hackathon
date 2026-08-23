@@ -4,7 +4,7 @@ import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell,
   CartesianGrid, AreaChart, Area, Legend,
 } from "recharts";
-import { Inbox, Zap, Flag, Store, Coins, ShieldAlert, Download, Hourglass, Loader2 } from "lucide-react";
+import { BookOpen, Inbox, Zap, Flag, Store, Coins, ShieldAlert, Download, Hourglass, Loader2 } from "lucide-react";
 import { api, fmtINR, pct, ACTION_META, statusLabel } from "../api";
 import { ActionBadge } from "../components/shared";
 
@@ -63,6 +63,12 @@ export default function AnalystDashboard() {
           <a className="btn btn-ghost" href={api.reportUrl("/api/reports/disputes.csv")}>
             <Download size={14} /> Export report (CSV)
           </a>
+          {/* Evidence requirements are the setting that decides whether a
+              dispute can auto-resolve. This is where they are checked
+              against the published rulebook rather than trusted. */}
+          <Link to="/analyst/rules" className="btn btn-ghost">
+            <BookOpen size={14} /> Rulebook review
+          </Link>
           <Link to="/demo" className="btn btn-run"><Zap size={14} /> Run Live Demo</Link>
         </div>
       </div>

@@ -121,6 +121,18 @@ def evidence_rules() -> dict:
     return _evidence_rules
 
 
+def reload_evidence_rules() -> dict:
+    """Drop the cached matrix so a promotion takes effect without a restart.
+
+    The analyst review screen writes evidence_rules.yaml at runtime; without
+    this the process would keep serving the copy it read at boot and the
+    reviewer would see their own change ignored.
+    """
+    global _evidence_rules
+    _evidence_rules = None
+    return evidence_rules()
+
+
 def decision_config() -> dict:
     global _decision
     if _decision is None:
