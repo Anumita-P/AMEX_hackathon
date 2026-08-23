@@ -65,6 +65,10 @@ def evidence_request(case_id: str, actor: Actor = Depends(resolve_actor)):
     rows = db.q(conn, "SELECT * FROM evidence WHERE dispute_id=?", (case_id,))
     for r in rows:
         r["data"] = db.jloads(r["data_json"])
+        # The stored analysis carries the misfiling verdict. Without parsing it
+        # here the endpoint could not see that a document had been rejected, so
+        # the one item worth asking for was the one item it never listed.
+        r["ai"] = db.jloads(r["ai_analysis_json"])
     collection = evidence_engine.collect(required, rows)
 
     def owed_by(entry: dict) -> str:
@@ -74,7 +78,16 @@ def evidence_request(case_id: str, actor: Actor = Depends(resolve_actor)):
                 else "card_member" if actor.is_card_member else None)
 
     def mine(entry: dict) -> bool:
-        return audience is None or owed_by(entry) == audience
+        if audience is None:
+            return True
+        src = owed_by(entry)
+        # Network-sourced records - authorisation logs, settlement status,
+        # processor extracts - are held by the merchant's acquirer, and in
+        # practice the merchant is the party who produces them. Filtering them
+        # out left billing disputes with items nobody could ever upload.
+        if audience == "merchant" and src == "network":
+            return True
+        return src == audience
 
     outstanding = [{
         "item": m["item"],
@@ -86,11 +99,53 @@ def evidence_request(case_id: str, actor: Actor = Depends(resolve_actor)):
         "answers": m.get("answers") or [],
     } for m in collection["missing"] if mine(m)]
 
+    def _rejected(entry: dict) -> dict | None:
+        """Was what arrived actually the document it was filed as?"""
+        for ev in entry.get("evidence") or []:
+            ai = db.jloads(ev.get("ai_analysis_json")) or {}
+            d = ai.get("document") or {}
+            bad = d.get("misfiled") or d.get("contradicted")
+            if bad:
+                return bad
+        return None
+
     supplied = [{
         "item": a["item"], "label": a["item"].replace("_", " "),
         "owed_by": owed_by(a), "count": len(a.get("evidence") or []),
         "satisfied_by": a.get("satisfied_by"),
+        # Everything supplied can be replaced - people attach the wrong file, and
+        # until now the only way to correct it was to have never made the mistake.
+        "replaceable": True,
+        # And when the file was not the document it claimed to be, say so here
+        # rather than only in a notification the merchant may never open.
+        "rejected": _rejected(a),
     } for a in collection["available"] if mine(a)]
+
+    # When the engine has asked for more evidence, say what it is asking for.
+    # Requirements can be complete and the decision still turn on something that
+    # is on file but unverified - "card member wins once they prove it" - and
+    # that is exactly the case where both portals used to show "evidence
+    # requested" over an empty list.
+    if (dispute.get("decision_action") == "REQUEST_MORE_EVIDENCE"
+            and not outstanding):
+        from ..engines import decision as _decision
+        already = {o["item"] for o in outstanding}
+        for ask in _decision.requestable(collection, rows):
+            if ask["item"] in already or not mine({"source": ask["source"]}):
+                continue
+            entry = next((a for a in collection["available"]
+                          if a["item"] == ask["item"]), {})
+            outstanding.append({
+                "item": ask["item"],
+                "label": ask["item"].replace("_", " "),
+                "kind": entry.get("kind"),
+                "critical": ask["critical"],
+                "owed_by": ask["source"],
+                "answers": entry.get("answers") or [],
+                # Say WHY it is being asked for again, so re-uploading the same
+                # file does not look like the only option.
+                "strengthens": ask["why"],
+            })
 
     total = len(outstanding) + len(supplied)
     return {

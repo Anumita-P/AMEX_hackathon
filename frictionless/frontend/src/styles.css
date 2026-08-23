@@ -582,3 +582,16 @@ code, .mono { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo
   background: #fff; border: 1px solid #CDD5F8; border-radius: 4px;
   padding: 1px 5px; color: var(--blue-deep); font-size: 12px;
 }
+
+/* a document that was not what it claimed to be */
+.evreq.rejected { background: var(--red-soft); border-radius: var(--r-sm); padding-left: 9px; }
+.evreq.rejected .evreq-label { color: var(--red); }
+.evreq.rejected .evreq-why b { color: var(--red); }
+
+/* a request that has since been answered */
+.bell-item.done .bell-title, .bell-item.done .bell-body { opacity: .55; }
+.bell-done {
+  float: right; font-size: 9.5px; font-weight: 700; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--green);
+  background: var(--green-soft); border-radius: 99px; padding: 1px 7px;
+}

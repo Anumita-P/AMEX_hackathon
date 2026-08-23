@@ -87,6 +87,11 @@ def upload_receipt(body: UploadIn, actor: Actor = Depends(resolve_actor)):
               after={"evidence_id": eid, "filename": body.filename,
                      "storage": "encrypted-at-rest"}, reason="Receipt upload")
 
+    # The request for this item has been answered - retire it, so the alert
+    # telling them to send it stops sitting in their feed after they have.
+    from ..services import notifications
+    notifications.resolve_for_item(conn, body.dispute_id, body.item)
+
     # Every upload may be the one that completes the picture. Checking here is
     # what makes the wait end by itself: nobody has to notice that the last
     # photograph arrived and press something.

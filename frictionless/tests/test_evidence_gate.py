@@ -299,3 +299,230 @@ def test_typing_a_seeded_merchant_name_lands_in_their_real_portal(client):
     notes = client.get("/api/notifications", headers=_hdr(mtok)).json()["notifications"]
     mine = [n for n in notes if n["dispute_id"] == filed["id"]]
     assert mine and mine[0]["action_url"].startswith("/merchant/case/")
+
+
+def test_document_parsing_survives_a_malformed_page():
+    """A document that cannot be parsed must yield no fields, never an exception.
+
+    "corner protectors, foam on all six faces" crashed the parser: the "rs,"
+    inside "protectors," matched the Rupee abbreviation, the capture group took
+    the bare comma, and float("") raised — inside the resolution pipeline, on a
+    real merchant upload.
+    """
+    from app.ocr import fields as ocr_fields
+
+    text = ("PRE-DISPATCH INSPECTION CERTIFICATE  Packaging: Retail box inside "
+            "double-wall carton, 30mm foam on all six faces, corner protectors, "
+            "fitted.  Released for dispatch: 22 Aug 2026")
+    f = ocr_fields.parse(text)          # must not raise
+    assert f.amounts == [], "a word ending in 'rs,' is not a currency amount"
+    assert f.doc_type == "qc_record", \
+        "PRE-DISPATCH INSPECTION CERTIFICATE is a QC record by any other name"
+
+
+def test_a_sku_with_single_character_segments_is_read():
+    """`SKU-P-N2fc9e3` is the format this system's own intake generates.
+
+    The label-anchored pattern required two or more characters per segment, so a
+    document printing the correct SKU under a correct label was read as having
+    no SKU at all — it could neither corroborate nor contradict the order.
+    """
+    from app.ocr import fields as ocr_fields
+
+    f = ocr_fields.parse("Item: Samsung Galaxy A22  SKU: SKU-P-N2fc9e3")
+    assert f.skus == ["SKU-P-N2fc9e3"]
+    assert "sku" in f.anchored, "a labelled SKU must be anchored, so it can assert a mismatch"
+
+    # and the ordinary catalogue form still works
+    g = ocr_fields.parse("Item Code: ELM-LPX-14-GRY")
+    assert g.skus == ["ELM-LPX-14-GRY"]
+
+
+def test_identical_values_in_different_case_are_not_a_contradiction():
+    """A correct document must never be scored as contradicting the order.
+
+    The record is upper-cased before comparison but the value read off the page
+    is not, so a QC certificate printing the exact SKU on the order was reported
+    as "document lists SKU-P-N2fc9e3; the order was SKU-P-N2FC9E3" — the same
+    string — and corroboration went to -1.00 against a merchant who had supplied
+    precisely the right paperwork.
+    """
+    from app.ocr import fields as ocr_fields
+    from app.ocr import verify as ocr_verify
+
+    # A REAL catalogue code. The original fixture used "SKU-P-N2fc9e3", which is
+    # the placeholder shape intake used to mint - now correctly reported absent
+    # rather than compared, so it could no longer exercise case-insensitivity.
+    f = ocr_fields.parse("Item: Samsung Galaxy A22  SKU: sm-a22-blk-64  "
+                         "Auth code AUTH-6df8af")
+    v = ocr_verify.verify(f, {"auth_code": "AUTH-6DF8AF"},
+                          {"sku": "SM-A22-BLK-64"}, None, 1.0)
+    by = {c.name: c for c in v.checks}
+    assert by["sku"].result == "match", by["sku"].detail
+    assert by["auth_code"].result == "match", by["auth_code"].detail
+    assert v.corroboration > 0
+
+
+def test_more_evidence_is_never_requested_when_there_is_none_left_to_ask_for():
+    """REQUEST_MORE_EVIDENCE has to be able to name what it wants.
+
+    The action came straight out of the score band with no check that anything
+    was outstanding, so a case where both parties had supplied every required
+    item - and the balance simply landed between 0.20 and 0.40 - was told
+    "evidence requested", with an empty list under it in both portals. The system
+    asking for something it could not identify, from people who had already sent
+    everything.
+
+    Swept across severities and strengths so the assertion does not depend on one
+    fixture happening to land in the band.
+    """
+    from app.engines import decision
+
+    required = [{"item": "customer_photo", "source": "card_member", "critical": True},
+                {"item": "merchant_qc_record", "source": "merchant", "critical": False}]
+    seen_band, checked = False, 0
+    for severity, sev_score in (("minor", 0.25), ("moderate", 0.6), ("severe", 0.9)):
+        for strength in (0.3, 0.5, 0.7, 0.9):
+            for conf in (0.5, 0.8, 0.95):
+                scored = [
+                    {"id": "EV-1", "item": "customer_photo", "kind": "image",
+                     "source": "card_member", "verified": 1, "strength": strength,
+                     "critical": True, "data": {},
+                     "ai": {"verification": {"match": True, "category_consistent": True},
+                            "damage": {"damaged": True, "severity": severity,
+                                       "severity_score": sev_score, "confidence": conf}}},
+                    {"id": "EV-2", "item": "merchant_qc_record", "kind": "document",
+                     "source": "merchant", "verified": 1, "strength": 0.68,
+                     "critical": False, "data": {}},
+                ]
+                collection = {"required": required, "available": list(required),
+                              "missing": [], "missing_critical": [],
+                              "weighted_completeness": 1.0, "completeness": 1.0}
+                out = decision.run("QD", scored, collection,
+                                   {"flag": False, "suspicion_score": 0.0},
+                                   {"confidence": 0.8}, {"claim": "damage"})
+                checked += 1
+                if 0.20 <= out["score"] < 0.40:
+                    seen_band = True
+                    assert out["action"] == "ESCALATE_TO_ANALYST", (
+                        f"score {out['score']:.3f} with nothing outstanding must "
+                        f"escalate, got {out['action']}")
+                    assert out["requirements_exhausted"], "and the reason must be stated"
+                assert out["action"] != "REQUEST_MORE_EVIDENCE", (
+                    f"nothing is missing, so nothing can be requested "
+                    f"(score {out['score']:.3f})")
+
+    assert checked > 0
+    assert seen_band, "the sweep never produced a score in the request-evidence band"
+
+
+def test_more_evidence_is_still_requested_when_something_is_actually_missing():
+    """The action must survive where it makes sense."""
+    from app.engines import decision
+
+    required = [{"item": "customer_photo", "source": "card_member", "critical": True},
+                {"item": "merchant_qc_record", "source": "merchant", "critical": False}]
+    scored = [{"id": "EV-1", "item": "customer_photo", "kind": "image",
+               "source": "card_member", "verified": 1, "strength": 0.5,
+               "critical": True, "data": {},
+               "ai": {"verification": {"match": True, "category_consistent": True},
+                      "damage": {"damaged": True, "severity": "minor",
+                                 "severity_score": 0.25, "confidence": 0.5}}}]
+    collection = {"required": required, "available": [required[0]],
+                  "missing": [required[1]], "missing_critical": [],
+                  "weighted_completeness": 0.5, "completeness": 0.5}
+    out = decision.run("QD", scored, collection,
+                       {"flag": False, "suspicion_score": 0.0},
+                       {"confidence": 0.8}, {"claim": "damage"})
+    assert not out["requirements_exhausted"], \
+        "the merchant QC record is outstanding, so there is something to ask for"
+
+
+def test_a_photograph_filed_as_a_document_is_not_evidence():
+    """A passport photo uploaded into the return-policy slot scored 0.65.
+
+    OCR read it and reported char_count=0, confidence=0.0, doc_type=None — the
+    reader said as plainly as it can that this is not a document — and the item
+    still took the flat base reliability for "return_policy", because the score
+    came from the item's NAME and the reading was never consulted.
+    """
+    from app.engines import document_engine, scoring
+
+    verdict = document_engine.misfiling("return_policy", None, readable=False, char_count=0)
+    assert verdict and verdict["problem"] == "not_a_document"
+
+    ev = {"item": "return_policy", "kind": "upload", "source": "merchant",
+          "verified": 0, "critical": False,
+          "doc": {"available": True, "adjustment": 0.0, "misfiled": verdict}}
+    assert scoring.score_item(ev)["strength"] <= 0.15, \
+        "a file that is not a document cannot carry a document's reliability"
+
+    # A real policy is unaffected.
+    assert document_engine.misfiling("return_policy", "return_policy",
+                                     readable=True, char_count=600) is None
+    # And a document filed under the wrong item is caught too.
+    wrong = document_engine.misfiling("return_policy", "delivery_record",
+                                      readable=True, char_count=600)
+    assert wrong and wrong["problem"] == "wrong_document"
+
+
+def test_junk_in_the_burden_document_does_not_discharge_the_burden():
+    """Uploading anything at all must not satisfy the merchant's obligation."""
+    from app.engines import decision, scoring
+
+    def run(misfiled):
+        rows = [
+            {"id": "E1", "item": "customer_damage_photo", "kind": "upload",
+             "source": "card_member", "verified": 0, "critical": True, "data": {},
+             "ai": {"verification": {"match": True, "category_consistent": True,
+                                     "similarity": 0.42},
+                    "damage": {"damaged": True, "severity": "severe",
+                               "severity_score": 0.9, "confidence": 0.99}}},
+            {"id": "E2", "item": "customer_statement", "kind": "structured",
+             "source": "card_member", "verified": 1, "critical": True,
+             "data": {"timely_filing": True}},
+            {"id": "E3", "item": "merchant_packaging_qc", "kind": "upload",
+             "source": "merchant", "verified": 0, "critical": False, "data": {},
+             "doc": {"available": True, "adjustment": 0.0,
+                     "misfiled": {"problem": "not_a_document",
+                                  "detail": "no text found"} if misfiled else None}},
+        ]
+        required = [{"item": "customer_damage_photo", "source": "card_member", "critical": True},
+                    {"item": "customer_statement", "source": "card_member", "critical": True},
+                    {"item": "merchant_packaging_qc", "source": "merchant", "critical": False}]
+        collection = {"required": required, "available": required, "missing": [],
+                      "missing_critical": [], "weighted_completeness": 1.0,
+                      "completeness": 1.0}
+        return decision.run("QD", scoring.score_all(rows), collection,
+                            {"flag": False, "suspicion_score": 0.0},
+                            {"confidence": 0.85}, {"claim": "damage"})
+
+    good = run(False)
+    junk = run(True)
+    assert good["contributions"]["merchant_documentation"]["signal"] < 0, \
+        "a real QC record discharges the burden and leans to the merchant"
+    assert junk["contributions"]["merchant_documentation"]["signal"] > 0, \
+        "junk does not discharge it, and the burden then leans to the card member"
+    assert junk["score"] > good["score"]
+
+
+def test_a_minted_placeholder_is_never_a_contradiction():
+    """Free-text intake has no SKU, and inventing one poisons every comparison.
+
+    Intake minted "SKU-P-N635757" from the product id. It looks exactly like a
+    catalogue code, so a merchant's genuine "BT-BOAT-NVY-09" was reported as
+    CONTRADICTING the order - against a string the system had invented seconds
+    earlier and no merchant could ever print. Once contradictions became
+    decisive, every free-text dispute auto-approved on that phantom.
+    """
+    from app.ocr import fields as ocr_fields
+    from app.ocr import verify as ocr_verify
+
+    assert ocr_verify.is_placeholder("SKU-P-N635757")
+    assert not ocr_verify.is_placeholder("BT-BOAT-NVY-09")
+
+    f = ocr_fields.parse("Item: Bata boat shoe  SKU: BT-BOAT-NVY-09")
+    v = ocr_verify.verify(f, {}, {"sku": "SKU-P-N635757"}, None, 1.0)
+    sku = next(c for c in v.checks if c.name == "sku")
+    assert sku.result == "not_present", \
+        "a genuine catalogue code cannot contradict a placeholder we invented"

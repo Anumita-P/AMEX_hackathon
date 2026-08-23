@@ -120,8 +120,29 @@ def _qd_merchant_docs(items: dict, required_merchant: list[str]) -> tuple[float,
     So the mapping now matches the stated burden: nothing produced leans toward
     the card member, a complete answer leans toward the merchant.
     """
-    provided = [i for i in required_merchant if items.get(i)]
-    ratio = len(provided) / len(required_merchant) if required_merchant else 1.0
+    # A document that is not the document it was filed as has not been provided.
+    # Counting it satisfied the merchant's burden with a file that answers
+    # nothing - a passport photograph in the return-policy slot was read as zero
+    # characters and still counted towards "documentation provided".
+    def _usable(item: str) -> bool:
+        best = _best(items.get(item, []))
+        if not best:
+            return False
+        doc = best.get("doc") or ((best.get("ai") or {}).get("document")) or {}
+        return not (doc.get("misfiled") or doc.get("contradicted"))
+
+    provided = [i for i in required_merchant if _usable(i)]
+    rejected = [i for i in required_merchant if items.get(i) and not _usable(i)]
+
+    # Coverage is weighted by how good each document actually is, not by how many
+    # arrived. Counting 1/1 treated a crisp, corroborated QC record and a barely
+    # legible one as the same answer to the same question - and the per-item
+    # strength the interface displays so prominently was, for this dimension,
+    # decoration. `quality` normalises a strength against what a sound example of
+    # that document type scores, so a full-quality document still counts as one.
+    from . import scoring as _scoring
+    covered = sum(_scoring.quality(_best(items.get(i, []))) for i in provided)
+    ratio = covered / len(required_merchant) if required_merchant else 1.0
 
     contradict = any((_ai_flag(_best(items.get(i, [])), "damage.product_consistent") is False)
                      for i in provided)
@@ -133,36 +154,103 @@ def _qd_merchant_docs(items: dict, required_merchant: list[str]) -> tuple[float,
         # the strongest thing in this dimension, whatever the coverage ratio.
         return 0.85, "merchant's own records contradict the merchant position"
 
+    # A QC record that PASSES the item but describes packaging that would not
+    # survive transit does not discharge a transit-damage burden. Both versions
+    # of the certificate say "no cracks, chips or pressure marks"; only one says
+    # the phone then went into a double-wall carton with foam and corner
+    # protectors. Reading only the pass/fail treated them as the same document.
+    for item in provided:
+        said = _claims(_best(items.get(item, [])))
+        if "packaging_inadequate" in said:
+            c = said["packaging_inadequate"]
+            return 0.55, (f"the merchant's own QC record describes packaging "
+                          f"inadequate for transit (\u201c{c['source'][:60]}\u201d)")
+        if "item_inspected_undamaged" in said and "protective_packaging" not in said:
+            return 0.20, ("the QC record confirms the item was undamaged at "
+                          "inspection but does not evidence protective packaging, "
+                          "so it does not address damage in transit")
+
     # ratio 0.0 -> +0.80  burden not discharged, leans to the card member
     # ratio 1.0 -> -0.70  burden discharged, leans to the merchant
     s = 0.80 - 1.50 * ratio
     if not required_merchant:
         note = "no merchant documentation required for this dispute type"
+    elif rejected and not provided:
+        note = (f"the {len(rejected)} document(s) submitted were rejected - not the "
+                f"document type filed, or contradicting the transaction record - so "
+                f"the burden of proof is not discharged")
     elif not provided:
         note = (f"merchant provided none of the {len(required_merchant)} required "
                 f"document(s) - burden of proof not discharged")
     else:
         note = (f"merchant documentation {len(provided)}/{len(required_merchant)} "
-                f"provided")
+                f"provided" + ("" if ratio > 0.85 else
+                               f", at {ratio:.0%} of the quality expected"))
     return _clip(s), note
+
+
+def _claims(ev: dict | None) -> dict:
+    """Claim verdicts read off a document, keyed for lookup. Empty when the
+    document was not read or said nothing confidently."""
+    if not ev:
+        return {}
+    doc = ev.get("doc") or ((ev.get("ai") or {}).get("document")) or {}
+    reading = doc.get("claims") or {}
+    return {c["key"]: c for c in reading.get("claims", []) if c.get("entailed")}
 
 
 def _qd_delivery(items: dict) -> tuple[float, str]:
     dc = _best(items.get("delivery_confirmation", []))
-    if dc and dc.get("verified"):
+    if not dc:
+        return -0.20, "no delivery record"
+
+    # What the delivery note actually says, not merely that one exists. Two
+    # slips read at the same OCR confidence used to score identically: one
+    # recording a parcel signed for in person and sealed, the other recording it
+    # left at the door unattended and crushed on arrival.
+    said = _claims(dc)
+    if "damage_noted_on_arrival" in said:
+        c = said["damage_noted_on_arrival"]
+        return 0.65, (f"the delivery record itself notes damage on arrival "
+                      f"(\u201c{c['source'][:70]}\u201d)")
+    if "left_unattended" in said:
+        c = said["left_unattended"]
+        return 0.45, (f"parcel left unattended with no one to check its condition "
+                      f"(\u201c{c['source'][:70]}\u201d)")
+    if "condition_checked" in said and "signed_for" in said:
+        return -0.35, ("delivery signed for in person and the parcel recorded as "
+                       "sealed and undamaged at handover")
+    if "condition_checked" in said:
+        return -0.20, "parcel recorded as sealed and undamaged at handover"
+
+    if dc.get("verified"):
         return 0.20, "delivery confirmed to correct address (does not address condition)"
-    if dc:
-        return 0.05, "delivery record present, unverified"
-    return -0.20, "no delivery record"
+    return 0.05, "delivery record present, unverified"
 
 
 def _qd_return_policy(items: dict) -> tuple[float, str]:
     pol = _best(items.get("return_policy", []))
     if not pol:
         return 0.0, "no return policy on file"
-    if (pol.get("data") or {}).get("supports_claim"):
-        return 0.60 if not (pol.get("data") or {}).get("strong") else 0.75, \
+    data = pol.get("data") or {}
+    if data.get("supports_claim"):
+        return 0.60 if not data.get("strong") else 0.75, \
             "merchant's own return policy supports the claim"
+    # "supports_claim" is a structured field that only curated evidence carries.
+    # An uploaded policy document has none, and the previous code read that
+    # absence as a positive finding - "return policy does not cover this claim",
+    # -0.10 against the card member - for a document nobody had opened. Not
+    # knowing what a policy says is not the same as knowing it says no.
+    said = _claims(pol)
+    if "covers_transit_damage" in said:
+        c = said["covers_transit_damage"]
+        return 0.60, (f"the merchant's own policy covers transit damage "
+                      f"(\u201c{c['source'][:70]}\u201d)")
+    if "excludes_damage" in said:
+        return -0.20, "the merchant's published policy excludes damaged items"
+    if data.get("supports_claim") is None:
+        return 0.0, ("return policy on file but its terms have not been read - "
+                     "no inference drawn either way")
     return -0.10, "return policy does not cover this claim"
 
 
@@ -223,6 +311,22 @@ def _nr_txn_context(items: dict, ctx: dict) -> tuple[float, str]:
 def _ba_transaction_pattern(items: dict, ctx: dict) -> tuple[float, str]:
     tr = _best(items.get("transaction_records", []))
     data = (tr.get("data") if tr else None) or {}
+
+    # Read the statement, not just its structured twin. `duplicate_detected` is a
+    # field only seeded evidence carries; a merchant who uploads their actual
+    # processor extract sets nothing, so forty percent of a billing decision sat
+    # at zero however plainly the document showed two charges for one order.
+    said = _claims(tr) or _claims(_best(items.get("order_records", [])))
+    if "duplicate_charge" in said and "charges_are_distinct" not in said:
+        c = said["duplicate_charge"]
+        if "reversal_issued" in said:
+            return 0.20, ("the record shows a duplicate charge and a reversal already "
+                          "issued")
+        return 0.90, (f"the merchant's own record shows the same order charged twice "
+                      f"(\u201c{c['source'][:70]}\u201d)")
+    if "charges_are_distinct" in said:
+        return -0.45, "the record shows the two charges are for separate orders"
+
     if data.get("duplicate_detected"):
         return 0.95, ("duplicate pattern: same merchant, same amount, "
                       f"{data.get('delta_seconds', 'near-identical')}s apart, single order reference")
@@ -234,6 +338,16 @@ def _ba_transaction_pattern(items: dict, ctx: dict) -> tuple[float, str]:
 def _ba_network_records(items: dict) -> tuple[float, str]:
     auth = _best(items.get("authorization_records", []))
     settle = _best(items.get("settlement_status", []))
+
+    # Read an uploaded authorisation log, not only its seeded structured twin.
+    said = _claims(auth)
+    if "two_authorisations_one_order" in said:
+        c = said["two_authorisations_one_order"]
+        if "reversal_issued" in said:
+            return -0.30, "two authorisations were taken, and one has been reversed"
+        return 0.80, (f"the authorisation log shows two authorisations against a "
+                      f"single order (\u201c{c['source'][:64]}\u201d)")
+
     if auth and (auth.get("data") or {}).get("two_authorizations_one_order"):
         return 0.80, "network records show two authorizations for one order"
     if settle:
@@ -491,6 +605,64 @@ _DIMENSION_ITEMS = {
 }
 
 
+def requestable(collection: dict, evidence_bundle: list[dict]) -> list[dict]:
+    """What "more evidence" would actually mean on this case.
+
+    REQUEST_MORE_EVIDENCE has to be able to name what it wants, or the portals
+    show "evidence requested" over an empty list and both parties are asked for
+    something nobody can identify.
+
+    Two things are askable:
+      * a REQUIRED item nobody has supplied;
+      * an item that IS on file but UNVERIFIED - the merchant confirmed a refund
+        and the settlement is unconfirmed, a photograph arrived but could not be
+        used. Those are the "card member wins once they prove it" cases, and the
+        thing to ask for is corroboration of what is already there.
+
+    When neither exists there is nothing to request, and an inconclusive balance
+    is a judgement call rather than a collection problem.
+    """
+    out = []
+    for m in collection.get("missing") or []:
+        out.append({"item": m["item"], "source": m.get("source") or "merchant",
+                    "why": "not supplied", "critical": bool(m.get("critical"))})
+    supplied = {e.get("item"): e for e in evidence_bundle}
+    for a in collection.get("available") or []:
+        ev = supplied.get(a["item"])
+        if ev is None:
+            continue
+        doc = ev.get("doc") or ((ev.get("ai") or {}).get("document")) or {}
+
+        # A file that is not the document it was filed as. This is the one worth
+        # asking for: there IS a right file and the party can send it.
+        bad = doc.get("misfiled") or doc.get("contradicted")
+        if bad:
+            out.append({"item": a["item"], "source": a.get("source") or "merchant",
+                        "why": bad["detail"],
+                        "critical": bool(a.get("critical"))})
+            continue
+
+        if ev.get("verified"):
+            continue
+
+        # Everything uploaded through a portal is stored unverified and always
+        # will be - there is no verification step for a file a party sent us. So
+        # "not independently verified" listed every upload as outstanding, and a
+        # merchant who had supplied all four documents correctly was asked for
+        # all four again. An ask nobody can act on is worse than no ask: it
+        # buries the one item that actually needs attention.
+        if ev.get("kind") == "upload":
+            continue
+
+        # A structured record CAN be corroborated - a settlement status confirmed
+        # with the network, a delivery scan matched against the carrier. Those
+        # are worth asking for.
+        out.append({"item": a["item"], "source": a.get("source") or "merchant",
+                    "why": "on file but not independently verified",
+                    "critical": bool(a.get("critical"))})
+    return out
+
+
 def _applicable_weights(weights: dict, collection: dict) -> dict:
     """Drop dimensions this dispute type asks nobody for, and renormalise.
 
@@ -541,6 +713,26 @@ def run(category: str, evidence_bundle: list[dict], collection: dict,
     integrity_override = None
     raw_action = action_for_score(score, cfg["thresholds"])
     action = raw_action
+    exhausted_note = None
+
+    # REQUEST_MORE_EVIDENCE has to be able to NAME the evidence it wants.
+    #
+    # The action came straight out of the score band, with no check that anything
+    # was actually outstanding - so a case where both parties had supplied every
+    # item the rules asked for, and the balance simply landed between 0.20 and
+    # 0.40, was told "evidence requested". Both portals then showed that status
+    # with an empty list underneath: the system asking for something it could not
+    # identify, from people who had already sent everything.
+    #
+    # When the requirements are exhausted, an inconclusive balance is not a
+    # collection problem, it is a judgement problem. That is an escalation.
+    askable = requestable(collection, evidence_bundle)
+    if action == "REQUEST_MORE_EVIDENCE" and not askable:
+        action = "ESCALATE_TO_ANALYST"
+        exhausted_note = ("Every item the rules require has been supplied and "
+                          "independently verified, and the evidence remains finely "
+                          "balanced, so there is nothing further to request - the "
+                          "case needs a human judgement rather than more paperwork.")
 
     # missing CRITICAL evidence can never auto-resolve
     if collection.get("missing_critical"):
@@ -585,6 +777,13 @@ def run(category: str, evidence_bundle: list[dict], collection: dict,
         "action": action,
         "raw_action": raw_action,
         "integrity_override": integrity_override,
+        # Why the band's action was overridden, when it was. Surfaced so the
+        # explanation can say "nothing left to ask for" instead of leaving the
+        # reader to wonder why an escalation followed a complete evidence set.
+        "requirements_exhausted": exhausted_note,
+        # What REQUEST_MORE_EVIDENCE is actually asking for, so the portals can
+        # show an upload next to each item instead of an empty list.
+        "requested_evidence": askable if action == "REQUEST_MORE_EVIDENCE" else [],
         "confidence": confidence,
         "contributions": contributions,
         "refund_amount": refund,

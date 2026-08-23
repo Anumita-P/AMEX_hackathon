@@ -288,6 +288,11 @@ export function EvidenceRequest({ caseId, onUploaded }:
               {o.answers?.length > 0 && (
                 <div className="evreq-why">Answers: {o.answers.join(" · ")}</div>
               )}
+              {/* Present but unverified: say so, or re-uploading the same file
+                  looks like the only thing on offer. */}
+              {o.strengthens && (
+                <div className="evreq-why">On file, {o.strengthens} — corroboration would settle it</div>
+              )}
             </div>
             <label className={`btn btn-sm btn-primary ${busy === o.item ? "disabled" : ""}`}>
               {busy === o.item ? <Loader2 size={12} className="spin" /> : <Upload size={12} />}
@@ -303,11 +308,32 @@ export function EvidenceRequest({ caseId, onUploaded }:
         ))}
 
         {req.supplied?.map((s: any) => (
-          <div className="evreq supplied" key={s.item}>
+          <div className={`evreq ${s.rejected ? "rejected" : "supplied"}`} key={s.item}>
             <div className="evreq-main">
-              <div className="evreq-label"><CheckCircle2 size={12} /> {s.label}</div>
-              <div className="evreq-why">Received — {s.count} item{s.count === 1 ? "" : "s"}</div>
+              <div className="evreq-label">
+                {s.rejected ? <AlertTriangle size={12} /> : <CheckCircle2 size={12} />} {s.label}
+              </div>
+              <div className="evreq-why">
+                {s.rejected
+                  ? <><b>Not counted</b> — {s.rejected.detail}</>
+                  : <>Received — {s.count} item{s.count === 1 ? "" : "s"}</>}
+              </div>
             </div>
+            {/* Anything supplied can be replaced. People attach the wrong file,
+                and until now the only way to correct that was to not have done
+                it - the item showed "Received" with no way to send another. */}
+            {s.replaceable && (
+              <label className={`btn btn-sm ${s.rejected ? "btn-primary" : "btn-ghost"} ${busy === s.item ? "disabled" : ""}`}>
+                {busy === s.item ? <Loader2 size={12} className="spin" /> : <Upload size={12} />}
+                {busy === s.item ? " Uploading…" : s.rejected ? " Upload the right file" : " Replace"}
+                <input type="file" style={{ display: "none" }} disabled={busy === s.item}
+                       onChange={e => {
+                         const f = e.target.files?.[0];
+                         if (f) upload(s.item, s.label, f);
+                         e.target.value = "";
+                       }} />
+              </label>
+            )}
           </div>
         ))}
 
@@ -377,9 +403,14 @@ export function NotificationBell() {
           {items.length === 0 && <div className="bell-empty">Nothing yet.</div>}
           {items.map(n => (
             <button key={n.id} type="button"
-                    className={`bell-item ${n.read ? "" : "unread"}`}
+                    className={`bell-item ${n.read ? "" : "unread"} ${n.resolved ? "done" : ""}`}
                     onClick={() => openCase(n)}>
-              <div className="bell-title">{n.title}</div>
+              <div className="bell-title">
+                {n.title}
+                {/* A request that has since been answered. Left visible as
+                    history, but never again mistaken for something still owed. */}
+                {n.resolved ? <span className="bell-done">answered</span> : null}
+              </div>
               <div className="bell-body">{n.body}</div>
               <div className="bell-meta">
                 {(n.created_at || "").replace("T", " ").slice(0, 16)}

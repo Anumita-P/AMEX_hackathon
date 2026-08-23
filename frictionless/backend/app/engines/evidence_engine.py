@@ -61,6 +61,24 @@ def answering(question: str, repository: list[dict]) -> list[dict]:
     return sorted(found, key=lambda e: order[e["item"]])
 
 
+def declared_kind(item: str) -> str | None:
+    """The kind evidence_rules.yaml declares for an item, or None if unlisted.
+
+    Lets the pipeline route an upload by what the item IS rather than by its file
+    extension - a QC certificate photographed as a PNG is a document, not a
+    photograph of the goods.
+    """
+    rules = config.evidence_rules()
+    for entry in rules.get("defaults", []):
+        if entry.get("item") == item:
+            return entry.get("kind")
+    for entries in rules.get("rules", {}).values():
+        for entry in entries:
+            if entry.get("item") == item:
+                return entry.get("kind")
+    return None
+
+
 def required_for(internal_type: str) -> list[dict]:
     rules = config.evidence_rules()
     items = [dict(r, critical=True) for r in rules.get("defaults", [])]

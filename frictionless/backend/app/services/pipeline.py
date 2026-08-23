@@ -60,7 +60,21 @@ def is_image_evidence(row: dict) -> bool:
     """
     if row.get("kind") == "image" and row.get("asset_path"):
         return True
-    return row.get("kind") == "upload" and _uploaded_filename(row).endswith(IMAGE_SUFFIXES)
+    if row.get("kind") != "upload" or not _uploaded_filename(row).endswith(IMAGE_SUFFIXES):
+        return False
+    # A PNG is not necessarily a photograph of the goods. The merchant uploads a
+    # QC certificate and a delivery slip as images too, and routing on the file
+    # extension sent a picture of a printed document to the damage model, which
+    # dutifully reported the certificate "damaged, moderate". Worse, that reading
+    # carries a `product_consistent` flag, and a False there is read by
+    # _qd_merchant_docs as "the merchant's own records contradict the merchant
+    # position" - a +0.85 swing against them, from a document they were asked for.
+    #
+    # The requirement itself already says what each item is, so use that: only an
+    # item declared `kind: image` in evidence_rules.yaml goes to vision.
+    from ..engines import evidence_engine
+    declared = evidence_engine.declared_kind(row.get("item") or "")
+    return declared in (None, "image")
 
 
 def open_image_evidence(row: dict):
@@ -81,8 +95,22 @@ def open_image_evidence(row: dict):
         from . import crypto
         blob = config.SECURE_EVIDENCE_DIR / f"{row['id']}.enc"
         tmp = None
+        # A blob that is missing or unreadable must not take the resolution down
+        # with it. The evidence row and the encrypted file are two stores that
+        # can drift apart - a restore, a botched cleanup, a half-finished upload -
+        # and when they did, decryption raised FileNotFoundError from inside the
+        # image stage and the whole run died with "Resolution could not complete".
+        # One unreadable file is a gap in the evidence, which the engine already
+        # knows how to handle; it is not a reason to abandon the case.
+        if not blob.exists():
+            yield None
+            return
         try:
             raw = crypto.decrypt_bytes(blob.read_bytes())
+        except Exception:
+            yield None
+            return
+        try:
             suffix = Path(_uploaded_filename(row)).suffix or ".jpg"
             with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as fh:
                 fh.write(raw)
@@ -134,7 +162,7 @@ def _close_intake(conn, case_id, dispute, cls, nm, collection, events, push):
 
     if owed["card_member"]:
         notifications.emit(
-            conn, "better_photo_needed", dispute,
+            conn, "evidence_needed_cm", dispute,
             f"To review your dispute we need: {_list(owed['card_member'])}. "
             f"Please upload within {deadlines.CARD_MEMBER_HOURS} hours "
             f"(by {dl['card_member']['due_date']}) — condition evidence is only "
@@ -298,6 +326,33 @@ def run_pipeline_sync(conn, case_id: str, emit=None, phase: str = "all",
     # ---------------- 05 IMAGE ANALYSIS ------------------------------------
     t0 = time.perf_counter()
     image_results = []
+
+    # The Stage A reference: what the item is SUPPOSED to look like. A seeded
+    # product carries a listing image; a dispute filed free-text does not, and
+    # `product_listing` is exactly the item the rules ask the merchant for. When
+    # they supply it, use it - otherwise the merchant produces the evidence that
+    # answers `item_identity` and the engine goes on reporting "no reference
+    # image exists for this purchase".
+    reference_path = product["listing_image"] if product else None
+    _ref_ctx = None
+    if not reference_path:
+        listing = next((r for r in rows if r.get("item") == "product_listing"), None)
+        if listing is not None:
+            _ref_ctx = open_image_evidence(listing)
+            reference_path = _ref_ctx.__enter__()
+
+    # Clear analysis from rows this run will NOT look at. A stored ai_analysis_json
+    # outlives the reason it was written: when routing changed so that a
+    # photographed QC certificate stopped going to the damage model, the reading
+    # it had already produced ("damaged, moderate") stayed on the row and the
+    # decision engine went on reading it through _ai_flag. Stale inference is
+    # worse than none - it is indistinguishable from a fresh result.
+    for r in rows:
+        if not is_image_evidence(r) and r.get("ai_analysis_json"):
+            conn.execute("UPDATE evidence SET ai_analysis_json=NULL WHERE id=?", (r["id"],))
+            r["ai_analysis_json"], r["ai"] = None, None
+    conn.commit()
+
     for r in rows:
         if not is_image_evidence(r):
             continue
@@ -313,7 +368,7 @@ def run_pipeline_sync(conn, case_id: str, emit=None, phase: str = "all",
             if not image_path:
                 continue
             ai = vision_engine.analyse_image(
-                image_path, product["listing_image"] if product else None,
+                image_path, reference_path,
                 (product["reference_description"] if product else "") or "",
                 product["name"] if product else "product")
         ai["claim"] = claim
@@ -326,6 +381,9 @@ def run_pipeline_sync(conn, case_id: str, emit=None, phase: str = "all",
                          "similarity": ai["verification"]["similarity"],
                          "mode": ai["models"]["mode"]})
         image_results.append({"evidence_id": r["id"], "title": r["title"], **ai})
+    if _ref_ctx is not None:
+        _ref_ctx.__exit__(None, None, None)   # decrypted reference never outlives the stage
+
     gated = [r for r in image_results if r.get("evidence_actionable") is False]
     usable = [r for r in image_results if r.get("evidence_actionable") is not False]
     detail = (f"{len(image_results)} image(s) reviewed — {len(usable)} usable, "
@@ -407,12 +465,37 @@ def run_pipeline_sync(conn, case_id: str, emit=None, phase: str = "all",
         doc_results.append({"evidence_id": r["id"], "item": r["item"],
                             "title": r["title"], **da})
     conn.commit()
+    # Tell whoever sent a mis-filed document, immediately. They still have time
+    # to send the right file, and they cannot fix a problem nobody mentioned.
+    misfiled = [d for d in doc_results if d.get("misfiled") or d.get("contradicted")]
+    for d in misfiled:
+        src = (db.q1(conn, "SELECT source FROM evidence WHERE id=?",
+                     (d["evidence_id"],)) or {}).get("source")
+        try:
+            from . import notifications
+            notifications.emit(
+                conn,
+                "better_photo_needed" if src == "card_member" else "evidence_needed",
+                bundle_row,
+                f"The file sent as \u201c{d['item'].replace('_', ' ')}\u201d: "
+                f"{(d.get('misfiled') or d['contradicted'])['detail']}. "
+                f"It has not been counted - please upload "
+                f"the correct document.",
+                action_url=f"/case/{case_id}")
+        except Exception:
+            pass
+    if misfiled:
+        conn.commit()
+
     if doc_results:
         agree = sum(1 for d in doc_results if d["corroboration"] > 0)
         contra = sum(1 for d in doc_results if d["corroboration"] < 0)
-        push("document_analysis", "Document Analysis",
-             f"{len(doc_results)} document(s) read — {agree} corroborate the record, "
-             f"{contra} contradict it",
+        detail = (f"{len(doc_results)} document(s) read — {agree} corroborate the "
+                  f"record, {contra} contradict it")
+        if misfiled:
+            detail += (f", {len(misfiled)} rejected "
+                       f"({', '.join(d['item'].replace('_', ' ') for d in misfiled)})")
+        push("document_analysis", "Document Analysis", detail,
              {"documents": doc_results}, t0)
         if delay:
             time.sleep(delay)

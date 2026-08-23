@@ -36,6 +36,12 @@ KINDS = {
     "dispute_filed":        ("analyst",    "New dispute filed", True),
     "resolution_started":   ("card_member", "We've started reviewing your dispute", False),
     "evidence_needed":      ("merchant",   "Evidence required", True),
+    # Two different messages that were sharing one title. Asking a customer for
+    # a photograph they have not sent yet is not the same as telling them the
+    # one they DID send cannot be used, and "We need a clearer photo" on a case
+    # with no photo at all reads as a complaint about something that does not
+    # exist.
+    "evidence_needed_cm":   ("card_member", "Evidence needed from you", True),
     "better_photo_needed":  ("card_member", "We need a clearer photo", True),
     "decision_ready":       ("analyst",    "Case ready for your approval", True),
     "escalated":            ("analyst",    "Case escalated — needs your judgement", True),
@@ -57,6 +63,10 @@ CREATE INDEX IF NOT EXISTS idx_notif_dispute ON notifications(dispute_id);
 
 def ensure_schema(conn) -> None:
     conn.executescript(SCHEMA)
+    # Added after the fact; ALTER is the migration a prototype gets.
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(notifications)")}
+    if "resolved" not in cols:
+        conn.execute("ALTER TABLE notifications ADD COLUMN resolved INTEGER DEFAULT 0")
     conn.commit()
 
 
@@ -114,6 +124,27 @@ def emit(conn, kind: str, dispute: dict, body: str, action_url: str | None = Non
     except Exception:
         pass
     return row
+
+
+def resolve_for_item(conn, dispute_id: str, item: str) -> int:
+    """Retire requests for an item once it has arrived.
+
+    A request stays on screen until something retires it. Intake asked the card
+    member for a damage photograph at 04:33:41; they uploaded it at 04:34:03; the
+    alert was still sitting in their feed telling them to send it. Nothing was
+    re-requesting anything - the notification simply outlived the need, and a
+    stale ask is indistinguishable from a live one.
+    """
+    ensure_schema(conn)
+    label = item.replace("_", " ")
+    n = conn.execute(
+        "UPDATE notifications SET read=1, resolved=1 "
+        "WHERE dispute_id=? AND resolved=0 AND kind IN "
+        "('evidence_needed','evidence_needed_cm','better_photo_needed') "
+        "AND (body LIKE ? OR body LIKE ?)",
+        (dispute_id, f"%{label}%", f"%{item}%")).rowcount
+    conn.commit()
+    return n
 
 
 def feed(conn, actor, limit: int = 25) -> list[dict]:

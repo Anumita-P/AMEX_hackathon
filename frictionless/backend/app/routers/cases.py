@@ -111,8 +111,18 @@ def create_dispute(body: DisputeIntake, actor: Actor = Depends(resolve_actor)):
             m_id = f"M-N{uuid.uuid4().hex[:6]}"
             conn.execute("INSERT INTO merchants VALUES (?,?,?,?,?)",
                          (m_id, body.merchant_name, "General", 3.0, 0.7))
+        # SKU is NULL, not "SKU-P-N635757".
+        #
+        # Free-text intake used to mint a placeholder from the product id. It
+        # looks exactly like a catalogue code, so the document reader compared a
+        # merchant's genuine "BT-BOAT-NVY-09" against it and reported a MISMATCH
+        # - a contradiction with a string the system had invented seconds
+        # earlier, that no merchant ever printed. Once contradictions became
+        # decisive, that meant EVERY free-text dispute auto-approved on a
+        # phantom. Not knowing the SKU is the truth; verify() already reports an
+        # absent record as "not_present" and draws no inference from it.
         conn.execute("INSERT INTO products VALUES (?,?,?,?,?,?,?)",
-                     (p_id, m_id, body.product_name, f"SKU-{p_id}", amount, None,
+                     (p_id, m_id, body.product_name, None, amount, None,
                       # The customer named the item; using their words beats the
                       # literal string "synthetic intake", which matched nothing
                       # and dragged every self-filed case to an escalation.

@@ -12,15 +12,26 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-AMOUNT_RE = re.compile(r"(?:INR|Rs\.?|₹)\s*([\d,]+(?:\.\d{2})?)", re.I)
+# The currency token needs a word boundary and the value needs a leading DIGIT.
+# Without either, "corner protectors, foam on all six faces" matched: the "rs,"
+# inside "protectors," read as a Rupee symbol and the capture group took the
+# bare comma, which then crashed float("") and took the whole document parse
+# down with it. A malformed page must degrade to "no amount found", never to an
+# exception - this runs inside the resolution pipeline.
+AMOUNT_RE = re.compile(r"(?:\bINR\b|\bRs\.?|₹)\s*(\d[\d,]*(?:\.\d{2})?)", re.I)
 AUTH_RE = re.compile(r"\bAUTH[-\s]?([A-Z0-9]{4,})\b", re.I)
 # Label-anchored first. A bare "2+ hyphenated groups" pattern matched document
 # reference numbers as product codes - INV-EM-99281-SYN read as a SKU and
 # EM-99281-SYN as a tracking number - which produced confident MISMATCHes
 # against a perfectly valid invoice. Anchoring on the printed label is both more
 # accurate and more auditable: the extracted value can be pointed at on the page.
+# Segments after the first may be a SINGLE character. Requiring two rejected
+# "SKU-P-N2fc9e3" - the format this system's own intake generates - so a
+# document printing the correct SKU under a correct label was read as having no
+# SKU at all, and could never corroborate or contradict the order. Real
+# catalogue codes do the same thing ("ELM-A-22", "SM-G-A22").
 SKU_LABELLED_RE = re.compile(
-    r"(?:sku|item\s*code|model|product\s*code)\s*[:\-|]?\s*([A-Z0-9]{2,}(?:-[A-Z0-9]{2,}){1,})", re.I)
+    r"(?:sku|item\s*code|model|product\s*code)\s*[:\-|]?\s*([A-Z0-9]{2,}(?:-[A-Z0-9]+){1,})", re.I)
 TRACK_LABELLED_RE = re.compile(
     r"(?:tracking(?:\s*(?:no\.?|number))?|awb|consignment)\s*[:\-|]?\s*([A-Z0-9]{4,}(?:-[A-Z0-9]+)*)", re.I)
 # Fallback only: hyphenated code appearing right after a product name line.
@@ -53,24 +64,54 @@ class Fields:
     anchored: set = field(default_factory=set)
 
 
+# Document type phrases. Two rules learned the hard way, both from one file:
+#
+#   A genuine ElectroMart return policy was typed `delivery_record` and thrown
+#   out as mis-filed - zeroing a fifth of the decision - because
+#     * the bare word "delivery" matched inside "within 7 days of delivery", and
+#     * it sat earlier in the list than "return policy", and the first hit won.
+#   Meanwhile "return policy" never matched at all, because OCR had run the
+#   heading together as "RETURNPOLICY".
+#
+# So: phrases must be SPECIFIC (never a lone common noun), matching ignores
+# spacing, and the LONGEST match wins rather than the first listed.
 DOC_TYPES = [
     ("tax invoice", "invoice"), ("invoice", "invoice"),
-    ("shipping record", "shipping_record"), ("delivery", "delivery_record"),
+    ("return policy", "return_policy"), ("returns policy", "return_policy"),
+    ("refund policy", "return_policy"),
+    ("proof of delivery", "delivery_record"),
+    ("delivery confirmation", "delivery_record"),
+    ("delivery record", "delivery_record"), ("delivery note", "delivery_record"),
+    ("shipping record", "shipping_record"), ("shipping manifest", "shipping_record"),
     ("refund confirmation", "refund_confirmation"),
-    ("return policy", "return_policy"), ("quality control", "qc_record"),
-    ("qc checklist", "qc_record"), ("booking confirmation", "booking_record"),
-    ("settlement report", "settlement_report"), ("catalogue", "catalogue"),
+    ("quality control", "qc_record"), ("qc checklist", "qc_record"),
+    ("inspection certificate", "qc_record"),
+    ("pre-dispatch inspection", "qc_record"),
+    ("pre-shipment inspection", "qc_record"),
+    ("booking confirmation", "booking_record"),
+    ("settlement report", "settlement_report"),
+    ("catalogue", "catalogue"),
 ]
 
 
-def _money(s: str) -> float:
-    return float(s.replace(",", ""))
+def _money(s: str) -> float | None:
+    """Parse a captured amount, or None if it is not a number after all.
+
+    Belt and braces alongside the tightened AMOUNT_RE: whatever a future regex
+    change or a strange OCR reading hands this function, a document that cannot
+    be parsed must produce no amount rather than an exception.
+    """
+    try:
+        return float(s.replace(",", "").strip())
+    except (TypeError, ValueError):
+        return None
 
 
 def parse(text: str) -> Fields:
     low = text.lower()
     f = Fields()
-    f.amounts = sorted({_money(m) for m in AMOUNT_RE.findall(text)}, reverse=True)
+    f.amounts = sorted({a for a in (_money(m) for m in AMOUNT_RE.findall(text))
+                        if a is not None}, reverse=True)
     f.auth_codes = sorted({f"AUTH-{m.upper()}" for m in AUTH_RE.findall(text)})
     skus = set(SKU_LABELLED_RE.findall(text))
     if skus:
@@ -99,10 +140,15 @@ def parse(text: str) -> Fields:
         # This is the credit-not-processed (BA-04) signal, read from the
         # merchant's own confirmation instead of a hand-set database flag.
         f.anchored.add("refund_settlement")
-    for needle, kind in DOC_TYPES:
-        if needle in low:
-            f.doc_type = kind
-            break
+    # Longest match wins, and spacing is ignored on both sides. First-match-wins
+    # let a lone "delivery" inside "within 7 days of delivery" beat the actual
+    # heading, and exact spacing meant "RETURNPOLICY" - how OCR rendered the
+    # title - matched nothing at all.
+    squashed = re.sub(r"[^a-z0-9]+", "", low)
+    hits = [(needle, kind) for needle, kind in DOC_TYPES
+            if needle in low or re.sub(r"[^a-z0-9]+", "", needle) in squashed]
+    if hits:
+        f.doc_type = max(hits, key=lambda h: len(h[0]))[1]
     # The demo corpus watermarks every document. Detecting it keeps the system
     # from ever presenting synthetic evidence as if it were genuine.
     f.is_synthetic_watermarked = "synthetic demo document" in low

@@ -142,6 +142,8 @@ def explain(decision: dict, classification: dict, integrity: dict,
     if integrity.get("flag"):
         parts.append("Dispute Integrity raised an advisory flag; integrity signals never deny a claim, "
                      "they only route the case to human review.")
+    if decision.get("requirements_exhausted"):
+        parts.append(decision["requirements_exhausted"])
     if decision.get("integrity_override"):
         parts.append(decision["integrity_override"])
 
