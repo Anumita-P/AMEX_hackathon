@@ -18,3 +18,15 @@ corpus/product_damage/
 evaluation/ocr_pressure/
 corpus/kaggle/
 corpus/hf_export/
+
+# Hosted-model reading cache: content-addressed, machine-local, regenerated on
+# demand. Committing it would ship one machine's model responses as if they
+# were source.
+data/ai_cache/
+
+# Uploaded evidence, Fernet-encrypted at rest. Real files from real people,
+# and undecryptable without that machine's key - never source.
+data/secure_evidence/
+
+# Local email outbox written by the demo mailer.
+data/outbox.jsonl

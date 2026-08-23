@@ -1,61 +1,106 @@
 # ============================================================================
-# RULE KNOWLEDGE BASE (RAG source for grounded reasoning)
-# Simplified, synthetic-demo rule texts used for citations.
-# In production this would be the official network rulebooks.
+# RULE KNOWLEDGE BASE - fallback rule texts for grounded reasoning.
+#
+# This is the FALLBACK, not the primary source. When the retrieval index is
+# built (scripts/fetch_rules.py + build_rule_index.py) the reasoning engine
+# quotes the real Merchant Regulations with section, page and sha256. These
+# hand-written summaries are what it falls back to when the index is absent,
+# and they are labelled as summaries wherever they surface.
+#
+# REGION ALIGNMENT (corrected)
+# ---------------------------
+# Rule ids were US alphanumeric (AMEX-C32, AMEX-D11, AMEX-F10) while
+# configuration/network_mapping.yaml used AU numeric codes (4553, 4554, 4521).
+# One system quoting two regions' code schemes is an inconsistency in itself:
+# an analyst reading "AMEX-C32" beside reason code 4553 has no way to know they
+# refer to the same rule, and a merchant told "under AMEX-D11" cannot find that
+# id in the guide covering their market.
+#
+# Ids are now the AU numeric codes the mapping emits, so a citation and a reason
+# code are the same identifier. 4553 carries two distinct reasons in the AU
+# guide, so it has two entries.
+#
+# US alphanumeric equivalents, if this deployment ever targets that market:
+#   4553 R1 -> C31 · 4553 R2 -> C32 · 4554 -> C08 · 4512 -> P08
+#   4513 -> C02 · 4540 -> F29 · 4521 -> A01/A02
 # ============================================================================
 rules:
-  - id: "AMEX-C32"
+  - id: "AMEX-4553-R2"
     network: AMEX
-    title: "Merchandise condition on arrival"
+    reason_code: "4553"
+    title: "Not As Described Or Defective Merchandise - Reason 2: damaged or defective"
     text: >
-      Where a card member reports merchandise received damaged, the merchant
-      bears the burden of demonstrating the item was undamaged at the time of
-      shipment (e.g. pre-shipment inspection or QC evidence). Verified
-      photographic evidence of damage supports the card member's claim.
-      (Simplified demo rule text.)
-  - id: "AMEX-C33"
+      Where a card member reports merchandise received damaged or defective,
+      the merchant bears the burden of demonstrating the item was undamaged at
+      the time of shipment (e.g. pre-shipment inspection or QC evidence).
+      Verified photographic evidence of damage supports the card member's
+      claim. To challenge, the merchant must show it attempted to repair or
+      replace the goods, or that the card member agreed to accept them as is.
+      (Summary of the published rule; the retrieval index quotes the source.)
+  - id: "AMEX-4553-R1"
     network: AMEX
-    title: "Merchandise not as described"
+    reason_code: "4553"
+    title: "Not As Described Or Defective Merchandise - Reason 1: not as described"
     text: >
-      If goods delivered differ materially from the listing (model, SKU or
-      description), the card member is entitled to a remedy unless the merchant
-      proves the description was accurate. (Simplified demo rule text.)
-  - id: "AMEX-D11"
+      If goods or services delivered differ materially from the written
+      description (model, SKU, specification or grade), the card member is
+      entitled to a remedy unless the merchant proves the description was
+      accurate and was supplied at the time of purchase.
+      (Summary of the published rule; the retrieval index quotes the source.)
+  - id: "AMEX-4554"
     network: AMEX
-    title: "Proof of delivery"
+    reason_code: "4554"
+    title: "Goods And Services Not Received"
     text: >
-      A merchant discharges the burden for non-receipt claims by providing
-      delivery evidence to the address on file: carrier scan, signature, or
-      geo-tagged delivery photograph. (Simplified demo rule text.)
-  - id: "AMEX-D24"
+      Covers goods or services the card member did not receive, or received
+      only partially. A merchant discharges the burden by providing proof of
+      delivery to the address the card member specified: carrier scan,
+      signature, or geo-tagged delivery photograph. For digital goods, evidence
+      is an IP-address match, an email match, or proof of post-transaction
+      access. The dispute window runs from the date delivery was expected.
+      (Summary of the published rule; the retrieval index quotes the source.)
+  - id: "AMEX-4512"
     network: AMEX
-    title: "Duplicate processing"
+    reason_code: "4512"
+    title: "Multiple Processing"
     text: >
-      Where the same amount is charged more than once for a single order
-      (same merchant, amount and near-identical timestamp with a single order
-      reference), the duplicate amount must be credited. (Simplified demo text.)
-  - id: "AMEX-C08"
+      Where a single transaction for the same amount has been sent for payment
+      more than once (same merchant, amount and near-identical timestamp
+      against a single order reference), the duplicate amount must be credited.
+      (Summary of the published rule; the retrieval index quotes the source.)
+  - id: "AMEX-4513"
     network: AMEX
-    title: "Credit not processed"
+    reason_code: "4513"
+    title: "Credit Not Presented"
     text: >
-      A merchant that confirms a refund must show settlement evidence
-      (credit posted or valid acquisition reference number) within the
-      required window. (Simplified demo rule text.)
-  - id: "AMEX-F10"
+      Where the merchant has given written acknowledgement that a credit is due
+      but the credit has not been applied, the merchant must show settlement
+      evidence - credit posted, or a valid acquisition reference number - within
+      the required window. The dispute window runs from the date of
+      cancellation, return, or the written acknowledgement.
+      (Summary of the published rule; the retrieval index quotes the source.)
+  - id: "AMEX-4540"
     network: AMEX
-    title: "No card member authorization"
+    reason_code: "4540"
+    title: "Card Not Present"
     text: >
-      Fraud or unrecognized-transaction claims are assessed on authentication,
-      device and location context. Behavioural signals are advisory and never
-      sufficient alone to deny a claim. (Simplified demo rule text.)
-  - id: "AMEX-S21"
+      Where the card member denies participating in a mail, telephone or
+      internet transaction, the claim is assessed on authentication, device and
+      location context: device id, IP address and geolocation, AAV/CSC
+      verification responses, prior undisputed transactions with the same
+      merchant. Behavioural signals are advisory and are never sufficient alone
+      to deny a claim.
+      (Summary of the published rule; the retrieval index quotes the source.)
+  - id: "AMEX-4521"
     network: AMEX
-    title: "Services not provided as described"
+    reason_code: "4521"
+    title: "Invalid Authorisation"
     text: >
-      For services, the merchant must demonstrate the service was rendered as
-      booked (check-in, usage or attendance records). Absent such records the
-      claim defaults toward the card member unless conflicting evidence exists.
-      (Simplified demo rule text.)
+      Where no valid authorisation was obtained for the full transaction
+      amount, or authorisation was declined and the charge submitted anyway,
+      the merchant must produce the authorisation record. Absent a valid
+      authorisation the charge is not supportable.
+      (Summary of the published rule; the retrieval index quotes the source.)
   - id: "FAIR-01"
     network: ALL
     title: "Fairness - demographic blindness"

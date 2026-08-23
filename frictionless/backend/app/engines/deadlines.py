@@ -24,11 +24,43 @@ with no citation, because inventing one would be a lie.
 """
 from __future__ import annotations
 
+import os
 import re
 from datetime import datetime, timedelta, timezone
 
+# Side effect: loads .env, where the demo window settings live.
+from .. import config as _config           # noqa: F401
+
 # The card member's window. A product policy, deliberately uncited.
 CARD_MEMBER_HOURS = 24
+
+# Demo windows, in seconds. A live demonstration cannot wait 24 hours to show
+# what happens when a deadline passes, and "expiry" is the most important
+# behaviour in the product: it is what stops one party freezing a dispute by
+# saying nothing. Off by default - a real deployment gets 24h and the retrieved
+# merchant window - and the UI states plainly which regime is in force, so a
+# two-minute clock can never be mistaken for the policy.
+# Read at call time, not import time: a test (and an operator) must be able to
+# switch regimes without reimporting the module, and an import-time constant
+# silently bakes in whatever .env happened to say when the process started.
+def demo_windows() -> bool:
+    return os.environ.get("DEMO_DEADLINES", "0").lower() in ("1", "true", "yes")
+
+
+def card_member_seconds() -> int:
+    return int(os.environ.get("CARD_MEMBER_WINDOW_SECONDS", "120"))
+
+
+def merchant_seconds() -> int:
+    return int(os.environ.get("MERCHANT_WINDOW_SECONDS", "180"))
+
+
+def _describe(seconds: int) -> str:
+    if seconds % 60 == 0 and seconds < 3600:
+        return f"{seconds // 60} minutes"
+    if seconds < 60:
+        return f"{seconds} seconds"
+    return f"{round(seconds / 3600, 1)} hours"
 
 # Used only when the rule corpus cannot be reached. §5.5a is the general case,
 # so it is the safe direction to fail in: it gives the merchant MORE time than
@@ -152,18 +184,45 @@ def _parse(ts: str | None) -> datetime:
 def for_dispute(dispute: dict, ctx: dict | None = None) -> dict:
     """Both parties' evidence deadlines for one dispute.
 
-    Deadlines run from the moment the dispute was filed, because that is when
-    both parties were told what was needed.
+    Each window runs from the event that starts it, not from filing:
+
+      card member  starts when the request goes out (intake finished)
+      merchant     starts when the card member's evidence is complete
+
+    Filing remains the fallback anchor for either clock that has not been
+    started yet, so a case always has an answer to "how long is left?".
     """
+    from ..services import clocks
+
     ctx = ctx or {}
     filed = _parse(dispute.get("filed_at"))
     now = datetime.now(timezone.utc)
 
     mw = merchant_window(ctx)
-    cm_due = filed + timedelta(hours=CARD_MEMBER_HOURS)
-    m_due = filed + timedelta(days=mw["days"])
+    cm_anchor_raw = clocks.get(dispute, clocks.EVIDENCE_REQUESTED)
+    m_anchor_raw = clocks.get(dispute, clocks.CARD_MEMBER_COMPLETE)
+    cm_from = _parse(cm_anchor_raw) if cm_anchor_raw else filed
+    m_from = _parse(m_anchor_raw) if m_anchor_raw else filed
 
-    def block(due: datetime) -> dict:
+    demo = demo_windows()
+    if demo:
+        cm_secs, m_secs = card_member_seconds(), merchant_seconds()
+        cm_due = cm_from + timedelta(seconds=cm_secs)
+        m_due = m_from + timedelta(seconds=m_secs)
+        cm_window = _describe(cm_secs)
+        m_window = _describe(m_secs)
+    else:
+        cm_due = cm_from + timedelta(hours=CARD_MEMBER_HOURS)
+        m_due = m_from + timedelta(days=mw["days"])
+        cm_window = f"{CARD_MEMBER_HOURS} hours"
+        m_window = f"{mw['days']} days"
+
+    # The merchant is not on the clock until there is something to answer.
+    # Showing them a countdown that started before the card member's evidence
+    # arrived is how the window gets eaten by the other party's delay.
+    m_started = bool(m_anchor_raw)
+
+    def block(due: datetime, started: bool = True) -> dict:
         remaining = due - now
         secs = int(remaining.total_seconds())
         return {
@@ -172,14 +231,19 @@ def for_dispute(dispute: dict, ctx: dict | None = None) -> dict:
             "seconds_left": secs,
             "hours_left": round(secs / 3600, 1),
             "days_left": max(0, (due.date() - now.date()).days),
-            "expired": secs <= 0,
+            # A window that has not started cannot have run out.
+            "expired": started and secs <= 0,
+            "started": started,
         }
 
     return {
         "filed_at": _iso(filed),
+        "demo_windows": demo,
         "card_member": {
-            **block(cm_due),
-            "window": f"{CARD_MEMBER_HOURS} hours",
+            **block(cm_due, True),
+            "window": cm_window,
+            "starts_at": _iso(cm_from),
+            "starts_on": "the moment the evidence request was issued",
             "basis": "service policy",
             # Said plainly: this one is ours, and it is not pretending otherwise.
             "note": ("Frictionless service policy, not an American Express "
@@ -188,8 +252,10 @@ def for_dispute(dispute: dict, ctx: dict | None = None) -> dict:
                      "collected while it still exists."),
         },
         "merchant": {
-            **block(m_due),
-            "window": f"{mw['days']} days",
+            **block(m_due, m_started),
+            "window": m_window,
+            "starts_at": _iso(m_from) if m_started else None,
+            "starts_on": "the moment the card member's evidence is complete",
             "basis": mw["basis"],
             "citation": mw.get("citation"),
             "quote": mw.get("quote"),

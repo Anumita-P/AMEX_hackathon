@@ -87,15 +87,44 @@ def required_for(internal_type: str) -> list[dict]:
     return items
 
 
+def rejection(row: dict) -> dict | None:
+    """Why this evidence row does not count, or None if it does.
+
+    The document engine already decides whether a file is the thing it was filed
+    as, and records the verdict on the row. Nothing read it here, so a file that
+    had been thrown out still satisfied its requirement by NAME: the gate
+    reported "evidence complete on both sides" while the decision engine, which
+    does read the verdict, scored the same case as "merchant documentation 1/2
+    provided" and asked for more evidence. The two halves disagreed and the
+    party holding the case was told only that something more was needed.
+    """
+    analysis = row.get("ai_analysis")
+    if not isinstance(analysis, dict):
+        return None
+    doc = analysis.get("document")
+    if not isinstance(doc, dict):
+        return None
+    bad = doc.get("misfiled") or doc.get("contradicted")
+    return bad if isinstance(bad, dict) else None
+
+
 def collect(required: list[dict], repository: list[dict]) -> dict:
     """Match repository evidence against requirements.
 
     repository: rows from the evidence table (or synthetic dicts) each with
     at least an `item` key.
+
+    An item is satisfied only by evidence that was actually ACCEPTED. A rejected
+    file leaves its requirement outstanding and carries the reason with it, so
+    the party who sent it is told what was wrong and what to send instead.
     """
-    repo_by_item = {}
+    repo_by_item, rejected_by_item = {}, {}
     for ev in repository:
-        repo_by_item.setdefault(ev["item"], []).append(ev)
+        why = rejection(ev)
+        if why:
+            rejected_by_item.setdefault(ev["item"], []).append({**why, "row": ev})
+        else:
+            repo_by_item.setdefault(ev["item"], []).append(ev)
 
     aliases = _alias_index()
     available, missing = [], []
@@ -116,7 +145,21 @@ def collect(required: list[dict], repository: list[dict]) -> dict:
                     f"{', '.join(sorted(substitutes))} (same evidence family)")
             available.append(entry)
         else:
-            missing.append(req)
+            # Distinguish "you never sent this" from "you sent something and it
+            # was not accepted". They need different sentences: the second one
+            # has to say what arrived, what was wrong with it, and what to send.
+            turned_away = [r for n in names for r in rejected_by_item.get(n, [])]
+            entry = dict(req)
+            if turned_away:
+                first = turned_away[0]
+                entry["rejected"] = {
+                    "count": len(turned_away),
+                    "problem": first.get("problem"),
+                    "detail": first.get("detail"),
+                    "reads_as": first.get("reads_as"),
+                    "read_by": first.get("read_by"),
+                }
+            missing.append(entry)
 
     # annotate each requirement with the question it exists to answer, so the
     # explanation can say WHY an item was needed rather than only that it was

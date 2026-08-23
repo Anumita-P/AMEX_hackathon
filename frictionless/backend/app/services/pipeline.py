@@ -148,8 +148,18 @@ def _close_intake(conn, case_id, dispute, cls, nm, collection, events, push):
     ctx.setdefault("jurisdiction", "IN")
     dl = deadlines.for_dispute(dispute, ctx)
 
+    # The card member's clock starts HERE - when the request actually goes out -
+    # not when the dispute was filed. Between those two moments the pipeline is
+    # still classifying and working out what the case needs, and charging that
+    # time to the customer means the window they are shown is not the window
+    # they get. Stamped before the status change so the anchor exists for the
+    # first reader of the new state.
+    from . import clocks
+    clocks.stamp(conn, case_id, "evidence_requested_at")
     conn.execute("UPDATE disputes SET status='AWAITING_EVIDENCE' WHERE id=?", (case_id,))
     conn.commit()
+    dispute = db.q1(conn, "SELECT * FROM disputes WHERE id=?", (case_id,)) or dispute
+    dl = deadlines.for_dispute(dispute, ctx)
 
     owed = {"card_member": [], "merchant": []}
     for m in collection["missing"]:
@@ -370,7 +380,11 @@ def run_pipeline_sync(conn, case_id: str, emit=None, phase: str = "all",
             ai = vision_engine.analyse_image(
                 image_path, reference_path,
                 (product["reference_description"] if product else "") or "",
-                product["name"] if product else "product")
+                product["name"] if product else "product",
+                # What the customer says happened, so Stage B can report whether
+                # the photograph actually shows that - a cracked screen claimed
+                # and a scuffed corner photographed is a finding, not a match.
+                claim=bundle_row.get("description") or None)
         ai["claim"] = claim
         conn.execute("UPDATE evidence SET ai_analysis_json=? WHERE id=?", (db.jdumps(ai), r["id"]))
         r["ai"] = ai
@@ -539,6 +553,34 @@ def run_pipeline_sync(conn, case_id: str, emit=None, phase: str = "all",
     dec_ctx = dict(ctx)
     dec_ctx.setdefault("amount_at_risk", bundle_row["amount_at_risk"])
     dec = decision.run(cls["category"], scored, collection, integ, cls, dec_ctx)
+
+    # A missed deadline is not a weak signal, it is a burden left undischarged,
+    # and it has a direction the score cannot express. Applied here, after the
+    # weighing and before the explanation, so the reasoning quotes the outcome
+    # that actually stands. Integrity still outranks it below.
+    from ..engines import deadline_outcome
+    from . import clocks, intake as intake_svc
+    _fresh = db.q1(conn, "SELECT * FROM disputes WHERE id=?", (case_id,)) or bundle_row
+    _state = intake_svc.readiness(conn, _fresh)
+    _override = deadline_outcome.evaluate(_state, dec["score"])
+    if _override and _override["action"] != dec["action"]:
+        if integ.get("flag"):
+            # An integrity flag never auto-resolves, whatever the clock says.
+            dec["deadline_outcome"] = {**_override, "applied": False,
+                                       "withheld": "integrity flag raised"}
+        else:
+            dec["deadline_outcome"] = {**_override, "applied": True,
+                                       "superseded": dec["action"]}
+            dec["action"] = _override["action"]
+            dec["rationale"] = _override["reason"]
+            audit.log(conn, "pipeline", "deadline_outcome_applied", "dispute", case_id,
+                      after={"rule": _override["rule"], "action": _override["action"],
+                             "superseded": dec["deadline_outcome"]["superseded"]},
+                      reason=_override["reason"])
+    elif _override:
+        dec["deadline_outcome"] = {**_override, "applied": False,
+                                   "note": "scored action already matches"}
+
     audit.log(conn, "pipeline", "decision_calculated", "dispute", case_id,
               after={"score": dec["score"], "action": dec["action"], "confidence": dec["confidence"]})
     push("decision", "Fair-Weighted Decision",

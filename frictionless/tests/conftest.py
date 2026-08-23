@@ -25,7 +25,14 @@ os.environ["AUTH_ALLOW_QUERY_ROLES"] = "1"
 # real inbox - and waiting on the network to do it.
 os.environ["SMTP_HOST"] = ""
 # The deadline sweep is a background ticker; tests drive intake.advance directly.
-os.environ.setdefault("DEADLINE_SWEEP_SECONDS", "0")
+os.environ["DEADLINE_SWEEP_SECONDS"] = "0"
+# frictionless/.env carries a live Gemini key and two-minute demo windows, and
+# config._load_dotenv picks both up. Neither belongs in the suite: the first
+# would put a network call in every document test, the second would have the
+# tests asserting demo timings instead of the shipped policy. Both regimes get
+# their own explicit tests (test_evidence_gate.py) that opt in by setting these.
+os.environ["GEMINI_API_KEY"] = ""
+os.environ["DEMO_DEADLINES"] = "0"
 
 from app import config, db  # noqa: E402
 

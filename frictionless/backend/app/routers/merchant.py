@@ -97,6 +97,11 @@ def evidence_request(case_id: str, actor: Actor = Depends(resolve_actor)):
         "owed_by": owed_by(m),
         # why this item is required, not merely that it is
         "answers": m.get("answers") or [],
+        # A rejected file leaves its requirement outstanding, and it arrives
+        # here carrying the reader's sentence. Without this the item would be
+        # listed as simply missing, to a party who has already sent it once and
+        # has no way to learn what was wrong with what they sent.
+        "rejected": m.get("rejected"),
     } for m in collection["missing"] if mine(m)]
 
     def _rejected(entry: dict) -> dict | None:

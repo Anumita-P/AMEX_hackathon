@@ -105,3 +105,85 @@ reports `{cuda_available, gpu_name, vram_gb}` — nothing hardcoded.
 
 No stage requires internet at demo time once models are cached; in DEMO mode nothing is
 downloaded. No OpenAI/Amex/Visa/cloud APIs are ever used.
+
+---
+
+## Document and image reading via a hosted vision model (v1.3)
+
+> **This is the one part of the system that is not offline-first.** Every stage
+> still has a local fallback and no stage *requires* the network, but when
+> `GEMINI_API_KEY` is set, evidence documents and photographs are read by a
+> hosted model. `GET /api/system` reports `ai.document_reader`, and the startup
+> preflight prints which reader is in force. Nothing claims a model read a
+> document when it did not.
+
+### The failure this fixes
+
+A genuine merchant QC record, photographed at an angle, was refused three times
+with *"this file does not read as any recognised document type"*.
+
+RapidOCR was not the problem. It read the page at **0.977 confidence, 795
+characters**. It returns detected boxes in *detection* order, and the title came
+back as three fragments:
+
+```
+'CONTROL'      'QUALITY C'      'MERCHANT'      'RECORD - INTERNAL'
+```
+
+Document typing was a table of literal phrases (`fields.DOC_TYPES`) asking
+whether `"quality control"` appeared in the joined text. After fragmentation it
+did not - the joined string reads `CONTROL\nQUALITY C\nMERCHANT` - so the type
+came back `None` and the document was rejected. **A hand-written keyword table
+decided a document's identity and lost to line ordering.**
+
+Typing is now a judgement the reader makes about the whole page, so it does not
+depend on one hand-picked phrase surviving segmentation. Same file, after:
+
+| | before | after |
+|---|---|---|
+| reader | RapidOCR | `gemini-3.6-flash` (vision) |
+| transcription order | detection order | reading order |
+| document type | `None` | `qc_record` |
+| verdict | rejected | **accepted** |
+| confidence | 0.977 (on fragments) | 0.98 |
+
+### Two-stage image understanding
+
+`models/vision/gemini_vision.py` answers the same two stages as CLIP, and is
+kept **alongside** it rather than replacing it - the trained head is calibrated
+on 9,959 labelled images and reports measured frequencies; the VLM reports a
+judgement and can *read* a model number off a box.
+
+* **Stage A - identity.** The handover recorded that **CLIP cannot establish
+  product identity**: a different headphone model scored 0.713 against its
+  listing while the genuine laptop scored 0.693. A model that reads "Samsung
+  Galaxy A22" off the packaging can answer what an embedding distance cannot.
+  It returns `cannot_tell` unless something actually identifies the model,
+  because guessing `match` from a plausible shape is how the wrong item gets
+  accepted as the right one.
+* **Stage B - condition.** Whether the image can support a condition judgement
+  at all, then damage, severity, type, and whether what is visible matches what
+  the customer described.
+
+Measured on this repo's demo assets, on the two cases the trained head gets
+wrong:
+
+| image | trained head | vision model |
+|---|---|---|
+| `ev_laptop_listing.jpg` (intact, closed) | `p(damaged)=0.918`, moderate | `cannot_tell` — "the laptop is shown completely closed" |
+| `REJECT-a-printed-label.jpg` (barcode) | `p(damaged)=0.713` | `usable_as_condition_evidence: false` |
+
+Where the two readers disagree about `damaged`, the disagreement is **recorded,
+not resolved** (`analysis.disagreement`), and the case is a candidate for human
+review. Neither reader overrides the other.
+
+### Configuration
+
+```bash
+GEMINI_API_KEY=...            # absent -> RapidOCR + phrase matching, labelled as such
+GEMINI_MODEL=gemini-3.6-flash
+GEMINI_THINKING=low           # measured: default ~12.8s/call, "low" ~3.8s
+```
+
+Cost of the accuracy: a document read is **~17-19s** and an image read
+**~17-31s**, against roughly a second for the local path.

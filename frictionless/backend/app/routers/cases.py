@@ -302,6 +302,24 @@ def case_by_demo_key(demo_key: str, actor: Actor = Depends(resolve_actor)):
     return bundle
 
 
+@router.post("/api/demo/cases/{demo_key}/reset")
+def reset_demo_case(demo_key: str, actor: Actor = Depends(resolve_actor)):
+    """Put a curated demo case back to its seeded state. Analyst only.
+
+    A curated case is stateful - a merchant response adds evidence, an override
+    rewrites the action - so it is pristine exactly once and every rehearsal
+    degrades the thing being rehearsed. This makes a demo repeatable and an
+    end-to-end run idempotent. Curated cases only: a real dispute is a record of
+    something that happened.
+    """
+    from ..services import access, demo_reset
+    access.ensure_analyst(actor)
+    out = demo_reset.reset(_conn(), demo_key)
+    if not out.get("reset"):
+        raise HTTPException(404, out.get("reason", "could not reset"))
+    return out
+
+
 @router.get("/api/demo/cases")
 def demo_cases(actor: Actor = Depends(resolve_actor)):
     """Curated demo scenarios — analyst-only (lists cases across all parties).

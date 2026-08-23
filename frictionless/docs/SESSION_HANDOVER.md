@@ -524,3 +524,280 @@ Docker/compose. Before building anything, check whether a teammate already has i
 
 Visual reports live in `docs/*.html` — `product_architecture.html` is the interactive
 drill-down; `status.html` is the summary.
+
+---
+
+# Addendum — evidence acceptance, clocks, and outcomes on expiry
+
+Written 23 August 2026, continuing on `soham/grounding`.
+
+## 1. Three bugs, one reported symptom
+
+A merchant uploaded a genuine QC record, was told *"more evidence required"*
+without being told **what**, re-uploaded the same file, and was told it *"does
+not read as any recognised document type"*. Three separate defects.
+
+**The reader was fine; the typer was a keyword table.** RapidOCR read the page
+at 0.977 confidence and returned the title as out-of-order fragments -
+`'CONTROL'`, `'QUALITY C'`, `'MERCHANT'`. `fields.DOC_TYPES` asked whether the
+literal phrase `"quality control"` appeared in the joined text. It did not, so
+`doc_type=None` and the file was refused. Documents are now read and typed by a
+vision model; the phrase table remains as the offline fallback.
+
+**The gate counted presence; the decision engine counted validity.** They never
+spoke. `evidence_engine.collect` matched requirements by item *name*, so a file
+the document engine had already thrown out still satisfied its requirement -
+readiness reported *"evidence complete on both sides"* while the decision
+engine, which does read the verdict, scored the same case as *"merchant
+documentation 1/2 provided"* and asked for more evidence. Nothing was
+outstanding as far as the gate knew, so the request could name nothing.
+`collect` now consults the verdict, and a rejected item goes back on the
+outstanding list **carrying the reader's sentence**.
+
+**Nothing told the sender what was wrong.** Reminders repeated the item name to
+someone who believed they had already supplied it. They now quote the rejection.
+
+## 2. Clocks start on events, not on filing
+
+Both windows ran from `filed_at`, which is wrong twice over.
+
+| clock | starts when | why not filing |
+|---|---|---|
+| card member | the evidence request is issued | between filing and the request the pipeline is still classifying; charging that to the customer shows them a window they never had |
+| merchant | the card member's evidence is complete | it was ticking while the case waited on the customer, so a slow customer silently ate the merchant's window |
+
+Anchors live in `ctx_json.clocks` (`services/clocks.py`), stamped **once** - a
+second upload must not restart a window that is already running. A card member
+who lets their own window lapse releases the case immediately, because the
+merchant's clock never started and would otherwise wait forever.
+
+## 3. A missed deadline has a direction
+
+`engines/deadline_outcome.py`. The score answers "what does the evidence show?"
+and cannot answer "what happens when one side never answered?" - absence is a
+burden left undischarged, and burdens point somewhere.
+
+```
+card member misses their window   -> AUTO_DENY      the claim is theirs to make
+merchant misses their window      -> AUTO_APPROVE   burden is theirs; silence never discharges it
+both answered, evidence balanced  -> ESCALATE       a judgement, not more paperwork
+still inside the window           -> the gate holds the case and keeps asking, by name
+```
+
+"Missed" means *did not supply acceptable evidence*, so uploading the wrong
+document repeatedly until the clock runs out is a miss - and the sender is told
+so, by name, each time there is still time to fix it.
+
+An integrity flag still outranks all of this: a flagged case is never
+auto-resolved, and the override is recorded as `applied: false` with the reason.
+
+**Deliberately absent:** a "window still open -> REQUEST_MORE_EVIDENCE" branch.
+An earlier version had one and it was wrong twice - it fired on demo runs that
+resolve a case directly without passing the gate, turning a legitimate
+AUTO_APPROVE (every item supplied, evidence one-sided) into a request for
+evidence nobody was waiting on. That case belongs to the gate, which already
+holds the dispute and names every outstanding item.
+
+## 4. Demo windows
+
+`DEMO_DEADLINES=1` with `CARD_MEMBER_WINDOW_SECONDS=120` /
+`MERCHANT_WINDOW_SECONDS=180`, so expiry - the most important behaviour in the
+product, and the one that stops a party freezing a dispute by silence - can be
+shown in four minutes rather than a day. Off by default, printed at startup, and
+reported as `deadlines.demo_windows` in the API, so a two-minute clock can never
+be mistaken for the policy. `DEADLINE_SWEEP_SECONDS=5` (60s cannot police a
+two-minute window); reminder intervals scale to the window rather than sitting
+at six hours.
+
+## 5. `/api/system` was naming the wrong classifier
+
+It reported a hardcoded `"BART-large-MNLI (zero-shot)"` long after the backend
+moved to `deberta-v3-large-zeroshot-v2.0`. The preflight told the truth and the
+API contradicted it, in a system whose central claim is that the badge shows
+what actually ran. It now asks the loaded adapter.
+
+**Watch for the recursion.** `system_info.resolve_ai_mode()` is what the
+classifier factory asks which backend to build, so it must **never** call
+`get_classifier()`. A first attempt did, and the resulting `RecursionError`
+surfaced disguised as `"torch/transformers not installed"` - strict mode refused
+to start, blaming a package that was installed and importable. It now reports
+the adapter already built, or the checkpoint that *would* be loaded.
+
+## 6. State of the suite
+
+135 tests pass (was 121). New: `tests/test_deadline_outcome.py` - 14 tests over
+the outcome rules, clock anchoring, once-only stamping, demo-window opt-in, and
+rejected evidence reopening a requirement.
+
+`tests/conftest.py` now blanks `GEMINI_API_KEY` and forces `DEMO_DEADLINES=0`:
+`frictionless/.env` carries a live key and two-minute windows, and
+`config._load_dotenv` picks both up, which would have put a network call in
+every document test and had the suite asserting demo timings instead of policy.
+
+---
+
+# Addendum 2 — classification, alias consistency, and a repeatable demo
+
+## 7. The analyst is not a party to the dispute
+
+`EvidenceRequest` was written for the two SIDES and rendered unchanged to the
+analyst, so their case view read **"Evidence you provided"** over a merchant's
+QC record and offered an upload button — inviting an analyst to file evidence as
+nobody in particular. It is now viewer-aware (`req.audience === "analyst"`):
+read-only, every item attributed (`Provided by Card member` / `by Merchant`),
+outstanding items shown as `awaited from <party>`.
+
+## 8. Classification: a chooser, not 36 independent scorers
+
+The primary demo case classified **QD-04 "Defective / does not work"** at 0.548.
+It is QD-01: *"when I opened the box the laptop screen was cracked"*. Zero-shot
+entailment scores each label independently, and "cracked screen" entails "does
+not work" about as strongly as it entails "damaged" — the runner-up was QD-01 at
+0.391. The distinction that matters, *arrived broken* vs *stopped working*, is a
+discrimination between candidates, which independent scoring cannot make.
+
+`models/classification/gemini_classifier.py` shows the model the whole taxonomy
+at once. QD-01 at **0.98**, and "worked for two weeks then stopped turning on"
+still QD-04. The taxonomy comes from `configuration/taxonomy.yaml`; nothing
+about it is written in the adapter.
+
+`_WithLocalFallback` wraps it, because constructing the adapter only proves a
+key exists — it makes no network call, deliberately, so the first evidence of an
+exhausted quota arrives mid-dispute. On failure it classifies locally and the
+result **names the backend that actually answered**.
+
+## 9. The gate and the scorer were reading different evidence
+
+`evidence_rules.yaml` declares alias families — `merchant_qc_record`,
+`merchant_packaging_qc` and `merchant_packaging_photo` are one family.
+`evidence_engine.collect` resolved them; `decision._by_item` did not. So a
+merchant who uploaded a QC record was told by the gate that everything had been
+received **and simultaneously scored** as *"merchant provided none of the 1
+required document(s) — burden of proof not discharged"*.
+
+Fixing it naively broke the curated ground truth, and the reason is worth
+keeping: Rahul's merchant owes **two** items from that one family, and once
+aliases resolved, the single packaging photograph he did send matched both names
+and scored 2/2. A merchant who produced one of two things was recorded as having
+produced everything, and *"Merchant cannot show pre-shipment QC"* silently
+flipped.
+
+So requirements now **claim** rows and a claimed row is spent: one file, one
+requirement. Both halves resolve aliases; neither double-counts.
+`tests/test_alias_consistency.py` pins both directions.
+
+## 10. The E2E was not idempotent, and that hid the bug above
+
+Step 3 asserts Rahul's outcome. **Step 4 attaches a QC record to that same
+case** and step 5 overrides its action. So the second run asserted against a case
+the first run had changed. It passed anyway for months — because the added
+evidence was filed under a name the scorer did not resolve. Fixing alias
+resolution let the scorer finally see it, and the assertion started failing.
+
+`services/demo_reset.py` + `POST /api/demo/cases/{demo_key}/reset` (analyst only,
+curated cases only) restores a case to what `build_db` seeded — evidence,
+decision, audit trail, notifications and clock anchors. The E2E resets before
+asserting. **Verified idempotent: three consecutive runs, all green.**
+
+Also removed from step 3: point constants measured in DEMO mode (+0.415, 82%,
+similarity 0.82) that tested only that nobody had switched the real models on,
+and an assertion that every image carries analysis — `product_listing` is the
+Stage-A *reference*, deliberately never analysed. They now assert what those
+numbers have to mean: decisive for the card member, confident enough to
+auto-resolve, and a similarity that a model really produced.
+
+## 11. Quota is the binding constraint on this key
+
+`generate_content_free_tier_requests`, **limit 20 per day, per model**. One
+dispute costs a classification plus one call per image and per document.
+
+Two mitigations, both in `ai/`:
+
+* **`cache.py`** — content-addressed on SHA-256(file) + the exact question +
+  model. Every call is `temperature=0`, so re-reading a file that has not
+  changed is pure waste; and if the same evidence could yield two readings the
+  audit trail would be meaningless. Cache hits are also instant, against 17–31s.
+* **Per-stage models** (`GEMINI_MODEL_DOCS` / `_VISION` / `_CLASSIFY`) — the
+  quota is per model, so each stage gets its own budget instead of three stages
+  racing for one.
+
+A paid key makes both unnecessary; point all three at one model.
+
+## 12. State of the suite
+
+**139 tests pass** (was 135). E2E green and repeatable. Frontend builds, `tsc
+--noEmit` clean.
+
+---
+
+# Addendum 3 — Amex reason codes corrected, and the region unified
+
+Applied from `REASON_CODE_CORRECTION_SPEC.md`, audited against the supplied
+`Dispute codes.xlsx` (sheet *Amex Code mapping*) and Amex's published
+*Chargeback Codes: What They Mean* (AU). Both sources agree; the shipped config
+disagreed with both.
+
+| | before | after |
+|---|---|---|
+| Mappings changed | — | **26 of 36** |
+| Codes carrying the wrong description | 8 | 0 |
+| Codes that do not exist in any Amex guide | 3 (`4541`, `4555`, `4557`) | 0 |
+| Distinct codes emitted | 14 | **16** |
+| Types mapped to `4553` | **17** | **8** |
+
+**The three that did not exist mattered most.** `4555` was the
+`default_reason_code`, so every unmapped type — `QD-08` and `FR-04` among them —
+emitted a fabricated code. The default is now `4754`, which is real.
+
+**`4512` and `4534` were swapped.** `4512` "Multiple Processing" is the duplicate
+code; `4534` "Multiple ROCs" is a fraud-denial code. Every duplicate-charge
+dispute was being filed under a fraud code and every unrecognised-transaction
+under a duplicate code.
+
+**Five codes were labelled "Fraud" and none of the five is a fraud code**
+(`4507`, `4512`, `4513`, `4515`, `4517`). They are amount, duplicate, credit,
+paid-by-other-means and request-for-support codes respectively.
+
+**All five NR types were filed under `4553` "Not As Described".** Non-receipt
+under a quality code is the kind of mismatch an issuer bounces. They now use
+`4554` "Goods And Services Not Received", which exists for exactly this, covers
+*partial* receipt (so `QD-05` missing-parts joins them) and covers services
+throughout (so `SP-01/02/03/05` join them too).
+
+## Region unified
+
+`network_mapping.yaml` emitted AU numeric codes while `rules_kb.yaml` used US
+alphanumeric ids (`AMEX-C32`, `AMEX-D11`, `AMEX-F10`). One system quoting two
+regions' schemes is an inconsistency in itself: an analyst reading "AMEX-C32"
+beside reason code 4553 has no way to know they are the same rule.
+
+KB ids are now the AU codes the mapping emits — `AMEX-4553-R1`, `AMEX-4553-R2`
+(4553 carries two distinct reasons in the guide), `AMEX-4554`, `AMEX-4512`,
+`AMEX-4513`, `AMEX-4540`, `AMEX-4521` — so a citation and a reason code are the
+same identifier. `AMEX-F10` had been serving both fraud and authorisation
+disputes; those are different rules and are now `4540` and `4521`.
+
+US equivalents are recorded in the spec (§6) should the deployment ever target
+that market.
+
+## Not reconciled, deliberately
+
+The supplied workbook defines a **CR family** (cancellation / return /
+recurring, 6 types) this taxonomy does not have, and this taxonomy defines an
+**FR family** (fraud, 6 types) the workbook does not. Both total 36 — but not
+the same 36. That divergence is a finding to present, not something to paper
+over in a config file. The three malformed supplied rows (`QD-1`, `FR-07`,
+`XX-01`) were artefacts of mapping one scheme onto the other and are removed;
+`_normalize_code` still handles format variants at runtime.
+
+## Tests
+
+`tests/test_taxonomy_mapping.py` rewritten. The previous version asserted the
+shipped values back to themselves, which is precisely why eight mislabelled
+codes and three fabricated ones survived a green suite. It now checks the
+mapping against the guide: every emitted code must be declared, every taxonomy
+type must be mapped, non-receipt must not be a quality code, `4512`/`4534` must
+stay unswapped, `4553` must not exceed 8 types, and `rules_kb.yaml` must use the
+same region as the mapping.
+
+**150 tests pass** (was 139). E2E green. A live non-receipt case now emits 4554.

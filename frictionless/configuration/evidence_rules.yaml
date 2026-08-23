@@ -92,7 +92,7 @@ rules:
     - { item: customer_damage_photo,  kind: image,      source: card_member,  critical: true }
     - { item: delivery_confirmation,  kind: structured, source: merchant,     critical: false }
     # merchant QC is the burden-of-proof item; its ABSENCE defaults toward the
-    # card member (AMEX-C32), so it is influential but not blocking-critical.
+    # card member (AMEX-4553-R2), so it is influential but not blocking-critical.
     - { item: merchant_packaging_qc,  kind: document,   source: merchant,     critical: false }
     - { item: return_policy,          kind: document,   source: merchant,     critical: false }
   QD-02:

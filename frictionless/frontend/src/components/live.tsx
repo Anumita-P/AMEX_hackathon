@@ -245,15 +245,26 @@ export function EvidenceRequest({ caseId, onUploaded }:
   if (!req) return null;
   if (req.complete && !req.supplied?.length) return null;
 
+  // The analyst is not a party to the dispute. They did not provide any of this
+  // and cannot be asked for it, so for them this panel is a record of what the
+  // two SIDES sent, attributed, and read-only. Rendering the party view to them
+  // produced "Evidence you provided" over a merchant's QC record, with an
+  // upload button offering to file evidence as nobody in particular.
+  const observer = req.audience === "analyst";
+  const who = (owed: string) =>
+    owed === "card_member" ? "Card member" : owed === "network" ? "Network" : "Merchant";
+
   return (
     <div className="panel mt">
       <div className="panel-head">
         {/* The heading has to be honest about which of the two states this is:
             a request for something outstanding, or a record of what arrived. */}
         <h3>
-          {req.complete
-            ? <><CheckCircle2 size={13} /> Evidence you provided</>
-            : <><FileWarning size={13} /> What we still need from you</>}
+          {observer
+            ? <><FileWarning size={13} /> Evidence from both parties</>
+            : req.complete
+              ? <><CheckCircle2 size={13} /> Evidence you provided</>
+              : <><FileWarning size={13} /> What we still need from you</>}
         </h3>
         <span className="hint">{req.received} of {req.required} received</span>
       </div>
@@ -275,7 +286,9 @@ export function EvidenceRequest({ caseId, onUploaded }:
 
         {req.outstanding?.length === 0 && (
           <div className="notice good"><CheckCircle2 size={13} />
-            <span>Everything we asked for has arrived. Nothing further is needed from you.</span></div>
+            <span>{observer
+              ? "Both parties have supplied everything the rules require."
+              : "Everything we asked for has arrived. Nothing further is needed from you."}</span></div>
         )}
 
         {req.outstanding?.map((o: any) => (
@@ -293,17 +306,29 @@ export function EvidenceRequest({ caseId, onUploaded }:
               {o.strengthens && (
                 <div className="evreq-why">On file, {o.strengthens} — corroboration would settle it</div>
               )}
+              {/* Sent, read, and not accepted. The sender believes this item is
+                  already supplied, so the item name alone tells them nothing. */}
+              {o.rejected && (
+                <div className="evreq-why rejected-why">
+                  <b>Not counted</b> — {o.rejected.detail}
+                  {o.rejected.read_by && <em> (read by {o.rejected.read_by})</em>}
+                </div>
+              )}
             </div>
-            <label className={`btn btn-sm btn-primary ${busy === o.item ? "disabled" : ""}`}>
-              {busy === o.item ? <Loader2 size={12} className="spin" /> : <Upload size={12} />}
-              {busy === o.item ? " Uploading…" : " Upload"}
-              <input type="file" style={{ display: "none" }} disabled={busy === o.item}
-                     onChange={e => {
-                       const f = e.target.files?.[0];
-                       if (f) upload(o.item, o.label, f);
-                       e.target.value = "";
-                     }} />
-            </label>
+            {observer
+              ? <span className="evreq-owner">awaited from {who(o.owed_by)}</span>
+              : (
+                <label className={`btn btn-sm btn-primary ${busy === o.item ? "disabled" : ""}`}>
+                  {busy === o.item ? <Loader2 size={12} className="spin" /> : <Upload size={12} />}
+                  {busy === o.item ? " Uploading…" : o.rejected ? " Upload the right file" : " Upload"}
+                  <input type="file" style={{ display: "none" }} disabled={busy === o.item}
+                         onChange={e => {
+                           const f = e.target.files?.[0];
+                           if (f) upload(o.item, o.label, f);
+                           e.target.value = "";
+                         }} />
+                </label>
+              )}
           </div>
         ))}
 
@@ -316,13 +341,14 @@ export function EvidenceRequest({ caseId, onUploaded }:
               <div className="evreq-why">
                 {s.rejected
                   ? <><b>Not counted</b> — {s.rejected.detail}</>
-                  : <>Received — {s.count} item{s.count === 1 ? "" : "s"}</>}
+                  : <>{observer ? `Provided by ${who(s.owed_by)}` : "Received"} — {s.count} item{s.count === 1 ? "" : "s"}</>}
               </div>
             </div>
             {/* Anything supplied can be replaced. People attach the wrong file,
                 and until now the only way to correct that was to not have done
-                it - the item showed "Received" with no way to send another. */}
-            {s.replaceable && (
+                it - the item showed "Received" with no way to send another.
+                The analyst is not a party and replaces nothing. */}
+            {s.replaceable && !observer && (
               <label className={`btn btn-sm ${s.rejected ? "btn-primary" : "btn-ghost"} ${busy === s.item ? "disabled" : ""}`}>
                 {busy === s.item ? <Loader2 size={12} className="spin" /> : <Upload size={12} />}
                 {busy === s.item ? " Uploading…" : s.rejected ? " Upload the right file" : " Replace"}
@@ -441,6 +467,19 @@ export function NotificationBell() {
     The two clocks are not the same kind of thing and are not presented as if
     they were. The merchant's window is a retrieved rule and carries the clause
     it came from; the card member's 24 hours is our own service policy. */
+
+/** Remaining time in a unit that suits its size.
+ *
+ * `Math.round(hours_left)` renders a two-minute demo window as "0 hours left",
+ * which reads as an expired deadline rather than an urgent one. */
+function timeLeft(d: any): string {
+  const secs = Math.max(0, d.seconds_left ?? 0);
+  if (secs < 90) return `${secs} seconds left`;
+  if (secs < 3 * 3600) return `${Math.floor(secs / 60)} minutes left`;
+  if (d.hours_left < 48) return `${Math.max(0, Math.round(d.hours_left))} hours left`;
+  return `${d.days_left} days left`;
+}
+
 export function EvidenceWindows({ disputeId, viewer = "analyst", onReady }:
   { disputeId: string; viewer?: "card_member" | "merchant" | "analyst";
     onReady?: () => void }) {
@@ -507,9 +546,9 @@ export function EvidenceWindows({ disputeId, viewer = "analyst", onReady }:
                 </span>
                 <span className="window-clock">
                   {p.complete ? "everything received"
+                    : d.started === false ? "not started yet"
                     : d.expired ? `window closed ${d.due_date}`
-                    : d.hours_left < 48 ? `${Math.max(0, Math.round(d.hours_left))} hours left`
-                    : `${d.days_left} days left`}
+                    : timeLeft(d)}
                 </span>
               </div>
 
@@ -521,8 +560,22 @@ export function EvidenceWindows({ disputeId, viewer = "analyst", onReady }:
                     : <>Still needed: <b>{p.outstanding.map((o: any) => o.label).join(", ")}</b></>}
               </div>
 
+              {/* A party who sent the wrong file believes they have already
+                  supplied it, so repeating the item name tells them nothing.
+                  Say what arrived and what was wrong with it, while there is
+                  still time to send the right one. */}
+              {p.outstanding?.filter((o: any) => o.rejected).map((o: any) => (
+                <div className="window-rejected" key={o.item}>
+                  <AlertTriangle size={11} />
+                  <span>
+                    The <b>{o.label}</b> you sent was not counted — {o.rejected.detail}
+                    {o.rejected.read_by && <em> (read by {o.rejected.read_by})</em>}
+                  </span>
+                </div>
+              ))}
+
               <div className="window-basis">
-                {d.window} · {key === "merchant"
+                {d.window}{state.deadlines?.demo_windows && <b> · DEMO WINDOW</b>} · {key === "merchant"
                   ? (state.deadlines.merchant.citation
                       ? <>set by <b>{state.deadlines.merchant.citation}</b></>
                       : <>{state.deadlines.merchant.note}</>)

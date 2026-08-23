@@ -156,6 +156,27 @@ def test_merchant_window_is_read_from_the_rulebook():
     assert deadlines.merchant_window({**base, "jurisdiction": "US"})["days"] == 20
 
 
+
+def _backdate(conn, dispute_id, when):
+    """Age a dispute so its evidence windows have closed.
+
+    Both the filing and the clock anchors move: `deadlines.for_dispute` reads
+    the anchor that started each window and only falls back to `filed_at` when
+    no anchor was ever stamped, so a test that ages the filing alone would be
+    aging something the deadline no longer consults.
+    """
+    from app import db
+    from app.services import clocks
+    row = db.q1(conn, "SELECT ctx_json FROM disputes WHERE id=?", (dispute_id,))
+    ctx = db.jloads(row.get("ctx_json")) or {}
+    existing = ctx.get("clocks") if isinstance(ctx.get("clocks"), dict) else {}
+    ctx["clocks"] = {k: when for k in
+                     (set(existing) | {clocks.EVIDENCE_REQUESTED})}
+    conn.execute("UPDATE disputes SET filed_at=?, ctx_json=? WHERE id=?",
+                 (when, db.jdumps(ctx), dispute_id))
+    conn.commit()
+
+
 def test_silence_does_not_stall_the_case(client, conn):
     """A party who ignores the request cannot freeze the dispute forever.
 
@@ -172,18 +193,20 @@ def test_silence_does_not_stall_the_case(client, conn):
     dispute = db.q1(conn, "SELECT * FROM disputes WHERE id=?", (filed["id"],))
     assert not intake.readiness(conn, dispute)["may_assess"]
 
-    # Both windows are now long past: 24 hours for the card member, and more
-    # than the merchant's window however the rulebook set it.
-    conn.execute("UPDATE disputes SET filed_at=? WHERE id=?",
-                 ("2026-01-01T09:00:00Z", filed["id"]))
-    conn.commit()
+    # Both windows are now long past. The clocks are anchored on the events that
+    # start them, not on filing, so backdating the filing alone would no longer
+    # move them - the anchors are what has to be aged.
+    _backdate(conn, filed["id"], "2026-01-01T09:00:00Z")
 
     dispute = db.q1(conn, "SELECT * FROM disputes WHERE id=?", (filed["id"],))
     state = intake.readiness(conn, dispute)
     assert state["may_assess"], "expired windows must release the case"
     assert "deadline passed" in state["reason"]
-    for party in state["parties"].values():
-        assert party["deadline"]["expired"]
+    # The card member's window has certainly closed. The merchant's is only
+    # running if the card member finished first; here they never did, so the
+    # merchant was never put on the clock and their failure is not what decides
+    # this case - the card member's is.
+    assert state["parties"]["card_member"]["deadline"]["expired"]
 
 
 def test_sweep_moves_expired_cases_without_anyone_asking(client, conn):
@@ -192,9 +215,7 @@ def test_sweep_moves_expired_cases_without_anyone_asking(client, conn):
 
     tok = _login(client, "sara@example.com")
     filed, _ = _file_dispute(client, tok)
-    conn.execute("UPDATE disputes SET filed_at=? WHERE id=?",
-                 ("2026-01-01T09:00:00Z", filed["id"]))
-    conn.commit()
+    _backdate(conn, filed["id"], "2026-01-01T09:00:00Z")
 
     out = intake.sweep(conn)
     assert filed["id"] in out["started"]

@@ -81,6 +81,10 @@ def readiness(conn, dispute: dict) -> dict:
     rows = db.q(conn, "SELECT * FROM evidence WHERE dispute_id=?", (dispute["id"],))
     for r in rows:
         r["data"] = db.jloads(r["data_json"])
+        # The gate has to see the document engine's verdict, or a file that was
+        # thrown out still counts as delivered and the party is asked for "more
+        # evidence" with nothing named.
+        r["ai_analysis"] = db.jloads(r["ai_analysis_json"])
     collection = evidence_engine.collect(required, rows) if required else {
         "missing": [], "available": [], "required_count": 0, "available_count": 0}
 
@@ -99,6 +103,10 @@ def readiness(conn, dispute: dict) -> dict:
                 "item": m["item"], "label": m["item"].replace("_", " "),
                 "kind": m.get("kind"), "critical": bool(m.get("critical")),
                 "answers": m.get("answers") or [],
+                # Present only when something WAS sent for this item and was not
+                # accepted. Carries the reader's sentence, so the request says
+                # what went wrong instead of repeating the item name.
+                "rejected": m.get("rejected"),
             } for m in outstanding],
             "supplied": [{"item": a["item"], "label": a["item"].replace("_", " "),
                           "count": len(a.get("evidence") or [])} for a in supplied],
@@ -111,6 +119,16 @@ def readiness(conn, dispute: dict) -> dict:
     may_assess = all(p["settled"] for p in parties.values())
     waiting_on = [name for name, p in parties.items() if not p["settled"]]
 
+    # The merchant's clock only starts once the card member's evidence is in, so
+    # a card member who lets their own window lapse would otherwise leave the
+    # case waiting forever on a countdown that never began. Their failure is
+    # already decisive - the claim is theirs to substantiate - so the case is
+    # ready to be weighed the moment their window closes incomplete.
+    cm = parties.get("card_member") or {}
+    if cm.get("deadline", {}).get("expired") and not cm.get("complete"):
+        may_assess = True
+        waiting_on = []
+
     if not internal_type:
         reason = "not classified yet — intake has not run"
         may_assess = False
@@ -122,7 +140,7 @@ def readiness(conn, dispute: dict) -> dict:
     else:
         reason = "waiting for " + " and ".join(
             f"{n.replace('_', ' ')} ({len(parties[n]['outstanding'])} item(s), "
-            f"{parties[n]['deadline']['hours_left']}h left)" for n in waiting_on)
+            f"{_time_left(parties[n]['deadline'])} left)" for n in waiting_on)
 
     return {
         "dispute_id": dispute["id"],
@@ -165,6 +183,17 @@ def advance(conn, dispute_id: str, *, force: bool = False) -> dict:
 
     dispute = ensure_intake(conn, dispute_id) or dispute
     state = readiness(conn, dispute)
+
+    # The merchant's window opens the moment the card member's side is complete,
+    # and `advance` is called after every upload, so this is the first point at
+    # which that becomes true. Stamped before the readiness verdict is acted on
+    # so the merchant's clock is running from the same instant the gate saw.
+    from . import clocks
+    if clocks.note_card_member_complete(conn, dispute_id, state):
+        conn.commit()
+        dispute = db.q1(conn, "SELECT * FROM disputes WHERE id=?", (dispute_id,)) or dispute
+        state = readiness(conn, dispute)
+
     if not (state["may_assess"] or force):
         return {"started": False, "reason": state["reason"], "readiness": state}
 
@@ -178,15 +207,45 @@ def advance(conn, dispute_id: str, *, force: bool = False) -> dict:
     return {"started": True, "reason": state["reason"], "job": job, "readiness": state}
 
 
-# How long to leave between nudges to the same party on the same case.
+# How long to leave between nudges to the same party on the same case. Six
+# hours is right for a 24-hour window and absurd for a two-minute one - it
+# would let the whole demo window pass with a single reminder - so under demo
+# windows the interval scales to the window instead.
 REMINDER_INTERVAL_HOURS = 6
+
+
+def _reminder_interval_seconds() -> float:
+    from ..engines import deadlines
+    if deadlines.demo_windows():
+        # Roughly three nudges across the shorter of the two windows.
+        return max(15.0, min(deadlines.card_member_seconds(),
+                             deadlines.merchant_seconds()) / 3.0)
+    return REMINDER_INTERVAL_HOURS * 3600.0
+
+
+def _time_left(clock: dict) -> str:
+    """Say the remaining time in a unit that suits its size.
+
+    "0 hours left" is what a two-minute window looks like when the only unit is
+    hours, and it reads as an expired deadline rather than an urgent one.
+    """
+    if not clock.get("started"):
+        return "no time counted yet — your window has not started"
+    secs = max(0, int(clock.get("seconds_left") or 0))
+    if secs < 90:
+        return f"{secs} seconds"
+    if secs < 3 * 3600:
+        return f"{secs // 60} minutes"
+    if clock.get("hours_left", 0) < 48:
+        return f"{clock['hours_left']:.0f} hours"
+    return f"{clock.get('days_left', 0)} days"
 
 
 def _recently_reminded(conn, dispute_id: str, party: str) -> bool:
     from datetime import datetime, timedelta, timezone
     kind = "better_photo_needed" if party == "card_member" else "evidence_needed"
     cutoff = (datetime.now(timezone.utc)
-              - timedelta(hours=REMINDER_INTERVAL_HOURS)).isoformat()
+              - timedelta(seconds=_reminder_interval_seconds())).isoformat()
     row = db.q1(conn, "SELECT created_at FROM notifications WHERE dispute_id=? "
                       "AND kind=? ORDER BY created_at DESC LIMIT 1",
                 (dispute_id, kind))
@@ -213,13 +272,19 @@ def remind(conn, dispute: dict, state: dict | None = None) -> list[str]:
             continue
         items = ", ".join(o["label"] for o in p["outstanding"][:4])
         clock = p["deadline"]
-        left = (f"{clock['hours_left']:.0f} hours" if clock["hours_left"] < 48
-                else f"{clock['days_left']} days")
+        left = _time_left(clock)
+        # A party who sent the wrong file needs to be told THAT, not just the
+        # item name again - they already believe they have supplied it.
+        rejected = [o for o in p["outstanding"] if o.get("rejected")]
+        why = ""
+        if rejected:
+            r = rejected[0]["rejected"]
+            why = (f" The {rejected[0]['label']} you sent was not accepted: "
+                   f"{r.get('detail')}")
         kind = "better_photo_needed" if party == "card_member" else "evidence_needed"
         notifications.emit(
             conn, kind, dispute,
-            f"Still needed: {items}. You have {left} left "
-            f"(due {clock['due_date']}).",
+            f"Still needed: {items}.{why} You have {left} left.",
             action_url=f"/case/{dispute['id']}")
         reminded.append(party)
     conn.commit()

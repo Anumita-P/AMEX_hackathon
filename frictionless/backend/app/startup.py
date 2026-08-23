@@ -131,6 +131,43 @@ def run(strict: bool | None = None) -> Preflight:
         except Exception as exc:
             add(Check("trained damage head", False, f"error: {exc}", critical=strict))
 
+    # --- document reader ---------------------------------------------------
+    # Not critical even under strict: the local OCR path still reads documents,
+    # so a missing key degrades this stage rather than misrepresenting it. It is
+    # reported either way, because "the model read it" and "a phrase table
+    # guessed at it" are very different claims to be making about evidence.
+    try:
+        from .ai import gemini
+        configured = gemini.available()
+        stages = ", ".join(
+            f"{name} {gemini.model_name(name)}" for name in ("documents", "vision",
+                                                             "classification"))
+        add(Check("document reader", configured,
+                  stages if configured else
+                  "GEMINI_API_KEY not set - falling back to RapidOCR + phrase "
+                  "matching, which cannot type a photographed document reliably",
+                  critical=False))
+    except Exception as exc:
+        add(Check("document reader", False, f"error: {exc}", critical=False))
+
+    # --- deadline regime ---------------------------------------------------
+    # A two-minute window is a demo setting that changes what the product does.
+    # It is stated at startup so it can never be mistaken for the policy.
+    try:
+        from .engines import deadlines
+        if deadlines.demo_windows():
+            add(Check("deadline windows", True,
+                      f"DEMO — card member {deadlines.card_member_seconds()}s, "
+                      f"merchant {deadlines.merchant_seconds()}s "
+                      f"(set DEMO_DEADLINES=0 for the 24h / retrieved windows)",
+                      critical=False))
+        else:
+            add(Check("deadline windows", True,
+                      f"card member {deadlines.CARD_MEMBER_HOURS}h (service policy), "
+                      f"merchant retrieved per dispute", critical=False))
+    except Exception as exc:
+        add(Check("deadline windows", False, f"error: {exc}", critical=False))
+
     _publish(pf)
     return pf
 

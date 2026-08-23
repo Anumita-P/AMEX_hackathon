@@ -18,9 +18,40 @@ from .. import config
 # helpers over the evidence bundle
 # --------------------------------------------------------------------------
 def _by_item(bundle: list[dict]) -> dict[str, list[dict]]:
+    """Index evidence by item, resolving alias families as `collect` does.
+
+    A requirement and the file that satisfies it need not share a name.
+    `evidence_rules.yaml` declares alias families - `merchant_qc_record` and
+    `merchant_packaging_qc` are the same document under two names - and
+    `evidence_engine.collect` has always honoured them. This did not, so the two
+    halves of the system disagreed about the same file: the gate reported the
+    merchant's QC record received and complete, while the decision engine looked
+    up the required name, found nothing, and scored the case as "merchant
+    provided none of the 1 required document(s) - burden of proof not
+    discharged". The merchant was told they had supplied everything and
+    simultaneously penalised for supplying nothing.
+
+    Indexing under every name in the family makes both halves read the same
+    evidence. Rows are shared, not copied, so `_best` still sees one item.
+    """
     out: dict[str, list[dict]] = {}
     for ev in bundle:
         out.setdefault(ev["item"], []).append(ev)
+
+    try:
+        from .evidence_engine import _alias_index
+        aliases = _alias_index()
+    except Exception:                                          # pragma: no cover
+        return out
+
+    for name in list(out):
+        for alias in aliases.get(name, ()):  # includes `name` itself
+            if alias == name:
+                continue
+            bucket = out.setdefault(alias, [])
+            for row in out[name]:
+                if row not in bucket:
+                    bucket.append(row)
     return out
 
 
@@ -100,7 +131,8 @@ def _qd_product_condition(items: dict, ctx: dict) -> tuple[float, str]:
     return -0.35, "image verified but no damage detected"
 
 
-def _qd_merchant_docs(items: dict, required_merchant: list[str]) -> tuple[float, str]:
+def _qd_merchant_docs(items: dict, required_merchant: list[str],
+                      scored_elsewhere: list[str] | None = None) -> tuple[float, str]:
     """Has the merchant discharged the burden this dispute puts on them?
 
     The sign here used to run backwards. It computed
@@ -124,15 +156,36 @@ def _qd_merchant_docs(items: dict, required_merchant: list[str]) -> tuple[float,
     # Counting it satisfied the merchant's burden with a file that answers
     # nothing - a passport photograph in the return-policy slot was read as zero
     # characters and still counted towards "documentation provided".
-    def _usable(item: str) -> bool:
-        best = _best(items.get(item, []))
-        if not best:
+    def _accepted(row: dict | None) -> bool:
+        if not row:
             return False
-        doc = best.get("doc") or ((best.get("ai") or {}).get("document")) or {}
+        doc = row.get("doc") or ((row.get("ai") or {}).get("document")) or {}
         return not (doc.get("misfiled") or doc.get("contradicted"))
 
-    provided = [i for i in required_merchant if _usable(i)]
-    rejected = [i for i in required_merchant if items.get(i) and not _usable(i)]
+    # ONE FILE, ONE REQUIREMENT.
+    #
+    # Alias families mean a single upload matches several requirement names -
+    # merchant_qc_record, merchant_packaging_qc and merchant_packaging_photo are
+    # declared interchangeable. Resolving those names is right (the gate has
+    # always done it, and without it a QC record filed under one name failed a
+    # requirement written under another). Letting the same row answer BOTH
+    # entries of a two-item burden is not: this merchant owes a QC record AND a
+    # packaging photograph, and one photograph would discharge the pair,
+    # scoring 2/2 for a merchant who produced one of the two things asked.
+    #
+    # So requirements claim rows, and a claimed row is spent.
+    claimed: dict[str, dict] = {}
+    spent: set[int] = set()
+    for item in required_merchant:
+        candidates = [r for r in items.get(item, []) if id(r) not in spent]
+        best = _best(candidates)
+        if best is not None:
+            claimed[item] = best
+            spent.add(id(best))
+
+    provided = [i for i in required_merchant if _accepted(claimed.get(i))]
+    rejected = [i for i in required_merchant
+                if claimed.get(i) and not _accepted(claimed[i])]
 
     # Coverage is weighted by how good each document actually is, not by how many
     # arrived. Counting 1/1 treated a crisp, corroborated QC record and a barely
@@ -141,14 +194,14 @@ def _qd_merchant_docs(items: dict, required_merchant: list[str]) -> tuple[float,
     # decoration. `quality` normalises a strength against what a sound example of
     # that document type scores, so a full-quality document still counts as one.
     from . import scoring as _scoring
-    covered = sum(_scoring.quality(_best(items.get(i, []))) for i in provided)
+    covered = sum(_scoring.quality(claimed[i]) for i in provided)
     ratio = covered / len(required_merchant) if required_merchant else 1.0
 
-    contradict = any((_ai_flag(_best(items.get(i, [])), "damage.product_consistent") is False)
+    contradict = any((_ai_flag(claimed.get(i), "damage.product_consistent") is False)
                      for i in provided)
     # merchant's own structured records proving a mismatch/contradiction
-    records_contradict = any(((items.get(i, [{}])[0].get("data") or {}).get("mismatch"))
-                             for i in provided if items.get(i))
+    records_contradict = any(((claimed[i].get("data") or {}).get("mismatch"))
+                             for i in provided)
     if contradict or records_contradict:
         # Evidence the merchant produced that undercuts their own position is
         # the strongest thing in this dimension, whatever the coverage ratio.
@@ -160,7 +213,7 @@ def _qd_merchant_docs(items: dict, required_merchant: list[str]) -> tuple[float,
     # the phone then went into a double-wall carton with foam and corner
     # protectors. Reading only the pass/fail treated them as the same document.
     for item in provided:
-        said = _claims(_best(items.get(item, [])))
+        said = _claims(claimed[item])
         if "packaging_inadequate" in said:
             c = said["packaging_inadequate"]
             return 0.55, (f"the merchant's own QC record describes packaging "
@@ -173,6 +226,9 @@ def _qd_merchant_docs(items: dict, required_merchant: list[str]) -> tuple[float,
     # ratio 0.0 -> +0.80  burden not discharged, leans to the card member
     # ratio 1.0 -> -0.70  burden discharged, leans to the merchant
     s = 0.80 - 1.50 * ratio
+    def _names(codes) -> str:
+        return ", ".join(c.replace("_", " ") for c in codes)
+
     if not required_merchant:
         note = "no merchant documentation required for this dispute type"
     elif rejected and not provided:
@@ -180,12 +236,22 @@ def _qd_merchant_docs(items: dict, required_merchant: list[str]) -> tuple[float,
                 f"document type filed, or contradicting the transaction record - so "
                 f"the burden of proof is not discharged")
     elif not provided:
-        note = (f"merchant provided none of the {len(required_merchant)} required "
-                f"document(s) - burden of proof not discharged")
+        note = (f"merchant provided none of the {len(required_merchant)} document(s) "
+                f"weighed here ({_names(required_merchant)}) - burden of proof not "
+                f"discharged")
     else:
         note = (f"merchant documentation {len(provided)}/{len(required_merchant)} "
-                f"provided" + ("" if ratio > 0.85 else
-                               f", at {ratio:.0%} of the quality expected"))
+                f"provided ({_names(provided)})"
+                + ("" if ratio > 0.85 else
+                   f", at {ratio:.0%} of the quality expected"))
+
+    # Name the merchant items this dimension deliberately leaves to another, so
+    # a denominator smaller than what the merchant was asked for reads as the
+    # scoping statement it is rather than as a miscount.
+    elsewhere = [i for i in (scored_elsewhere or []) if i not in required_merchant]
+    if elsewhere and required_merchant:
+        note += (f"; the other {len(elsewhere)} item(s) the merchant was asked for "
+                 f"({_names(elsewhere)}) are weighed under their own dimensions")
     return _clip(s), note
 
 
@@ -282,7 +348,7 @@ def _nr_delivery_proof(items: dict) -> tuple[float, str]:
         return -0.6, "verified delivery proof present"
     if present:
         return -0.25, "delivery evidence present but UNVERIFIED"
-    # nothing at all: the merchant's burden of proof is not discharged (AMEX-D11)
+    # nothing at all: the merchant's burden of proof is not discharged (AMEX-4554)
     return 0.9, "merchant provided no delivery evidence - burden of proof not discharged"
 
 
@@ -483,6 +549,25 @@ _SCORED_BY_ANOTHER_DIMENSION = {
 }
 
 
+def merchant_items_scored_elsewhere(category: str, collection: dict,
+                                    ctx: dict) -> list[str]:
+    """Merchant-owed items this dimension leaves to another dimension.
+
+    Needed for the explanation, not the arithmetic. `merchant_documentation`
+    counts only the paperwork no other dimension weighs - a product listing is
+    scored under Product Condition, a delivery note under Delivery Proof - so
+    its denominator is legitimately smaller than the number of items the
+    merchant was actually asked for. Saying "none of the 1 required document"
+    to a merchant who was visibly asked for four reads as a contradiction, and
+    a reader has no way to tell it is a scoping statement rather than a bug.
+    """
+    if ctx.get("merchant_doc_items"):
+        return []                       # pinned explicitly; nothing was dropped
+    skip = _SCORED_BY_ANOTHER_DIMENSION.get(category, set())
+    return [r["item"] for r in (collection.get("required") or [])
+            if r.get("source") == "merchant" and r["item"] in skip]
+
+
 def merchant_doc_items(category: str, collection: dict, ctx: dict) -> list[str]:
     """The merchant-sourced items this dispute type actually asks for.
 
@@ -507,9 +592,11 @@ def _dimension_signals(category: str, items: dict, ctx: dict,
     collection = collection or {}
     if category == "QD":
         merchant_required = merchant_doc_items(category, collection, ctx)
+        elsewhere = merchant_items_scored_elsewhere(category, collection, ctx)
         return {
             "product_condition": _qd_product_condition(items, ctx),
-            "merchant_documentation": _qd_merchant_docs(items, merchant_required),
+            "merchant_documentation": _qd_merchant_docs(items, merchant_required,
+                                                        elsewhere),
             "delivery_proof": _qd_delivery(items),
             "return_policy": _qd_return_policy(items),
             "customer_evidence": _qd_customer(items),

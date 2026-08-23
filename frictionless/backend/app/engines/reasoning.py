@@ -27,12 +27,20 @@ from __future__ import annotations
 from .. import config
 
 CATEGORY_RULE = {
-    "QD": {"damage": "AMEX-C32", "mismatch": "AMEX-C33", "default": "AMEX-C32"},
-    "NR": {"default": "AMEX-D11"},
-    "BA": {"duplicate": "AMEX-D24", "refund": "AMEX-C08", "default": "AMEX-D24"},
-    "FR": {"default": "AMEX-F10"},
-    "AR": {"default": "AMEX-F10"},
-    "SP": {"default": "AMEX-S21"},
+    # Ids are the AU numeric reason codes the network mapping emits, so a
+    # citation and a reason code are the same identifier (see rules_kb.yaml).
+    "QD": {"damage": "AMEX-4553-R2", "mismatch": "AMEX-4553-R1",
+           "default": "AMEX-4553-R2"},
+    "NR": {"default": "AMEX-4554"},
+    "BA": {"duplicate": "AMEX-4512", "refund": "AMEX-4513",
+           "default": "AMEX-4512"},
+    "FR": {"default": "AMEX-4540"},
+    # Authorisation disputes are not fraud: they turn on whether a valid
+    # authorisation existed, which is 4521, not the card-not-present code.
+    "AR": {"default": "AMEX-4521"},
+    # An unrendered service is non-receipt (4554 covers "goods and or
+    # services"); a service delivered below the written standard is 4553 R1.
+    "SP": {"below_standard": "AMEX-4553-R1", "default": "AMEX-4554"},
 }
 
 ACTION_PHRASE = {
@@ -107,9 +115,9 @@ def retrieve_rules(category: str, ctx: dict, k: int = 3) -> list[dict]:
 
 def rule_citation(category: str, ctx: dict) -> dict:
     claim = ctx.get("claim", "default")
-    rule_id = CATEGORY_RULE.get(category, {}).get(claim) or CATEGORY_RULE.get(category, {}).get("default", "AMEX-C32")
+    rule_id = CATEGORY_RULE.get(category, {}).get(claim) or CATEGORY_RULE.get(category, {}).get("default", "AMEX-4553-R2")
     if ctx.get("refund_claim"):
-        rule_id = "AMEX-C08"
+        rule_id = "AMEX-4513"
     r = _rules().get(rule_id)
     return {"id": rule_id, "title": r["title"], "text": r["text"], "network": r["network"]} if r else {"id": rule_id}
 

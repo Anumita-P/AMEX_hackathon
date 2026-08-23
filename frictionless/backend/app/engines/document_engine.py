@@ -23,6 +23,7 @@ from pathlib import Path
 
 from .. import config
 from ..ocr import extract as ocr_extract
+from ..ocr import gemini_reader
 from ..ocr.fields import parse
 from ..ocr.verify import MISMATCH, verify
 
@@ -33,6 +34,11 @@ MAX_ADJUSTMENT = 0.08
 
 # Claims are only read from text the OCR is confident about.
 MIN_CLAIM_CONFIDENCE = 0.90
+
+# The model-read path reports its own confidence in the transcription. Below
+# this the reading is unusable rather than weak - acting on text nobody can
+# vouch for is how a dispute gets decided on a misread number.
+GEMINI_MIN_CONFIDENCE = 0.55
 
 
 def _plaintext_for(row: dict) -> tuple[Path | None, bytes | None, str]:
@@ -79,6 +85,40 @@ EXPECTED_DOC_TYPE = {
     "merchant_refund_confirmation": {"refund_confirmation"},
     "settlement_status": {"settlement_report"},
 }
+
+
+def misfiling_from_reading(item: str, reading) -> dict | None:
+    """The model-read equivalent of ``misfiling``.
+
+    The phrase table below could only ask "does this literal string appear?".
+    The reader is asked the real question - "is this file a reasonable instance
+    of the requested item?" - and answers with a sentence the uploader can act
+    on. A verdict from a model that read the whole page replaces a substring
+    test that read a keyword list.
+    """
+    if reading.confidence < GEMINI_MIN_CONFIDENCE:
+        return {"problem": "unreadable",
+                "detail": ("the text in this file could not be read reliably "
+                           f"({reading.confidence:.0%} confidence), so it cannot be "
+                           "accepted as " + item.replace("_", " ")),
+                "read_by": reading.method}
+    if not reading.is_document:
+        return {"problem": "not_a_document",
+                "detail": (reading.accept_reason
+                           or ("this file is a photograph rather than a document, so "
+                               "it is not a " + item.replace("_", " "))),
+                "read_by": reading.method}
+    if reading.accepted is False:
+        # The reader names the document it actually is, so the message can say
+        # what arrived as well as what was wanted.
+        label = reading.doc_type_label or (reading.doc_type or "").replace("_", " ")
+        return {"problem": "wrong_document",
+                "detail": (reading.accept_reason
+                           or (f"this file reads as a {label}, but it was submitted "
+                               f"as {item.replace('_', ' ')}")),
+                "reads_as": reading.doc_type,
+                "read_by": reading.method}
+    return None
 
 
 def misfiling(item: str, doc_type: str | None, readable: bool,
@@ -131,14 +171,55 @@ def _read_claims(row: dict, extraction):
         return None
 
 
+def _context_for(transaction: dict | None, product: dict | None,
+                 shipment: dict | None) -> dict:
+    """The handful of record values a document can be checked against."""
+    t, p, s = transaction or {}, product or {}, shipment or {}
+    return {k: v for k, v in {
+        "merchant": t.get("merchant_name") or p.get("merchant_name"),
+        "product": p.get("name") or t.get("description"),
+        "sku": p.get("sku"),
+        "amount": t.get("amount"),
+        "currency": t.get("currency"),
+        "transaction_date": t.get("transacted_at") or t.get("date"),
+        "order_reference": t.get("order_ref") or t.get("id"),
+        "tracking_number": s.get("tracking_no"),
+    }.items() if v not in (None, "")}
+
+
 def analyse(row: dict, transaction: dict | None, product: dict | None = None,
             shipment: dict | None = None) -> dict:
-    """Extract, parse and cross-check one document evidence row."""
+    """Extract, parse and cross-check one document evidence row.
+
+    Two readers, in order of what they can actually do:
+
+    * the vision model, which reads a photographed page in reading order and
+      judges what it is;
+    * RapidOCR plus the phrase table, kept as the offline fallback so a missing
+      key or a dead network degrades this stage instead of failing the dispute.
+
+    Whichever ran is named in the result, so nothing can claim a model read a
+    document when it did not.
+    """
     path, raw, note = _plaintext_for(row)
 
+    item = row.get("item") or ""
+    context = _context_for(transaction, product, shipment)
+
+    def _read_both(target: Path):
+        """Model first, OCR always - the fallback must be ready if the model errs."""
+        reading = None
+        if gemini_reader.available():
+            try:
+                out = gemini_reader.read(target, item, context)
+                reading = out if out.ok else None
+            except Exception:
+                reading = None            # a reader must never fail a dispute
+        return reading, ocr_extract.extract(target)
+
     if raw is not None:
-        # Write to a temp file only long enough for the extractor to read it,
-        # then remove it. Nothing decrypted is persisted.
+        # Write to a temp file only long enough for the readers to open it, then
+        # remove it. Nothing decrypted is persisted.
         import tempfile
         suffix = Path((row.get("data") or {}).get("original_filename") or ".pdf").suffix or ".pdf"
         tmp = None
@@ -146,16 +227,30 @@ def analyse(row: dict, transaction: dict | None, product: dict | None = None,
             with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as fh:
                 fh.write(raw)
                 tmp = Path(fh.name)
-            extraction = ocr_extract.extract(tmp)
+            reading, extraction = _read_both(tmp)
         finally:
             if tmp and tmp.exists():
                 tmp.unlink()
     elif path is not None:
-        extraction = ocr_extract.extract(path)
+        reading, extraction = _read_both(path)
     else:
         return {"available": False, "reason": note, "adjustment": 0.0}
 
+    # The model transcribes in reading order; OCR returns detection-ordered
+    # fragments. When the model read the page, its text is what the field
+    # parsers and claim readers see, because "quality control" split across two
+    # out-of-order boxes is exactly the failure this replaces.
+    if reading is not None and reading.text:
+        extraction = ocr_extract.Extraction(
+            text=reading.text, method=reading.method,
+            confidence=reading.confidence, char_count=len(reading.text),
+            note=f"read by {reading.model} in {reading.latency_ms} ms",
+            blocks=reading.text.splitlines())
+
     fields = parse(extraction.text)
+    # Type comes from the reader's judgement about the whole page when one ran.
+    if reading is not None and reading.doc_type:
+        fields.doc_type = reading.doc_type
     checks = verify(fields, transaction, product, shipment,
                     ocr_confidence=extraction.confidence)
 
@@ -198,15 +293,25 @@ def analyse(row: dict, transaction: dict | None, product: dict | None = None,
         "corroboration": checks.corroboration,
         "summary": checks.summary,
         "adjustment": adjustment,
-        "readable": extraction.confidence >= 0.93,
+        # A model transcription in reading order is trustworthy at a lower
+        # number than a mean over OCR box scores; they are not the same scale.
+        "readable": (extraction.confidence >= GEMINI_MIN_CONFIDENCE
+                     if reading is not None else extraction.confidence >= 0.93),
+        "read_by": (f"{reading.model} (vision)" if reading is not None
+                    else f"{extraction.method} (local)"),
+        "reader_mode": "real" if reading is not None else "fallback",
+        "accept_reason": (reading.accept_reason if reading is not None else ""),
+        "doc_type_label": (reading.doc_type_label if reading is not None else ""),
+        "model_fields": (reading.fields if reading is not None else {}),
         "influences_score": True,
         # Whether the file is the kind of document it was filed as. A mis-filed
         # document is not weak evidence, it is NO evidence for the requirement it
         # was supposed to answer, and the party who sent it needs telling.
         "contradicted": contradicted,
-        "misfiled": misfiling(row.get("item") or "", fields.doc_type,
-                              extraction.confidence >= 0.93,
-                              len(extraction.text or "")),
+        "misfiled": (misfiling_from_reading(item, reading) if reading is not None
+                     else misfiling(item, fields.doc_type,
+                                    extraction.confidence >= 0.93,
+                                    len(extraction.text or ""))),
         # What the document SAYS, tested claim by claim against its own
         # sentences. Until this existed the layer read identifiers and nothing
         # else, so a delivery note recording "left at door, unattended, carton

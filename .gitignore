@@ -32,3 +32,6 @@ data/secure_evidence/
 .DS_Store
 Thumbs.db
 .sudo_as_admin_successful
+
+# Python 3.11 virtualenv for this project (several GB of wheels).
+.venv311/
