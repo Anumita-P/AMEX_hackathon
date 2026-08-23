@@ -120,6 +120,27 @@ def _qd_product_condition(items: dict, ctx: dict) -> tuple[float, str]:
             return _clip(0.20 + 0.35 * strength * (0.5 + 0.5 * dmg_conf)), \
                 ("damage confirmed in the photograph, but no reference image exists "
                  "for this purchase, so it cannot be tied to the transacted product")
+        # Two very different reasons produce "cannot tell", and paying the card
+        # member +0.15 for both was wrong.
+        #
+        #   * We hold no reference image, so nothing can be compared. That is
+        #     OUR missing data and must not count against the customer.
+        #   * Their photograph cannot be read at all - measured on a real case,
+        #     a printed label uploaded as a damage photo, typed "label" at 0.998
+        #     by the gate and independently usable=false by the vision model.
+        #     Nothing about the item's condition was ever shown.
+        #
+        # The second is the claim failing to evidence itself, and it is now
+        # named as such. The item is separately marked outstanding by
+        # `evidence_engine.rejection`, so the card member is asked for a usable
+        # photograph rather than silently credited for an unusable one.
+        if _ai_flag(photo, "evidence_actionable") is False or (
+                _ai_flag(photo, "vlm.stage_b.usable_as_condition_evidence") is False):
+            kind = _ai_flag(photo, "relevance.predicted")
+            return 0.0, ("the photograph supplied does not show the item's condition"
+                         + (f" (it reads as a {kind})" if kind else "")
+                         + ", so it evidences nothing about this claim - a usable "
+                           "photograph has been requested")
         return 0.15, ("no reference image for this purchase - the photograph can be "
                       "neither confirmed nor ruled out as the transacted product")
     if damaged is None:

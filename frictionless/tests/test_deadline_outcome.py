@@ -234,3 +234,93 @@ def test_unanalysed_evidence_is_not_treated_as_rejected():
     required = [{"item": "merchant_qc_record", "source": "merchant", "critical": True}]
     out = evidence_engine.collect(required, [{"item": "merchant_qc_record"}])
     assert out["available_count"] == 1
+
+
+# --------------------------------------------------------------------------
+# An unusable photograph is not delivered evidence
+# --------------------------------------------------------------------------
+
+def test_a_gated_photograph_does_not_satisfy_its_requirement():
+    """Reported case: a printed label uploaded as the damage photograph.
+
+    The relevance gate typed it "label" at 0.998, Stage B refused to assess it
+    and the vision model independently returned usable=false - yet the card
+    member counted as complete, so the deadline rule never saw a failure and the
+    case escalated instead of asking for a usable photograph.
+    """
+    from app.engines import evidence_engine
+
+    required = [{"item": "customer_photo", "source": "card_member", "critical": True}]
+    row = {"item": "customer_photo", "ai_analysis": {
+        "evidence_actionable": False,
+        "relevance": {"usable": False, "predicted": "label", "confidence": 0.998},
+    }}
+    out = evidence_engine.collect(required, [row])
+    assert out["available_count"] == 0
+    rejected = out["missing"][0]["rejected"]
+    assert rejected["problem"] == "unusable_photograph"
+    assert "label" in rejected["detail"]
+
+
+def test_a_photograph_of_the_wrong_product_does_not_count():
+    from app.engines import evidence_engine
+
+    required = [{"item": "customer_photo", "source": "card_member", "critical": True}]
+    row = {"item": "customer_photo", "ai_analysis": {"vlm": {
+        "model": "test-vlm",
+        "stage_a": {"identity_match": "mismatch",
+                    "reason": "the photo shows a smartphone, not the headphones purchased"},
+        "stage_b": {"usable_as_condition_evidence": True},
+    }}}
+    out = evidence_engine.collect(required, [row])
+    assert out["available_count"] == 0
+    assert out["missing"][0]["rejected"]["problem"] == "wrong_product"
+
+
+def test_cannot_tell_is_not_unusable():
+    """A photograph the models cannot interpret is WEAK evidence, not rejected.
+
+    Weak evidence is the scoring engine's business. Only an unambiguous verdict
+    - the gate ruled it out, or the model said the condition cannot be judged -
+    takes an item off the supplied list.
+    """
+    from app.engines import evidence_engine
+
+    required = [{"item": "customer_photo", "source": "card_member", "critical": True}]
+    row = {"item": "customer_photo", "ai_analysis": {
+        "evidence_actionable": True,
+        "vlm": {"stage_a": {"identity_match": "cannot_tell"},
+                "stage_b": {"usable_as_condition_evidence": True,
+                            "damaged": "cannot_tell"}},
+    }}
+    assert evidence_engine.collect(required, [row])["available_count"] == 1
+
+
+def test_an_unusable_photo_is_not_credited_to_the_card_member():
+    """Scoring blamed OUR missing reference data for THEIR unreadable photo.
+
+    Both produced "cannot tell" and both paid +0.15. Only one of them is the
+    system's own gap.
+    """
+    from app.engines import decision
+
+    unusable = {"item": "customer_photo", "strength": 0.25, "ai": {
+        "verification": {"category_consistent": None},
+        "damage": {"damaged": None},
+        "evidence_actionable": False,
+        "relevance": {"predicted": "label"},
+    }}
+    signal, note = decision._qd_product_condition(
+        decision._by_item([unusable]), {"claim": "damage"})
+    assert signal == 0.0, f"unusable photo still scored {signal:+.2f} for the claimant"
+    assert "does not show the item's condition" in note
+
+    # Our own missing reference data still must not penalise the customer.
+    no_reference = {"item": "customer_photo", "strength": 0.5, "ai": {
+        "verification": {"category_consistent": None},
+        "damage": {"damaged": None},
+        "evidence_actionable": True,
+    }}
+    signal2, note2 = decision._qd_product_condition(
+        decision._by_item([no_reference]), {"claim": "damage"})
+    assert signal2 == 0.15 and "no reference image" in note2

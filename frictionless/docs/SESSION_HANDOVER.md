@@ -801,3 +801,66 @@ stay unswapped, `4553` must not exceed 8 types, and `rules_kb.yaml` must use the
 same region as the mapping.
 
 **150 tests pass** (was 139). E2E green. A live non-receipt case now emits 4554.
+
+---
+
+# Addendum 5 — an unusable photograph was counted as delivered evidence
+
+Reported: a card member uploaded a photograph that showed no damage, the
+merchant supplied a strong QC record, and the case **escalated** where it should
+have denied. Two defects, and the second was hiding inside the first.
+
+## The photograph was rejected by every reader and still counted
+
+```
+relevance gate   usable=false, predicted="label", confidence 0.998
+Stage B          damaged=None  "not usable as condition evidence"
+vision model     usable_as_condition_evidence=false
+```
+
+Three independent readers agreed the file evidenced nothing — and the gate still
+recorded the card member as **complete**, because something had been uploaded
+under the right item name. `evidence_engine.rejection` only ever read
+`analysis["document"]`; photographs had no rejection path at all. So the
+deadline rule never saw a failure, and with no failure to act on the case fell
+through to `both_complete_balanced` → ESCALATE.
+
+`_image_rejection` now covers three unambiguous verdicts: the relevance gate
+ruled the photo out, the vision model says the condition cannot be judged, or
+Stage A says the photograph shows a different product. **"Cannot tell" is
+deliberately not one of them** — a photograph the models cannot interpret is
+weak evidence, and weak evidence is the scoring engine's business, not the
+gate's.
+
+## The score paid the claimant for their own unreadable photo
+
+`_qd_product_condition` returned **+0.15 at 42% weight** with the note *"no
+reference image for this purchase"*. That branch exists for a good reason — when
+the system holds no listing image, its own missing data must not be charged to
+the customer. But it fired here too, where the real cause was that the card
+member's photograph was a printed label. Two very different failures, one
+answer, and it favoured the party whose evidence had failed.
+
+The two are now distinguished. Our missing reference still scores +0.15; a photo
+that cannot show the item's condition scores 0.0 and says so.
+
+## What it does now
+
+Measured on the reported case, re-assessed:
+
+```
+before   ESCALATE_TO_ANALYST   score -0.070
+after    AUTO_DENY             score -0.134
+         rule: card_member_window_expired  (superseded ESCALATE_TO_ANALYST)
+         "The card member did not supply acceptable evidence within their
+          window (customer photo still outstanding)."
+```
+
+Note the shape of the fix: the unusable photo does **not** deny instantly. It
+puts the requirement back on the outstanding list, so while the window is open
+the card member is told *"this photograph does not show the item's condition —
+it reads as a label"* and asked for another. Only when the window closes with it
+still unusable does the existing deadline rule deny. Same treatment a mis-filed
+document already had, and fairer than an instant denial.
+
+168 tests pass (was 164). E2E green.

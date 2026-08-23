@@ -101,11 +101,76 @@ def rejection(row: dict) -> dict | None:
     analysis = row.get("ai_analysis")
     if not isinstance(analysis, dict):
         return None
+
     doc = analysis.get("document")
-    if not isinstance(doc, dict):
-        return None
-    bad = doc.get("misfiled") or doc.get("contradicted")
-    return bad if isinstance(bad, dict) else None
+    if isinstance(doc, dict):
+        bad = doc.get("misfiled") or doc.get("contradicted")
+        if isinstance(bad, dict):
+            return bad
+
+    return _image_rejection(analysis)
+
+
+def _image_rejection(analysis: dict) -> dict | None:
+    """A photograph that cannot answer the question it was filed to answer.
+
+    Documents had this and photographs did not, so an image every reader agreed
+    was useless still satisfied its requirement. Measured on a real case: a card
+    member uploaded a printed label as their damage photograph. The relevance
+    gate typed it "label" at 0.998, Stage B refused to assess it, and the vision
+    model independently returned usable=false - and the gate still recorded the
+    card member as complete, because something had been uploaded under the right
+    item name. The case escalated instead of asking for a usable photograph.
+
+    Rejecting it puts the requirement back on the outstanding list, which is
+    what makes the rest work: while the window is open the card member is told
+    the photo is unusable and asked for another, and if the window closes with
+    it still unusable the deadline rule denies - the claim was never
+    substantiated. That is the same treatment a mis-filed document already got.
+
+    Only unambiguous verdicts count. "Cannot tell" is not "unusable": a
+    photograph the models cannot interpret is weak evidence, and weak evidence
+    is the scoring engine's business, not the gate's.
+    """
+    # The relevance gate ruled it out before Stage B ever ran.
+    if analysis.get("evidence_actionable") is False:
+        rel = analysis.get("relevance") or {}
+        kind = rel.get("predicted")
+        return {
+            "problem": "unusable_photograph",
+            "detail": ("this photograph does not show the item's condition"
+                       + (f" - it reads as a {kind}" if kind else "")
+                       + ", so it cannot support the claim. Please upload a "
+                         "photograph of the item itself showing the damage."),
+            "read_by": "relevance gate"
+                       + (f" ({rel.get('confidence'):.0%} confident)"
+                          if isinstance(rel.get("confidence"), (int, float)) else ""),
+        }
+
+    vlm = analysis.get("vlm") or {}
+    stage_a, stage_b = vlm.get("stage_a") or {}, vlm.get("stage_b") or {}
+
+    # The vision model says the condition cannot be judged from this image.
+    if stage_b.get("usable_as_condition_evidence") is False:
+        return {
+            "problem": "unusable_photograph",
+            "detail": (stage_b.get("description")
+                       or "the item's condition cannot be judged from this image")
+                      + ". Please upload a photograph of the item itself.",
+            "read_by": vlm.get("model") or "vision model",
+        }
+
+    # It shows a different product than the one that was bought. Not weak
+    # evidence about this dispute - evidence about something else.
+    if stage_a.get("identity_match") == "mismatch":
+        return {
+            "problem": "wrong_product",
+            "detail": (stage_a.get("reason")
+                       or "the item shown is not the product on this transaction")
+                      + ". Please upload a photograph of the item you purchased.",
+            "read_by": vlm.get("model") or "vision model",
+        }
+    return None
 
 
 def collect(required: list[dict], repository: list[dict]) -> dict:
