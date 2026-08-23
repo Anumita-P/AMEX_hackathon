@@ -31,7 +31,8 @@ class DisputeIntake(BaseModel):
 
 
 CLAIM_BY_CATEGORY = {"QD": "damage", "NR": "non_receipt", "BA": "duplicate",
-                     "FR": "fraud", "AR": "fraud", "SP": "service"}
+                     "FR": "fraud", "AR": "fraud", "SP": "service",
+                     "CR": "cancellation"}
 
 
 @router.post("/api/disputes")

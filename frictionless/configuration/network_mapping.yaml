@@ -30,11 +30,14 @@
 # and mixing two regions' code systems in one system was itself an error.
 # The US alphanumeric equivalents are in REASON_CODE_CORRECTION_SPEC.md section 6.
 #
-# NOT reconciled, deliberately: the supplied workbook defines a CR family
-# (cancellation / return / recurring, 6 types) that this taxonomy does not
-# have, and this taxonomy defines an FR family (fraud, 6 types) that the
-# workbook does not. That divergence is a finding, recorded in
-# validation/taxonomy_validation_report.md, not something to paper over here.
+# THE CR FAMILY IS NOW IMPLEMENTED. The supplied workbook defines CR-01..CR-06
+# (cancellation / return / recurring) and this taxonomy had none of them, so a
+# return that was never refunded, a subscription still billing after
+# cancellation, a free trial that converted and a delivery refused at the door
+# had no classifier target at all. They are added below, each grounded in the
+# Merchant Regulations table the rule index retrieves for it (Tables 5-7, 5-8
+# and 5-12). The taxonomy is now 42 types: the workbook's 36 plus the FR family,
+# which this system defines and the workbook does not.
 # The three malformed supplied rows (QD-1, FR-07, XX-01) were artefacts of
 # mapping one scheme onto the other and have been removed; `_normalize_code`
 # still handles format variants at runtime.
@@ -206,6 +209,24 @@ mappings:
       reason_codes: ["4553"]   # 4553 Reason 1 - delivered below written description
     - internal: "SP-05"
       reason_codes: ["4554"]   # was 4555, which does not exist
+    # ---- CR - cancellation / return / recurring ---------------------------
+    # The family the supplied workbook defines and this taxonomy did not have.
+    # Each mapping is grounded in the table the rule index retrieves for it,
+    # and the AU guide splits them across just two codes:
+    #   4513 Credit Not Presented            (returns, refusals, cancellations)
+    #   4544 Cancellation Of Recurring       (subscriptions, trials)
+    - internal: "CR-01"
+      reason_codes: ["4513"]   # Table 5-7  goods returned or refused (C04)
+    - internal: "CR-02"
+      reason_codes: ["4513"]   # Table 5-8  goods/services cancelled (C05)
+    - internal: "CR-03"
+      reason_codes: ["4544"]   # Table 5-12 cancelled recurring billing (C28)
+    - internal: "CR-04"
+      reason_codes: ["4544"]   # Table 5-12; a trial converting is recurring consent
+    - internal: "CR-05"
+      reason_codes: ["4513"]   # Table 5-8  a cancelled booking is a cancelled service
+    - internal: "CR-06"
+      reason_codes: ["4513"]   # Table 5-7  refused at delivery is a refusal
 
 # ---- Codes the DECISION ENGINE emits, never the classifier ----------------
 # These describe an outcome of the dispute process, not a card member's

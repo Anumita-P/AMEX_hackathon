@@ -501,6 +501,41 @@ def _fr_merchant_docs(items: dict) -> tuple[float, str]:
     return 0.0, "merchant has not responded"
 
 
+
+def _cr_cancellation(items: dict) -> tuple[float, str]:
+    """Did the card member actually cancel or return, and can they show it?
+
+    This is the fact the whole family turns on. A cancellation the merchant
+    acknowledged, or a carrier record showing the goods went back, settles the
+    card member's half of it - what remains is whether the credit was issued,
+    which `network_records` answers.
+
+    A claim with nothing behind it is not denied here. It leans mildly toward
+    the card member because the merchant is the party who can produce the
+    cancellation log and the credit record, and absence of those is their gap
+    to explain - the same burden structure `burden.py` states for this family.
+    """
+    proof = _best(items.get("cancellation_record", [])
+                  + items.get("cancellation_proof", [])
+                  + items.get("return_shipment_proof", []))
+    if proof is not None:
+        data = (proof.get("data") or {})
+        if proof.get("verified") and data.get("acknowledged") is False:
+            return 0.85, ("cancellation or return evidenced and the merchant's own "
+                          "record shows it was never acknowledged")
+        if proof.get("verified"):
+            return 0.70, "cancellation or return independently verified"
+        return 0.45, "cancellation or return asserted with supporting evidence"
+
+    # A trial that converted, or terms that were never agreed to, is the same
+    # question asked of the merchant's paperwork instead of the customer's.
+    terms = _best(items.get("trial_terms", []) + items.get("consent_log", []))
+    if terms is not None and not (terms.get("data") or {}).get("consent_captured", True):
+        return 0.75, "merchant holds no record of consent to continue billing"
+
+    return 0.30, ("no cancellation or return record on file - the merchant is "
+                  "the party able to produce one")
+
 def _sp_service_proof(items: dict) -> tuple[float, str]:
     ci = items.get("checkin_record")
     if not ci:
@@ -565,6 +600,9 @@ _SCORED_BY_ANOTHER_DIMENSION = {
     "FR": {"authentication_status", "device_fingerprint", "transaction_location",
            "spending_history", "customer_statement"},
     "AR": {"authorization_records", "settlement_status", "customer_statement"},
+    "CR": {"cancellation_record", "cancellation_proof", "customer_statement",
+           "return_shipment_proof", "settlement_status", "refund_reference",
+           "trial_terms", "refund_terms", "consent_log"},
     "SP": {"booking_record", "checkin_record", "cancellation_record",
            "communication_history", "customer_statement"},
 }
@@ -668,6 +706,15 @@ def _dimension_signals(category: str, items: dict, ctx: dict,
             "merchant_documentation": _fr_merchant_docs(items),
             "customer_evidence": _ba_customer(items),
         }
+    if category == "CR":
+        return {
+            "cancellation_proof": _cr_cancellation(items),
+            "merchant_documentation": _qd_merchant_docs(
+                items, merchant_doc_items(category, collection, ctx),
+                merchant_items_scored_elsewhere(category, collection, ctx)),
+            "network_records": _ba_network_records(items),
+            "customer_evidence": _qd_customer(items),
+        }
     if category == "SP":
         return {
             "service_delivery_proof": _sp_service_proof(items),
@@ -695,6 +742,9 @@ _DIMENSION_ITEMS = {
     "delivery_proof": {"delivery_confirmation", "delivery_scan", "delivery_photo",
                        "signature_proof", "gps_metadata", "shipping_record"},
     "return_policy": {"return_policy"},
+    "cancellation_proof": {"cancellation_record", "cancellation_proof",
+                           "return_shipment_proof", "consent_log", "trial_terms",
+                           "refund_terms"},
     "customer_evidence": {"customer_statement", "customer_photo",
                           "customer_damage_photo", "communication_history"},
     "transaction_context": {"transaction_records", "original_transaction"},

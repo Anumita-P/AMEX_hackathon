@@ -187,3 +187,40 @@ rules:
   SP-03:
     - { item: booking_record,         kind: document,   source: merchant,     critical: true }
     - { item: merchant_response,      kind: document,   source: merchant,     critical: true }
+
+  # ---- CANCELLATION, RETURN & RECURRING -----------------------------------
+  # The family the supplied workbook defines. Requirements follow the burden
+  # stated in burden.py["CR"]: the card member evidences that they cancelled or
+  # returned; the merchant evidences that they did not, or that the credit was
+  # issued. Grounded in Merchant Regulations Tables 5-7, 5-8 and 5-12.
+  CR-01:   # goods returned, refund not received
+    - { item: return_shipment_proof, kind: document,   source: card_member, critical: true  }
+    - { item: return_policy,         kind: document,   source: merchant,    critical: false }
+    - { item: merchant_refund_confirmation, kind: document, source: merchant, critical: false }
+    - { item: settlement_status,     kind: structured, source: network,     critical: false }
+  CR-02:   # order cancelled, still charged
+    - { item: cancellation_proof,    kind: document,   source: card_member, critical: true  }
+    - { item: cancellation_record,   kind: structured, source: merchant,    critical: false }
+    - { item: merchant_refund_confirmation, kind: document, source: merchant, critical: false }
+    - { item: settlement_status,     kind: structured, source: network,     critical: false }
+  CR-03:   # recurring charge after cancellation
+    - { item: cancellation_proof,    kind: document,   source: card_member, critical: true  }
+    - { item: cancellation_record,   kind: structured, source: merchant,    critical: false }
+    - { item: consent_log,           kind: structured, source: merchant,    critical: false }
+    - { item: billing_history,       kind: structured, source: network,     critical: false }
+  CR-04:   # free trial converted without consent
+    - { item: trial_terms,           kind: document,   source: merchant,    critical: true  }
+    - { item: consent_log,           kind: structured, source: merchant,    critical: false }
+    - { item: communication_history, kind: structured, source: card_member, critical: false }
+    - { item: billing_history,       kind: structured, source: network,     critical: false }
+  CR-05:   # booking cancelled / no-show charge disputed
+    - { item: cancellation_proof,    kind: document,   source: card_member, critical: true  }
+    - { item: booking_record,        kind: structured, source: merchant,    critical: false }
+    - { item: refund_terms,          kind: document,   source: merchant,    critical: false }
+    - { item: merchant_refund_confirmation, kind: document, source: merchant, critical: false }
+  CR-06:   # delivery refused, not credited
+    - { item: return_shipment_proof, kind: document,   source: card_member, critical: true  }
+    - { item: delivery_confirmation, kind: structured, source: merchant,    critical: false }
+    - { item: merchant_refund_confirmation, kind: document, source: merchant, critical: false }
+    - { item: settlement_status,     kind: structured, source: network,     critical: false }
+

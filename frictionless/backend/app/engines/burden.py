@@ -42,6 +42,17 @@ BURDENS = {
         "default_if_not_met": "Outcome leans toward the card member.",
         "rule": "AMEX-4521",
     },
+    "CR": {
+        "bearer": "Merchant",
+        "obligation": ("Show either that the cancellation or return never reached them, "
+                       "or that the credit due was issued and settled."),
+        "satisfies_with": ["Cancellation or return acknowledgement",
+                           "Credit record with settlement reference",
+                           "Terms the card member accepted at sign-up or renewal"],
+        "default_if_not_met": ("A cancellation the merchant cannot rebut, with no credit "
+                               "on file, resolves toward the card member."),
+        "rule": "AMEX-4513",
+    },
     "SP": {
         "bearer": "Merchant",
         "obligation": "Demonstrate the service was rendered as booked.",

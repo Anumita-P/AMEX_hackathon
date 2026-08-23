@@ -14,6 +14,12 @@ categories:
   BA: "Billing & Processing Anomalies"
   AR: "Authorization & Recurring"
   SP: "Service & Subscription"
+  # Cancellation, return and recurring-billing disputes. Present in the supplied
+  # `Dispute codes.xlsx` (CR-01..CR-06) and absent from this taxonomy until now,
+  # so six real dispute types had no classifier target and were forced into
+  # BA-06/AR-04 or the old fabricated default. Codes below are grounded in the
+  # Merchant Regulations tables the RAG index retrieves for each.
+  CR: "Cancellation, Return & Recurring"
 
 types:
   # ---- FRAUD & UNAUTHORIZED USE -------------------------------------------
@@ -171,3 +177,39 @@ types:
     label: "Membership / subscription access dispute"
     category: SP
     keywords: [membership access denied, access denied, access was denied, subscription blocked, account locked despite payment, subscription is paid]
+
+  # ---- CANCELLATION, RETURN & RECURRING -----------------------------------
+  # Every entry below is grounded in a retrieved Merchant Regulations table:
+  #   Table 5-7  Credit not processed (ISO 4513) / Goods/Services returned or refused (C04)
+  #   Table 5-8  Credit not processed (ISO 4513) / Goods/Services cancelled (C05)
+  #   Table 5-12 Cancelled recurring billing (ISO 4544 / C28)
+  - code: CR-01
+    label: "Goods returned, refund not received"
+    category: CR
+    keywords: [returned the item, sent it back, return not refunded, refund never came,
+               returned but not credited, sent back no refund]
+  - code: CR-02
+    label: "Order cancelled, still charged"
+    category: CR
+    keywords: [cancelled the order, cancelled before shipping, still charged after cancelling,
+               cancellation ignored, charged despite cancelling]
+  - code: CR-03
+    label: "Recurring charge after subscription cancelled"
+    category: CR
+    keywords: [cancelled my subscription, still billing me, recurring charge after cancellation,
+               unsubscribed but charged, membership cancelled still charged]
+  - code: CR-04
+    label: "Free trial converted without consent"
+    category: CR
+    keywords: [free trial, trial converted, auto renewed after trial, charged when trial ended,
+               did not agree to continue]
+  - code: CR-05
+    label: "Booking cancelled or no-show charge disputed"
+    category: CR
+    keywords: [cancelled the booking, no show charge, hotel cancellation, reservation cancelled,
+               cancelled within the window]
+  - code: CR-06
+    label: "Delivery refused, not credited"
+    category: CR
+    keywords: [refused the delivery, would not accept the parcel, sent back on delivery,
+               rejected at the door, returned to sender]

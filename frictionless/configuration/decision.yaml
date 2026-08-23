@@ -105,3 +105,13 @@ weights:
     merchant_documentation: 0.25
     customer_evidence: 0.20
     communication_context: 0.20
+  CR:   # cancellation / return / recurring
+    # The question here is narrow and factual: did the card member cancel or
+    # return, and did the merchant credit them? Proof of the cancellation or
+    # return carries the most weight because it is the fact everything else
+    # turns on; the settlement record is what tells us whether the credit
+    # actually reached the account.
+    cancellation_proof: 0.35
+    merchant_documentation: 0.25
+    network_records: 0.20
+    customer_evidence: 0.20

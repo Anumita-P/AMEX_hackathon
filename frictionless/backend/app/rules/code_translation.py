@@ -54,6 +54,8 @@ US_TO_AU: dict[str, str] = {
     "C08": "4554",   # not received / partial      -> 4554
     # billing and credit
     "C02": "4513",   # credit not processed        -> Credit Not Presented
+    "C04": "4513",   # goods returned or refused   -> same AU code (Table 5-7)
+    "C05": "4513",   # goods/services cancelled    -> same AU code (Table 5-8)
     "C14": "4515",   # paid by other means         -> Paid Through Other Means
     "C28": "4544",   # cancelled recurring billing -> Cancellation Of Recurring
     "P05": "4507",   # incorrect charge amount     -> Incorrect Transaction Amount

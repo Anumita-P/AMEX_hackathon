@@ -79,6 +79,17 @@ rules:
       the required window. The dispute window runs from the date of
       cancellation, return, or the written acknowledgement.
       (Summary of the published rule; the retrieval index quotes the source.)
+  - id: "AMEX-4544"
+    network: AMEX
+    reason_code: "4544"
+    title: "Cancellation Of Recurring Goods / Services"
+    text: >
+      Where a card member states they cancelled a recurring arrangement and were
+      billed afterwards, or that a trial converted to a paid subscription
+      without their agreement, the merchant must produce the terms the card
+      member accepted and their own record of the cancellation request. Absent
+      a record rebutting the cancellation, the later charges are not supportable.
+      (Summary of the published rule; the retrieval index quotes the source.)
   - id: "AMEX-4540"
     network: AMEX
     reason_code: "4540"

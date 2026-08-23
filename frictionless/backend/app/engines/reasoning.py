@@ -41,6 +41,9 @@ CATEGORY_RULE = {
     # An unrendered service is non-receipt (4554 covers "goods and or
     # services"); a service delivered below the written standard is 4553 R1.
     "SP": {"below_standard": "AMEX-4553-R1", "default": "AMEX-4554"},
+    # Cancellation / return / recurring. A subscription still billing after
+    # cancellation is 4544; a return or cancellation owed a credit is 4513.
+    "CR": {"recurring": "AMEX-4544", "default": "AMEX-4513"},
 }
 
 ACTION_PHRASE = {

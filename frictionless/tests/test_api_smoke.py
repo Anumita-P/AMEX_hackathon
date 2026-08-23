@@ -63,7 +63,7 @@ def test_analytics(client):
 def test_taxonomy_endpoint(client):
     r = client.get("/api/taxonomy")
     assert r.status_code == 200
-    assert len(r.json()["types"]) == 36
+    assert len(r.json()["types"]) == 42   # 36 + the CR family from the supplied workbook
 
 
 def test_evidence_detail(client):
