@@ -188,15 +188,22 @@ def _merchant_account_for(email: str) -> dict | None:
         rows = db.q(conn, "SELECT id, name FROM merchants")
     except Exception:
         return None
-    for r in rows:
-        if merchant_login_email(r["name"]) == email:
-            return {
-                "email": email, "role": "merchant",
-                "user_id": r["id"], "merchant_id": r["id"], "card_member_id": None,
-                "display_name": r["name"],
-                "derived": True,      # not from DEMO_ACCOUNTS
-            }
-    return None
+    matches = [r for r in rows if merchant_login_email(r["name"]) == email]
+    if not matches:
+        return None
+    # Two shops trading under the same name would derive the same address, and
+    # "whichever row came back first" is not an acceptable answer to "who am I
+    # signed in as". Intake reuses an existing merchant when the typed name
+    # matches, so this should not arise - but if it ever does, the oldest record
+    # wins, deterministically, rather than the query planner deciding.
+    r = min(matches, key=lambda m: m["id"])
+    return {
+        "email": email, "role": "merchant",
+        "user_id": r["id"], "merchant_id": r["id"], "card_member_id": None,
+        "display_name": r["name"],
+        "derived": True,          # not from DEMO_ACCOUNTS
+        "ambiguous": len(matches) > 1,
+    }
 
 
 def authenticate(email: str, password: str) -> dict | None:

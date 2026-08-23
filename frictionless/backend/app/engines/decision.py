@@ -72,11 +72,25 @@ def _qd_product_condition(items: dict, ctx: dict) -> tuple[float, str]:
     # ---- damage claims ------------------------------------------------------
     if not photo or not photo.get("ai"):
         return -0.10, "no analysed product evidence"
-    category_ok = bool(_ai_flag(photo, "verification.match"))
+    # Three states, not two. Stage A abstains when the purchase has no reference
+    # photograph, because the only description available is then whatever the
+    # customer typed at filing, and a catalogue name moves the similarity by more
+    # than the margin that separates a right product from a wrong one. Treating
+    # "cannot tell" as "not consistent" charged the card member for the system's
+    # own missing reference data.
+    category_ok = _ai_flag(photo, "verification.category_consistent")
     damaged = _ai_flag(photo, "damage.damaged")
     strength = photo.get("strength", 0.4)
-    if not category_ok:
+    if category_ok is False:
         return 0.10, "photograph is not consistent with the transacted product category"
+    if category_ok is None:
+        if damaged:
+            dmg_conf = _ai_flag(photo, "damage.confidence") or 0.5
+            return _clip(0.20 + 0.35 * strength * (0.5 + 0.5 * dmg_conf)), \
+                ("damage confirmed in the photograph, but no reference image exists "
+                 "for this purchase, so it cannot be tied to the transacted product")
+        return 0.15, ("no reference image for this purchase - the photograph can be "
+                      "neither confirmed nor ruled out as the transacted product")
     if damaged is None:
         return 0.33, "image verified but damage assessment is inconclusive"
     if damaged:
@@ -87,16 +101,49 @@ def _qd_product_condition(items: dict, ctx: dict) -> tuple[float, str]:
 
 
 def _qd_merchant_docs(items: dict, required_merchant: list[str]) -> tuple[float, str]:
+    """Has the merchant discharged the burden this dispute puts on them?
+
+    The sign here used to run backwards. It computed
+    ``-0.80 + 0.70 * ratio``, so a merchant who produced NOTHING scored -0.80 -
+    strongly in their own favour - and producing everything moved the score
+    towards the card member. That contradicts two things the system already
+    says out loud:
+
+      * burden.py, for this very category: "Merchant - show the item was
+        undamaged at the time of shipment. If not met: outcome leans toward the
+        card member." The explanation shown to the customer said one thing while
+        the arithmetic underneath it did the opposite.
+      * _nr_delivery_proof, the sibling function for the identical burden
+        structure, returns +0.9 with the note "merchant provided no delivery
+        evidence - burden of proof not discharged".
+
+    So the mapping now matches the stated burden: nothing produced leans toward
+    the card member, a complete answer leans toward the merchant.
+    """
     provided = [i for i in required_merchant if items.get(i)]
     ratio = len(provided) / len(required_merchant) if required_merchant else 1.0
+
     contradict = any((_ai_flag(_best(items.get(i, [])), "damage.product_consistent") is False)
                      for i in provided)
     # merchant's own structured records proving a mismatch/contradiction
     records_contradict = any(((items.get(i, [{}])[0].get("data") or {}).get("mismatch"))
                              for i in provided if items.get(i))
-    s = -0.80 + 0.70 * ratio + (0.80 if (contradict or records_contradict) else 0.0)
-    note = ("merchant's own records contradict the merchant position" if (contradict or records_contradict)
-            else f"merchant documentation {len(provided)}/{len(required_merchant)} provided")
+    if contradict or records_contradict:
+        # Evidence the merchant produced that undercuts their own position is
+        # the strongest thing in this dimension, whatever the coverage ratio.
+        return 0.85, "merchant's own records contradict the merchant position"
+
+    # ratio 0.0 -> +0.80  burden not discharged, leans to the card member
+    # ratio 1.0 -> -0.70  burden discharged, leans to the merchant
+    s = 0.80 - 1.50 * ratio
+    if not required_merchant:
+        note = "no merchant documentation required for this dispute type"
+    elif not provided:
+        note = (f"merchant provided none of the {len(required_merchant)} required "
+                f"document(s) - burden of proof not discharged")
+    else:
+        note = (f"merchant documentation {len(provided)}/{len(required_merchant)} "
+                f"provided")
     return _clip(s), note
 
 
@@ -288,10 +335,64 @@ def _sp_communication(items: dict) -> tuple[float, str]:
 # --------------------------------------------------------------------------
 # category dispatch
 # --------------------------------------------------------------------------
-def _dimension_signals(category: str, items: dict, ctx: dict) -> dict[str, tuple[float, str]]:
+# --------------------------------------------------------------------------
+# What counts as "merchant documentation" for this dispute
+# --------------------------------------------------------------------------
+# It used to be a constant. `create_dispute` wrote ctx["merchant_doc_items"] =
+# ["merchant_packaging_qc"] for every QD case, and _qd_merchant_docs counted
+# against exactly that. QD-04 asks the merchant for `merchant_qc_record` and
+# `warranty_terms` and never mentions packaging QC - so a merchant who uploaded
+# everything they were asked for was scored "merchant documentation 0/1
+# provided", and the customer watched the case escalate for want of documents
+# that had already arrived.
+#
+# Two lists, no coupling: one decided what to ASK for (evidence_rules.yaml), the
+# other decided what to COUNT. They are now the same list. Whatever the rules
+# say the merchant owes for this dispute type is what the score measures.
+#
+# Items another dimension already scores are excluded, so nothing is counted
+# twice and nothing requested is ignored.
+_SCORED_BY_ANOTHER_DIMENSION = {
+    "QD": {"customer_damage_photo", "customer_photo", "customer_statement",
+           "delivery_confirmation", "delivery_scan", "delivery_photo",
+           "return_policy", "product_listing", "sku_record",
+           "packaging_label", "merchant_catalogue"},
+    "NR": {"delivery_scan", "signature_proof", "gps_metadata", "delivery_photo",
+           "customer_statement", "delivery_confirmation"},
+    "BA": {"transaction_records", "original_transaction", "authorization_records",
+           "settlement_status", "customer_statement"},
+    "FR": {"authentication_status", "device_fingerprint", "transaction_location",
+           "spending_history", "customer_statement"},
+    "AR": {"authorization_records", "settlement_status", "customer_statement"},
+    "SP": {"booking_record", "checkin_record", "cancellation_record",
+           "communication_history", "customer_statement"},
+}
+
+
+def merchant_doc_items(category: str, collection: dict, ctx: dict) -> list[str]:
+    """The merchant-sourced items this dispute type actually asks for.
+
+    ``ctx["merchant_doc_items"]`` still wins when set: the curated cases pin it
+    explicitly and their ground-truth outcomes were established against it.
+    Everything else derives from the requirements the parties were shown.
+    """
+    explicit = ctx.get("merchant_doc_items")
+    if explicit:
+        return list(explicit)
+    skip = _SCORED_BY_ANOTHER_DIMENSION.get(category, set())
+    items = [r["item"] for r in (collection.get("required") or [])
+             if (r.get("source") == "merchant") and r["item"] not in skip]
+    # A category with no merchant-sourced paperwork of its own still needs a
+    # denominator; the merchant's written response is the minimum they owe.
+    return items or ["merchant_response"]
+
+
+def _dimension_signals(category: str, items: dict, ctx: dict,
+                       collection: dict | None = None) -> dict[str, tuple[float, str]]:
     claim = ctx.get("claim", "damage")
+    collection = collection or {}
     if category == "QD":
-        merchant_required = ctx.get("merchant_doc_items", ["merchant_packaging_qc"])
+        merchant_required = merchant_doc_items(category, collection, ctx)
         return {
             "product_condition": _qd_product_condition(items, ctx),
             "merchant_documentation": _qd_merchant_docs(items, merchant_required),
@@ -364,14 +465,68 @@ def action_for_score(score: float, thresholds: list[dict]) -> str:
     return "ESCALATE_TO_ANALYST"
 
 
+# Which requested items each dimension is actually reading. Used to drop
+# dimensions this dispute type never asks anyone for - see `_applicable_weights`.
+_DIMENSION_ITEMS = {
+    "product_condition": {"customer_damage_photo", "customer_photo", "sku_record",
+                          "packaging_label", "merchant_catalogue", "product_listing"},
+    "delivery_proof": {"delivery_confirmation", "delivery_scan", "delivery_photo",
+                       "signature_proof", "gps_metadata", "shipping_record"},
+    "return_policy": {"return_policy"},
+    "customer_evidence": {"customer_statement", "customer_photo",
+                          "customer_damage_photo", "communication_history"},
+    "transaction_context": {"transaction_records", "original_transaction"},
+    "transaction_pattern": {"transaction_records", "original_transaction"},
+    "network_records": {"authorization_records", "settlement_status",
+                        "refund_reference"},
+    "authentication_context": {"authentication_status", "authorization_records"},
+    "authorization_context": {"authentication_status", "authorization_records"},
+    "device_location_context": {"device_fingerprint", "transaction_location"},
+    "spending_pattern": {"spending_history"},
+    "service_delivery_proof": {"booking_record", "checkin_record",
+                               "cancellation_record"},
+    "communication_context": {"communication_history"},
+    # merchant_documentation is derived from the requirements themselves, so it
+    # is applicable whenever the type asks the merchant for anything at all.
+}
+
+
+def _applicable_weights(weights: dict, collection: dict) -> dict:
+    """Drop dimensions this dispute type asks nobody for, and renormalise.
+
+    QD-04 requires a customer photo, a QC record and warranty terms - and
+    nothing else. But the QD weight table also carries `delivery_proof` (0.10)
+    and `return_policy` (0.20), so a QD-04 case was permanently docked for a
+    delivery record and a returns policy that no party had been asked to
+    produce: thirty percent of the weight spent on absent evidence that could
+    never arrive. The score has to be computed over the evidence the dispute
+    actually calls for, or it is measuring the requirements rather than the case.
+
+    Remaining weights are renormalised to sum to 1.0 so a score means the same
+    thing whatever the dispute type, and the thresholds keep their meaning.
+    """
+    required = {r["item"] for r in (collection.get("required") or [])}
+    if not required:
+        return weights
+    keep = {}
+    for dim, w in weights.items():
+        items = _DIMENSION_ITEMS.get(dim)
+        if items is None or (items & required):
+            keep[dim] = w
+    total = sum(keep.values())
+    if not keep or total <= 0:
+        return weights
+    return {d: round(w / total, 4) for d, w in keep.items()}
+
+
 def run(category: str, evidence_bundle: list[dict], collection: dict,
         integrity: dict, classification: dict, ctx: dict | None = None) -> dict:
     ctx = ctx or {}
     cfg = config.decision_config()
-    weights = cfg["weights"][category]
+    weights = _applicable_weights(cfg["weights"][category], collection)
     items = _by_item(evidence_bundle)
 
-    signals = _dimension_signals(category, items, ctx)
+    signals = _dimension_signals(category, items, ctx, collection)
     contributions = {}
     score = 0.0
     for dim, weight in weights.items():

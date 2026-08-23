@@ -4,7 +4,7 @@ import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, PieChart, Pie, Cell,
   CartesianGrid, AreaChart, Area, Legend,
 } from "recharts";
-import { Inbox, Zap, Flag, Store, Coins, Clock, UserCheck, ShieldAlert, Download, Hourglass, Loader2 } from "lucide-react";
+import { Inbox, Zap, Flag, Store, Coins, ShieldAlert, Download, Hourglass, Loader2 } from "lucide-react";
 import { api, fmtINR, pct, ACTION_META, statusLabel } from "../api";
 import { ActionBadge } from "../components/shared";
 
@@ -84,12 +84,10 @@ export default function AnalystDashboard() {
         <div className="metric"><div className="m-label"><Coins size={11} /> Amount at risk</div>
           <div className="m-value">{fmtINR(s.amount_at_risk_inr)}</div>
           <div className="m-sub">open disputes</div></div>
-        <div className="metric"><div className="m-label"><Clock size={11} /> Avg resolution</div>
-          <div className="m-value">{s.avg_resolution_minutes} min</div>
-          <div className="m-sub">across decided</div></div>
-        <div className="metric"><div className="m-label"><UserCheck size={11} /> Analyst hours saved</div>
-          <div className="m-value">~{s.analyst_hours_saved_est}</div>
-          <div className="m-sub">≈22 min / auto case</div></div>
+        {/* "Avg resolution" and "Analyst hours saved" were removed. Both were
+            derived from an assumed 22 minutes per manual case - a number nobody
+            measured, presented beside figures that are counted from the data.
+            A dashboard that mixes the two teaches the reader to trust neither. */}
         <div className="metric"><div className="m-label"><ShieldAlert size={11} /> Integrity flags</div>
           <div className="m-value">{s.integrity_flags.toLocaleString()}</div>
           <div className="m-sub">advisory → review</div></div>

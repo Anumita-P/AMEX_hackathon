@@ -305,6 +305,117 @@ there is no net for the second. So the cut sits above the balanced midpoint at
 
 ---
 
+## 6g. The score must measure what the parties were asked for
+
+A merchant uploaded every document the case requested and the decision read
+**"merchant documentation 0/1 provided"**. Two independent lists, no coupling:
+
+| | decided | where |
+|---|---|---|
+| what to ASK the merchant for | `evidence_rules.yaml` per internal type | QD-04 → `merchant_qc_record`, `warranty_terms` |
+| what to COUNT in the score | `ctx["merchant_doc_items"]`, hard-coded at intake | `["merchant_packaging_qc"]` for every QD |
+
+QD-04 never mentions packaging QC. So the merchant discharged their burden in
+full and the engine scored them at zero, and the customer watched the case
+escalate for want of documents that had already arrived. Worse, intake wrote
+that constant from a *quick classification hint*, before the real classifier had
+run — it could not have been right except by accident.
+
+`decision.merchant_doc_items()` now derives the list from the same requirements
+the parties were shown, excluding items another dimension already scores so
+nothing is double-counted. `ctx` still wins when set, because the curated cases
+pin it and their ground truth was established against it.
+
+**And the sign was backwards.** `_qd_merchant_docs` computed
+`-0.80 + 0.70 * ratio`, so a merchant who produced **nothing** scored −0.80,
+strongly in their own favour. That contradicts two things the system already
+says aloud:
+
+- `burden.py` for this very category: *"Merchant — show the item was undamaged
+  at the time of shipment. If not met: outcome leans toward the card member."*
+  The explanation shown to the customer said one thing while the arithmetic
+  underneath did the opposite.
+- `_nr_delivery_proof`, the sibling function for the identical burden structure,
+  returns **+0.9** with *"merchant provided no delivery evidence — burden of
+  proof not discharged"*.
+
+Now `0.80 − 1.50 * ratio`: nothing produced leans to the card member, a complete
+answer leans to the merchant. Ground truth **held at 8/8**; D-2026-07881 moved
+REQUEST_MORE_EVIDENCE → ESCALATE, which is *closer* to its `HUMAN_REVIEW` label.
+
+Verified on the reported case: QD-04, merchant asked for `merchant_qc_record` and
+`warranty_terms`, uploaded both → **"merchant documentation 2/2 provided"**,
+signal −0.70.
+
+**And the weights covered evidence the dispute never asks for.** QD-04 requires
+a customer photo, a QC record and warranty terms — nothing else. The QD weight
+table also carries `delivery_proof` (0.10) and `return_policy` (0.20), so a
+QD-04 case was permanently docked for a delivery record and a returns policy no
+party had been asked to produce: **30% of the weight spent on evidence that
+could never arrive.** `_applicable_weights` now drops dimensions with no
+corresponding requirement and renormalises the rest to 1.0, so a score means the
+same thing whatever the dispute type.
+
+The reported case, end to end after all three fixes:
+
+```
+QD-04   card member asked for: customer_photo
+        merchant asked for:    merchant_qc_record, warranty_terms  (both uploaded)
+
+merchant_documentation  w 0.29  -0.70   merchant documentation 2/2 provided
+product_condition       w 0.43  +0.36   damage confirmed, but no reference image
+                                        exists so it cannot be tied to the product
+customer_evidence       w 0.29  +0.23   customer evidence assessed
+                                        -> ESCALATE_TO_ANALYST, score +0.019
+```
+
+Every line is now something a party was actually asked for. Ground truth held at
+**8/8** through all three changes.
+
+---
+
+## 6i. Stage A abstains rather than guessing
+
+The same case exposed a false reject. A photograph that plainly showed a cracked
+phone was scored "not consistent with the transacted product category", because
+free-text intake supplies whatever the customer typed and brand tokens dilute
+the embedding:
+
+```
+"smartphone"               0.210   accepted
+"Vivo V29 5G smartphone"   0.173   rejected
+```
+
+0.037 on wording alone — wider than the whole margin between the correct and
+wrong distributions. Thresholding that is a coin flip dressed as a measurement.
+
+Two changes: **prompt ensembling** over six templates (what the CLIP paper does
+for zero-shot; lifts the correct floor 0.118 → 0.133 on the 840-image corpus,
+threshold re-swept to 0.19 at 91.4% true / 5.1% false accept), and **abstention**
+— with no reference image there is no reliable description, so `category_consistent`
+returns `None` and `_qd_product_condition` treats unknown differently from
+inconsistent. Charging the card member for the system's own missing reference
+data was the bug.
+
+---
+
+## 6h. Evidence surfaces: one, not three
+
+The merchant response panel carried two controls that could not work:
+
+- a **checkbox list of six fixed items** which attached a canned demo document
+  rather than anything the merchant owned, and had no relationship to what the
+  pipeline had asked for;
+- a **file picker hard-wired to `item: "uploaded_receipt"`** — a real encrypted
+  upload that satisfied no requirement, because nothing ever asks for that item.
+
+Both removed. Evidence now goes through `EvidenceRequest`, which lists the items
+*this* dispute type requires and uploads against them — and which both parties
+get. There was never a rule saying only merchants could attach evidence; it was
+an asymmetry in the old UI.
+
+---
+
 ## 6d. Scoring: what the weights actually do
 
 `configuration/decision.yaml` → `weights:` holds the per-category dimension

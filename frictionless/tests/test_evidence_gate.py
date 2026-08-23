@@ -271,3 +271,31 @@ def test_a_typed_merchant_name_reuses_the_existing_shop(client):
     assert r.status_code == 200
     assert r.json()["merchant"]["id"] == "M-2001", \
         "a name that matches an existing merchant must attach to that merchant"
+
+
+def test_typing_a_seeded_merchant_name_lands_in_their_real_portal(client):
+    """The end the demo operator actually experiences.
+
+    Filing free-text against "ElectroMart" must show up when you sign in as
+    electromart@example.com — not in a second ElectroMart nobody can reach.
+    """
+    tok = _login(client, "aditi@example.com")
+    r = client.post("/api/disputes", headers=_hdr(tok), json={
+        "description": "The handset arrived with the screen cracked across the glass.",
+        "dropdown_selection": "damaged", "transaction_id": None,
+        "amount_inr": 18999, "customer_name": "Aditi Rao",
+        "merchant_name": "ElectroMart", "product_name": "Vivo V29 5G smartphone",
+    })
+    filed = r.json()
+    _settle(client, tok, filed["id"])
+    assert filed["merchant"]["id"] == "M-2001"
+
+    mtok = _login(client, "electromart@example.com")
+    cases = client.get("/api/cases", headers=_hdr(mtok)).json()["cases"]
+    assert any(c["id"] == filed["id"] for c in cases), \
+        "the seeded ElectroMart must see a dispute filed against their name"
+
+    # And the merchant's own alert points at their own portal.
+    notes = client.get("/api/notifications", headers=_hdr(mtok)).json()["notifications"]
+    mine = [n for n in notes if n["dispute_id"] == filed["id"]]
+    assert mine and mine[0]["action_url"].startswith("/merchant/case/")

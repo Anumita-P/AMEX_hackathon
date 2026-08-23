@@ -10,14 +10,6 @@ import { PipelineOverlay, usePipeline } from "../components/pipeline";
 import { EvidenceViewer } from "../components/viewer";
 import { LiveResolution, EvidenceRequest, EvidenceWindows } from "../components/live";
 
-const MERCHANT_EVIDENCE_OPTIONS = [
-  { item: "merchant_qc_record", kind: "document", title: "Pre-shipment QC / inspection record", asset_path: "/assets/evidence_documents/doc_qc_checklist.svg" },
-  { item: "merchant_packaging_qc", kind: "document", title: "Packaging & QC checklist", asset_path: "/assets/evidence_documents/doc_qc_checklist.svg" },
-  { item: "checkin_record", kind: "structured", title: "Check-in / usage record" },
-  { item: "cancellation_record", kind: "structured", title: "Cancellation / change log" },
-  { item: "settlement_status", kind: "structured", title: "Settlement / ARN proof" },
-  { item: "invoice", kind: "document", title: "Invoice copy", asset_path: "/assets/evidence_documents/doc_invoice.svg" },
-];
 
 export default function CaseWorkspace({ portal, caseId: propId }: { portal: "analyst" | "merchant" | "cardmember"; caseId?: string }) {
   const params = useParams();
@@ -29,10 +21,7 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
   const [override, setOverride] = useState({ action: "accept", new_action: "AUTO_APPROVE", reason: "" });
   const [overrideMsg, setOverrideMsg] = useState("");
   const [respText, setRespText] = useState("");
-  const [respItems, setRespItems] = useState<string[]>([]);
   const [respMsg, setRespMsg] = useState("");
-  const [upFile, setUpFile] = useState<File | null>(null);
-  const [upMsg, setUpMsg] = useState("");
   const pipe = usePipeline();
 
   // Identity comes from the authenticated session (bearer token) attached by the
@@ -59,33 +48,13 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
   const submitResponse = async () => {
     setRespMsg("");
     try {
-      const evidence = MERCHANT_EVIDENCE_OPTIONS.filter(o => respItems.includes(o.item))
-        .map(o => ({ item: o.item, kind: o.kind, title: o.title, asset_path: o.asset_path || null, data: {} }));
-      const out = await api.post(`/api/cases/${d.id}/merchant-response`, { statement: respText, evidence });
+      // Evidence is uploaded against its requirement in EvidenceRequest; the
+      // response itself is the merchant's statement.
+      const out = await api.post(`/api/cases/${d.id}/merchant-response`, { statement: respText, evidence: [] });
       setRespMsg(`Response received — evidence re-evaluated, decision recalculated: ${out.recalculation.action} (score ${out.recalculation.score})`);
-      setRespText(""); setRespItems([]);
+      setRespText("");
       load();
     } catch (e: any) { setRespMsg(`Error: ${e.message}`); }
-  };
-
-  // Encrypted-at-rest receipt upload. The backend encrypts the file (Fernet) and
-  // stores it privately; it is only served back through the authorized download
-  // endpoint. Requires EVIDENCE_ENCRYPTION_KEY to be configured server-side.
-  const submitUpload = async () => {
-    setUpMsg("");
-    if (!upFile) return;
-    try {
-      const buf = await upFile.arrayBuffer();
-      let bin = "";
-      new Uint8Array(buf).forEach(b => { bin += String.fromCharCode(b); });
-      const out = await api.post("/api/evidence/upload", {
-        dispute_id: d.id, filename: upFile.name, content_b64: btoa(bin),
-        title: `Receipt — ${upFile.name}`, item: "uploaded_receipt",
-      });
-      setUpMsg("Receipt stored securely — it is visible only to authorised reviewers.");
-      setUpFile(null);
-      load();
-    } catch (e: any) { setUpMsg(`Error: ${e.message}`); }
   };
 
   const submitOverride = async () => {
@@ -380,25 +349,19 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
                 <textarea rows={3} value={respText} onChange={e => setRespText(e.target.value)}
                           placeholder='e.g. "Pre-shipment QC confirms the screen was intact when packed."' />
               </div>
-              <div className="field mt">
-                <label>Attach supporting evidence</label>
-                {MERCHANT_EVIDENCE_OPTIONS.map(o => (
-                  <label key={o.item} className="small row" style={{ gap: 8, padding: "3px 0", cursor: "pointer" }}>
-                    <input type="checkbox" checked={respItems.includes(o.item)}
-                           onChange={e => setRespItems(cur => e.target.checked ? [...cur, o.item] : cur.filter(x => x !== o.item))} />
-                    {o.title}
-                  </label>
-                ))}
-              </div>
-              <div className="field mt">
-                <label>Attach a receipt / bill</label>
-                <input type="file" onChange={e => setUpFile(e.target.files?.[0] || null)}
-                       style={{ fontSize: 12 }} />
-                <div className="tiny muted mt-8">Uploaded files are protected and visible only to authorised reviewers.</div>
-                <button className="btn btn-ghost btn-sm mt" disabled={!upFile} onClick={submitUpload}>
-                  Upload receipt
-                </button>
-                {upMsg && <div className="notice good mt"><div>{upMsg}</div></div>}
+              {/* Documents go through "Evidence window" above, which lists the
+                  items THIS dispute type actually requires and uploads against
+                  them. What used to be here were two controls that could not
+                  help: a checkbox list of six fixed items that attached a canned
+                  demo document rather than anything the merchant owned, and a
+                  file picker hard-wired to the item name "uploaded_receipt",
+                  which no requirement asks for - so a real file went in and
+                  satisfied nothing. Both are gone; there is one evidence surface
+                  now, and it is the same one the card member gets. */}
+              <div className="notice info mt">
+                <div>Documents attach to the specific items listed under
+                <b> Evidence window</b> above, so each one answers the question it
+                was asked for. This box is for your written account.</div>
               </div>
               <button className="btn btn-primary mt" disabled={!respText.trim()} onClick={submitResponse}>Submit response</button>
               {respMsg && <div className="notice good mt"><div>{respMsg}</div></div>}

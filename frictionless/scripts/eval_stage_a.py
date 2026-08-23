@@ -98,9 +98,7 @@ def main() -> int:
     # One text embedding per candidate description, computed once.
     # Same caption template the adapter uses, so the evaluation measures what
     # actually ships rather than a bare description it never sees.
-    from app.models.vision.clip_model import PRODUCT_CAPTION
-    text_emb = {p: vision._embed(texts=[PRODUCT_CAPTION.format(DESCRIPTIONS[p])])[1]
-                for p in products}
+    text_emb = {p: vision._product_embedding(DESCRIPTIONS[p]) for p in products}
 
     from app.models.vision.clip_model import CATEGORY_THRESHOLD
 

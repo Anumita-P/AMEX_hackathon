@@ -178,8 +178,14 @@ def create_dispute(body: DisputeIntake, actor: Actor = Depends(resolve_actor)):
         "integrity_ctx_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,0,'intake',?,?)",
         (did, f"D-2026-N{uuid.uuid4().hex[:5]}", cm_id, m_id, t_id, body.description,
          body.dropdown_selection, "FILED", now, "AMEX", amount,
+         # No `merchant_doc_items` here. It used to be pinned to
+         # ["merchant_packaging_qc"] for every QD dispute, decided from a quick
+         # classification HINT before the real classifier had run - and QD-04
+         # asks the merchant for a QC record and warranty terms, never packaging
+         # QC. A merchant who uploaded everything requested was scored "0/1
+         # provided". The decision engine now derives it from the same
+         # requirements the parties were shown (decision.merchant_doc_items).
          db.jdumps({"claim": CLAIM_BY_CATEGORY.get(cat, "damage"),
-                    "merchant_doc_items": ["merchant_packaging_qc"] if cat == "QD" else [],
                     "amount_at_risk": amount}),
          db.jdumps({"prior_disputes_90d": 0, "merchant_dispute_rate_pct": 3.0, "txn_hour": 12,
                     "device_known": True, "location_matches": True, "prior_cm_merchant_disputes": 0})))
