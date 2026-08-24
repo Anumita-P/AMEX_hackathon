@@ -154,9 +154,9 @@ def slide_one(prs):
     card(s, 6.86, band, 3.05, 1.80)
     text(s, 7.02, band + 0.11, 2.8, 0.18, "SCALE", size=7.5, colour=CYAN, bold=True)
     text(s, 7.02, band + 0.34, 2.8, 1.4,
-         "42      dispute types, all mapped\n9,959   labelled photos train the\n"
-         "          damage head · 5 products\n403     rulebook passages, cited\n"
-         "          with page and SHA-256\n4,914   CLIP verifications run\n"
+         "42      dispute types, all mapped\n12,481  labelled photos · 9,959 train\n"
+         "          / 2,522 validation · 5 products\n403     of 494 rulebook passages are\n"
+         "          active · page and SHA-256\n840     held-out images test Stage A\n"
          "10,008  ground-truth labels",
          size=6.6, colour=MUTED, spacing=1.22)
 
@@ -172,8 +172,8 @@ def slide_one(prs):
          size=6.3, colour=MUTED, spacing=1.28)
 
     text(s, 0.5, 7.28, 12.4, 0.16,
-         "Synthetic data throughout · no real PII or card data · the 8 curated ground truths are "
-         "re-run after every scoring change, and all 8 still hold",
+         "Synthetic data throughout · no real PII or card data · the 8 curated ground truths are re-run after every scoring change, and all 8 still hold "
+         "· model figures come from held-out evaluation sets, never from the evidence table, which is 4,891/4,914 generator fixtures",
          size=6.5, colour=DIM)
 
 
@@ -182,11 +182,11 @@ def slide_one(prs):
 # today, and what it would take to trust it unattended.
 IMPROVE = [
     ("CLIP ViT-L/14 · zero-shot\nStage A verification",
-     "86% matched over 4,914 runs,\nmean similarity 0.78",
+     "96.7% on 840 held-out images\nvs 92.4% for a fixed threshold",
      "Fine-tune on merchant catalogue crops. For instance identity — “is this YOUR "
      "shoe” — move to SigLIP-2 or EVA-CLIP with a learned metric head."),
-    ("Logistic head on CLIP\n9,959 photos · Stage B",
-     "0.90 mean confidence across\n5 product families",
+    ("Logistic head on CLIP\n9,959 train · Stage B",
+     "96.6% damaged/intact, 85.6%\nseverity on 2,522 held out",
      "Needs ~50k photos, more families, severity graded by adjusters not scraped "
      "labels. Then logistic → a small ViT head trained end to end."),
     ("gemini-3.5-flash-lite\ndocuments (vision)",
@@ -197,7 +197,7 @@ IMPROVE = [
      "42-way choice over the whole\ntaxonomy in a single pass",
      "Distil into deberta-v3-large on labelled intake text — the local fallback is "
      "already wired and tested, so this is a swap, not a rebuild."),
-    ("BM25 · rank_bm25\n403 rulebook passages",
+    ("BM25 · rank_bm25\n403 active of 494 passages",
      "Exact citations, page number\nand content hash on each",
      "Hybrid BM25 + bge-m3 embeddings with a cross-encoder re-rank, so a paraphrased "
      "rule is still found. Keep BM25 for the citation — it is exact."),
