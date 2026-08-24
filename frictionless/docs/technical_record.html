@@ -1,0 +1,739 @@
+<meta charset="utf-8">
+<title>Frictionless — Technical Record</title>
+<style>
+  :root{--ink:#0f172a;--ink-2:#334155;--ink-3:#64748b;--ink-4:#94a3b8;
+    --line:#e2e8f0;--bg:#fff;--bg-2:#f8fafc;--bg-3:#f1f5f9;
+    --good:#047857;--good-bg:#d1fae5;--warn:#b45309;--warn-bg:#fef3c7;
+    --bad:#b91c1c;--bad-bg:#fee2e2;--accent:#1d4ed8;--accent-2:#0369a1;}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+    --ink:#e2e8f0;--ink-2:#cbd5e1;--ink-3:#94a3b8;--ink-4:#64748b;
+    --line:#1e293b;--bg:#0b1120;--bg-2:#0f172a;--bg-3:#1e293b;
+    --good:#6ee7b7;--good-bg:#064e3b;--warn:#fcd34d;--warn-bg:#78350f;
+    --bad:#fca5a5;--bad-bg:#7f1d1d;--accent:#93c5fd;--accent-2:#7dd3fc;}}
+  :root[data-theme="dark"]{--ink:#e2e8f0;--ink-2:#cbd5e1;--ink-3:#94a3b8;--ink-4:#64748b;
+    --line:#1e293b;--bg:#0b1120;--bg-2:#0f172a;--bg-3:#1e293b;
+    --good:#6ee7b7;--good-bg:#064e3b;--warn:#fcd34d;--warn-bg:#78350f;
+    --bad:#fca5a5;--bad-bg:#7f1d1d;--accent:#93c5fd;--accent-2:#7dd3fc;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:16.5px/1.7 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:960px;margin:0 auto;padding:48px 24px 110px}
+  h1{font-size:2.25rem;line-height:1.18;letter-spacing:-.022em;margin:0 0 12px}
+  h2{font-size:1.42rem;margin:62px 0 6px;padding-top:22px;border-top:2px solid var(--line);
+     letter-spacing:-.012em}
+  h3{font-size:1.08rem;margin:32px 0 6px}
+  h4{font-size:.96rem;margin:20px 0 4px;color:var(--ink-2)}
+  p{margin:11px 0}
+  .lede{font-size:1.12rem;color:var(--ink-2)}
+  .meta{color:var(--ink-3);font-size:.88rem}
+  code{background:var(--bg-3);padding:1px 5px;border-radius:4px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.87em}
+  pre{background:var(--bg-2);border:1px solid var(--line);border-left:3px solid var(--accent);
+    border-radius:8px;padding:15px 17px;overflow-x:auto;font-size:.83rem;line-height:1.58}
+  pre code{background:none;padding:0}
+  .card{background:var(--bg-2);border:1px solid var(--line);border-radius:12px;
+    padding:20px 22px;margin:18px 0}
+  .card h3,.card h4{margin-top:0}
+  .note{border-left:3px solid var(--accent);background:var(--bg-2);padding:13px 17px;
+    border-radius:0 8px 8px 0;margin:18px 0}
+  .warn{border-left:3px solid var(--warn);background:var(--warn-bg);padding:13px 17px;
+    border-radius:0 8px 8px 0;margin:18px 0;color:var(--ink)}
+  .good{border-left:3px solid var(--good);background:var(--good-bg);padding:13px 17px;
+    border-radius:0 8px 8px 0;margin:18px 0;color:var(--ink)}
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:.9rem}
+  th,td{text-align:left;padding:8px 11px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--ink-3);font-weight:600;font-size:.76rem;text-transform:uppercase;letter-spacing:.05em}
+  .tblwrap{overflow-x:auto}
+  .num{font-family:ui-monospace,monospace;text-align:right;white-space:nowrap}
+  ul,ol{padding-left:21px}li{margin:6px 0}
+  .kicker{font-size:.76rem;text-transform:uppercase;letter-spacing:.09em;color:var(--ink-3);font-weight:700}
+  .toc{background:var(--bg-2);border:1px solid var(--line);border-radius:12px;padding:16px 22px}
+  .toc ol{margin:6px 0;padding-left:20px;columns:2;column-gap:34px}
+  .toc li{margin:4px 0;break-inside:avoid}
+  a{color:var(--accent)}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.74rem;font-weight:600}
+  .pill.ai{background:#e0f2fe;color:#075985}
+  .pill.rule{background:var(--warn-bg);color:var(--warn)}
+  .pill.fix{background:var(--good-bg);color:var(--good)}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .pill.ai{background:#0c4a6e;color:#7dd3fc}}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:20px 0}
+  .stat{background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+  .stat .v{font-size:1.5rem;font-weight:700;letter-spacing:-.02em;color:var(--accent)}
+  .stat .k{font-size:.78rem;color:var(--ink-3);line-height:1.4;margin-top:2px}
+  .bug{border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:18px 0;
+       background:var(--bg-2)}
+  .bug .sym{font-weight:650;font-size:1.02rem;margin-bottom:4px}
+  .bug .cause{color:var(--ink-2);font-size:.94rem}
+  .bug .fixed{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);
+              font-size:.9rem;color:var(--ink-2)}
+  figure{margin:22px 0}
+  figure img{width:100%;border-radius:10px;border:1px solid var(--line)}
+  figcaption{font-size:.82rem;color:var(--ink-3);margin-top:7px}
+</style>
+
+<div class="wrap">
+
+<div class="kicker">Frictionless · Dispute &amp; Chargeback Resolution</div>
+<h1>Technical Record</h1>
+<p class="lede">Everything built into this prototype, what each piece does, and —
+where it matters most — what was wrong before and how we know it is right now.
+Written to be read by someone who has never opened the codebase.</p>
+<p class="meta">24 August 2026 · branch
+<code>sayantika/evidence-reading-deadlines-reason-codes</code> ·
+209 tests · end-to-end green · curated ground truth 8/8</p>
+
+<div class="stats">
+  <div class="stat"><div class="v">42</div><div class="k">dispute types, all mapped to a real Amex code</div></div>
+  <div class="stat"><div class="v">209</div><div class="k">automated tests, from 121</div></div>
+  <div class="stat"><div class="v">403</div><div class="k">rulebook passages, cited with page + SHA-256</div></div>
+  <div class="stat"><div class="v">8/8</div><div class="k">curated ground-truth outcomes</div></div>
+  <div class="stat"><div class="v">11</div><div class="k">pipeline stages driven by a model</div></div>
+  <div class="stat"><div class="v">0</div><div class="k">fabricated reason codes remaining</div></div>
+</div>
+
+<div class="toc">
+  <b>Contents</b>
+  <ol>
+    <li><a href="#what">What the system is</a></li>
+    <li><a href="#pipeline">The resolution pipeline</a></li>
+    <li><a href="#models">Every model, and what it decides</a></li>
+    <li><a href="#reading">Reading evidence</a></li>
+    <li><a href="#gate">The evidence gate and the clocks</a></li>
+    <li><a href="#scoring">Scoring and the decision</a></li>
+    <li><a href="#codes">Amex reason codes</a></li>
+    <li><a href="#rag">Retrieval and the rulebook</a></li>
+    <li><a href="#versioning">Rules that commence</a></li>
+    <li><a href="#bugs">Defects found and fixed</a></li>
+    <li><a href="#ui">The three portals</a></li>
+    <li><a href="#ops">Observability and operations</a></li>
+    <li><a href="#tests">How it is verified</a></li>
+    <li><a href="#honest">What is still not done</a></li>
+  </ol>
+</div>
+
+<h2 id="what">1. What the system is</h2>
+
+<p>A card member disputes a charge. The merchant disagrees. Somebody has to
+decide who is right, explain it to both of them, and be able to defend that
+explanation afterwards.</p>
+
+<p>Frictionless does that in a specific way, and the shape matters more than any
+individual component:</p>
+
+<pre><code>ML for understanding.  Rules for deciding.  Humans for uncertainty.</code></pre>
+
+<p>Models read the evidence — what a document says, what a photograph shows, what
+kind of dispute this is. A fixed, readable, auditable set of rules turns those
+readings into an outcome. Anything genuinely uncertain goes to a person rather
+than being forced into a decision.</p>
+
+<div class="note">
+<b>Why not let a model decide the whole thing?</b> Because a merchant who loses
+₹75,000 is entitled to ask why, and the answer has to be a sentence a human can
+check. <em>"Your QC record was 1 of 2 required documents, so the burden was not
+discharged, under Table 5-14 at page 49"</em> is an answer. <em>"The model
+weighted it 0.31"</em> is not. Section 6 shows where that line is drawn and
+section 14 says where it should move.
+</div>
+
+<h3>Deployment shape</h3>
+<ul>
+  <li><b>Backend</b> — FastAPI, Python 3.11, SQLite. One process, twelve pipeline
+  stages, server-sent events so the UI can watch a case resolve live.</li>
+  <li><b>Frontend</b> — React + Vite, built into the backend's static directory.
+  Three portals over one decision.</li>
+  <li><b>Models</b> — CLIP ViT-L/14 and a trained damage head run locally on GPU;
+  document, image and statement reading call a hosted vision-language model.
+  Every one has a local fallback and reports honestly which ran.</li>
+  <li><b>Offline-first, with one exception.</b> No stage <em>requires</em> the
+  network — but when a key is configured, evidence reading goes to a hosted
+  model, and <code>/api/system</code> says so rather than pretending otherwise.</li>
+</ul>
+
+<h2 id="pipeline">2. The resolution pipeline</h2>
+
+<p>Resolution is deliberately <b>two phases</b>, not one. Running everything on
+filing scored an empty case — no photograph from the customer, no QC record from
+the merchant, because neither had been asked yet — and the engine did the only
+honest thing available and escalated, every single time. That is a formality
+wearing the costume of automation.</p>
+
+<pre><code>FILE ─▶ INTAKE (stages 01–04)                    ─▶ AWAITING_EVIDENCE
+        classify · reason code · what this type       both parties told what they
+        requires · what is already on file            owe, and by when
+                                                             │
+                        ┌────────────────────────────────────┴──────────┐
+                        │ both supplied, OR a window closed             │
+                        ▼                                               │
+        ASSESSMENT (stages 05–12) ──▶ DECIDED          reminders every window/3 ┘
+        images · documents · statements · scoring
+        · integrity · decision · explanation · action</code></pre>
+
+<div class="tblwrap">
+<table>
+  <tr><th>#</th><th>Stage</th><th>What happens</th><th>By</th></tr>
+  <tr><td>01</td><td>Classification</td><td>Free text → one of 42 internal types</td><td><span class="pill ai">model</span></td></tr>
+  <tr><td>02</td><td>Network mapping</td><td>Internal type → Amex reason code</td><td><span class="pill rule">config</span></td></tr>
+  <tr><td>03</td><td>Evidence mapping</td><td>What this dispute type requires, per party</td><td><span class="pill rule">config</span></td></tr>
+  <tr><td>04</td><td>Evidence collection</td><td>Materialise records already held; ask for the rest</td><td><span class="pill rule">rule</span></td></tr>
+  <tr><td>05</td><td>Image analysis</td><td>Stage A identity · A2 relevance gate · Stage B damage</td><td><span class="pill ai">model</span></td></tr>
+  <tr><td>05b</td><td>Evidence quality</td><td>Unusable photographs reported immediately</td><td><span class="pill ai">model</span></td></tr>
+  <tr><td>05e</td><td>Document analysis</td><td>Transcribe, type, accept/reject, cross-check</td><td><span class="pill ai">model</span></td></tr>
+  <tr><td>05f</td><td>Statement reading</td><td>Substance of what each party wrote</td><td><span class="pill ai">model</span></td></tr>
+  <tr><td>06</td><td>Evidence scoring</td><td>Strength per item, 0–1, with a band</td><td><span class="pill rule">formula</span></td></tr>
+  <tr><td>07</td><td>Dispute integrity</td><td>Advisory only — may escalate, never denies</td><td><span class="pill rule">rule</span></td></tr>
+  <tr><td>08</td><td>Fair-weighted decision</td><td>Weighted sum → score → action</td><td><span class="pill rule">config</span></td></tr>
+  <tr><td>09</td><td>Explanation</td><td>Constrained language, grounded in a retrieved rule</td><td><span class="pill ai">retrieval</span></td></tr>
+  <tr><td>10</td><td>Action</td><td>Approve · deny · represent · request · escalate</td><td><span class="pill rule">rule</span></td></tr>
+</table>
+</div>
+
+<p>Every stage writes its result to the database and an entry to the audit trail
+<em>before</em> the UI is told anything. The live pipeline view is not an
+animation over a precomputed answer.</p>
+
+<h2 id="models">3. Every model, and what it decides</h2>
+
+<figure>
+  <img src="figures/fig_model_decisions.png" alt="Model verdicts recorded in the database">
+  <figcaption>Verdicts models actually recorded on real files in this database,
+  read back out of <code>ai_analysis_json</code>. "Cannot tell" on identity is
+  the honest answer for most photographs — CLIP encodes category, not instance —
+  so it is not coloured as a failure.</figcaption>
+</figure>
+
+<div class="tblwrap">
+<table>
+  <tr><th>Stage</th><th>Model</th><th>What it answers</th><th>Fallback</th></tr>
+  <tr><td>Classification</td><td>Gemini Flash over the whole taxonomy</td>
+      <td>Which of 42 types is this?</td><td>deberta-v3-large-zeroshot</td></tr>
+  <tr><td>Documents</td><td>Gemini Flash (vision)</td>
+      <td>Transcribe · what IS this · is it the requested item?</td><td>RapidOCR + phrase table</td></tr>
+  <tr><td>Image Stage A</td><td>CLIP ViT-L/14 + VLM</td>
+      <td>Is this the purchased product?</td><td>deterministic mock</td></tr>
+  <tr><td>Image Stage A2</td><td>CLIP relevance gate</td>
+      <td>Is this condition evidence at all?</td><td>gate skipped</td></tr>
+  <tr><td>Image Stage B</td><td>Trained CLIP head · 9,959 labelled photos</td>
+      <td>Damaged? How badly? How sure?</td><td>BLIP-VQA / mock</td></tr>
+  <tr><td>Statements</td><td>Gemini Flash</td>
+      <td>Does this engage with the dispute, and how specifically?</td><td>flat item reliability</td></tr>
+  <tr><td>Rule citation</td><td>BM25 over 403 passages</td>
+      <td>Which published rule governs this?</td><td>hand-written KB</td></tr>
+  <tr><td>Preprocessing</td><td>spaCy <code>en_core_web_sm</code></td>
+      <td>Entities, amounts, dates</td><td>regex</td></tr>
+</table>
+</div>
+
+<h3>Why the trained head and the VLM both run</h3>
+<p>They answer the same question with different strengths and neither subsumes
+the other. The head is fitted on 9,959 labelled photographs and reports
+<em>measured frequencies</em>; the VLM reports a <em>judgement</em> and can read
+a model number off a box, which an embedding distance cannot. Where they
+disagree about whether goods are damaged, the disagreement is <b>recorded, not
+resolved</b> — and a case whose two independent readers disagree is exactly the
+sort that should reach a human.</p>
+
+<div class="note">
+<b>Every model reports its own state, and strict mode enforces it.</b> Under
+<code>AI_MODE=strict</code> the app refuses to start rather than serve a system
+that misrepresents which models are running. The startup preflight prints the
+actual loaded checkpoint for every stage.
+</div>
+
+<h2 id="reading">4. Reading evidence</h2>
+
+<h3>Documents</h3>
+<p>A vision model transcribes the page in reading order, decides what kind of
+document it is, and answers the question that actually matters: <em>is this a
+reasonable instance of the item it was filed as?</em></p>
+
+<p>Three things make it safe:</p>
+<ul>
+  <li><b>Only renderable formats go to the model.</b> SVG cannot be rasterised;
+  sending it anyway produced a truthful "no readable text" that then overrode a
+  local read of 734 characters. SVG and text-layer PDFs are extracted locally
+  and the <em>text</em> is sent for typing instead.</li>
+  <li><b>A model that returned nothing while the local reader got a full page
+  did not see the file</b>, and its verdict is discarded rather than allowed to
+  reject the document.</li>
+  <li><b>Readings record how they were made</b> — <code>vision</code> or
+  <code>extracted text</code> — so "the model read it" never silently means "the
+  model was handed text somebody else read".</li>
+</ul>
+
+<h3>Photographs</h3>
+<p>Stage A establishes what the item is, A2 asks whether the photograph can
+support a condition judgement at all, Stage B assesses damage. A photograph
+rejected by the gate — a printed label, a catalogue render, a sealed carton —
+leaves its requirement outstanding rather than counting as delivered.</p>
+
+<h3>Statements</h3>
+<p>A written account is the one piece of evidence that is nothing but language,
+and until this work it was the one piece no language model read. It is now
+assessed for <b>substance only</b>: does it engage with this dispute, how
+specific is it, does it concede anything, is it a refusal to participate.</p>
+
+<div class="good">
+<b>Tone is explicitly excluded, and that is a fairness decision, not a
+technical one.</b> The instruction says so in as many words: a distressed,
+badly-written account of a real problem is strong evidence; a calm, fluent
+refusal to engage is not. Judging writing quality would penalise exactly the
+customers least able to argue for themselves.
+</div>
+
+<h2 id="gate">5. The evidence gate and the clocks</h2>
+
+<p>The gate decides when a case is ready to be weighed. Two rules govern it, and
+both were wrong in ways that took real cases with them.</p>
+
+<h3>Presence is not delivery</h3>
+<p>Requirements were matched by item <em>name</em>, so a file the document engine
+had already rejected still satisfied its requirement. Readiness reported
+"evidence complete on both sides" while the decision engine — which does read the
+verdict — scored the same case as "merchant documentation 1/2 provided" and asked
+for more evidence, naming nothing. An item is now satisfied only by evidence that
+was actually <b>accepted</b>, and a rejected file returns to the outstanding list
+<b>carrying the reader's sentence</b>, so the party is told what was wrong.</p>
+
+<h3>Clocks start on events</h3>
+<div class="tblwrap">
+<table>
+  <tr><th>Party</th><th>Window starts</th><th>Why not on filing</th></tr>
+  <tr><td>Card member</td><td>when the evidence request is issued</td>
+      <td>between filing and the request the pipeline is still classifying;
+      charging that to the customer shows them a window they never had</td></tr>
+  <tr><td>Merchant</td><td>when the card member's evidence is complete</td>
+      <td>it was ticking while the case waited on the customer, so a slow
+      customer silently ate the merchant's window</td></tr>
+</table>
+</div>
+
+<p>Anchors are stamped <b>once</b> — a second upload must not hand a party a
+fresh window. And a closed window now actually closes: uploads are refused with
+a plain sentence, because every upload re-ran the assessment, so a merchant could
+miss the window, read the AUTO_APPROVE, and upload their way out of it. An
+analyst is never refused: they are not a party, they are on no clock, and
+accepting late evidence on the record is their job.</p>
+
+<h3>What a missed deadline means</h3>
+<pre><code>card member misses their window   →  AUTO_DENY      the claim is theirs to substantiate
+merchant misses their window     →  AUTO_APPROVE   the burden is theirs; silence
+                                                    does not discharge it
+both answered, evidence balanced →  ESCALATE       a judgement, not more paperwork
+still inside the window          →  the gate holds the case and keeps asking, by name</code></pre>
+
+<p>"Missed" means <em>did not supply acceptable evidence</em>, so uploading the
+wrong document repeatedly until the clock runs out is a miss — and the sender is
+told so each time while there is still time to fix it. Only a missing
+<b>critical</b> item counts: losing a dispute by default over an optional courier
+receipt is the kind of automation that has to be got right the first time.</p>
+
+<h2 id="scoring">6. Scoring and the decision</h2>
+
+<p>Four layers, covered in full in
+<a href="scoring_explained.html">scoring_explained.html</a>.</p>
+
+<ol>
+  <li><b>Evidence strength</b> (0–1 per item). Documents start from a reliability
+  by type and move ±0.08 on whether their contents agree with the transaction
+  record. Photographs are a formula over the model outputs:
+  <code>0.18 + 0.40×similarity + 0.35×severity×confidence</code>, so model
+  confidence multiplies into the number. Statements are scaled by substance.</li>
+  <li><b>Dimension signals</b> (−1 to +1). Grouped by the question they answer —
+  product condition, delivery proof, merchant documentation, and so on.</li>
+  <li><b>Weighted sum</b> per dispute family. Delivery proof is 0.35 for
+  non-receipt and 0.10 for damage: when someone says "it never came" the courier
+  record nearly decides it; when they say "it came broken", everyone agrees it
+  came.</li>
+  <li><b>Action and confidence</b>, separately. The score says <em>which
+  way</em>; confidence says <em>how much we should trust that we can decide at
+  all</em>.</li>
+</ol>
+
+<div class="warn">
+<b>The thresholds are deliberately asymmetric.</b> Auto-approve needs
+<b>+0.40</b>; auto-deny needs <b>−0.70</b>, nearly twice as far from zero.
+Denying a real victim is treated as the worse mistake, so everything uncertain
+drifts toward a human. Of eight curated cases, three land on a person.
+</div>
+
+<h2 id="codes">7. Amex reason codes</h2>
+
+<figure>
+  <img src="figures/fig_improvements.png" alt="Before and after on codes, coverage and statements">
+  <figcaption>Before/after on reason-code correctness, taxonomy and test
+  coverage, and statement scoring.</figcaption>
+</figure>
+
+<p>The shipped mapping was audited against two sources that agree with each
+other — the supplied <code>Dispute codes.xlsx</code> and Amex's published
+<em>Chargeback Codes: What They Mean</em> — and disagreed with both. Full audit
+in <a href="REASON_CODE_CORRECTION_SPEC.md">REASON_CODE_CORRECTION_SPEC.md</a>.</p>
+
+<ul>
+  <li><b>Eight codes carried the wrong description.</b> Five were labelled
+  "Fraud" and none of the five is a fraud code.</li>
+  <li><b>4512 and 4534 were swapped.</b> 4512 "Multiple Processing" is the
+  duplicate code; 4534 "Multiple ROCs" is a fraud-denial code — so every
+  duplicate-charge dispute was filed under a fraud code.</li>
+  <li><b>Three codes did not exist at all</b> (4541, 4555, 4557), and 4555 was
+  the <code>default_reason_code</code>, so every unmapped type emitted a
+  fabricated code.</li>
+  <li><b>All five non-receipt types were filed under 4553 "Not As
+  Described".</b> Non-receipt under a quality code is the kind of mismatch an
+  issuer bounces. They now use 4554, which covers partial receipt and services.</li>
+  <li><b>26 of 36 mappings changed</b>; types on the 4553 catch-all fell from
+  17 to 8.</li>
+</ul>
+
+<p><b>The CR family was missing entirely.</b> The workbook defines CR-01…CR-06 —
+returns without refund, cancelled-but-still-charged, cancelled subscriptions,
+free-trial conversion, no-show charges, deliveries refused — and the taxonomy had
+none of them, so six real dispute types had no classifier target. Added, each
+grounded in the Merchant Regulations table the rule index retrieves for it, and
+measured 6/6 on classification.</p>
+
+<p><code>rules_kb.yaml</code> used US alphanumeric ids while the mapping emitted
+AU numeric codes. One system quoting two regions is an inconsistency in itself:
+an analyst reading "AMEX-C32" beside reason code 4553 has no way to know they are
+the same rule. Ids are now the codes the mapping emits.</p>
+
+<h2 id="rag">8. Retrieval and the rulebook</h2>
+
+<p>Full detail in
+<a href="rulebook_retrieval_explained.html">rulebook_retrieval_explained.html</a>.
+Documents are fetched, hashed, extracted with page numbers, chunked, indexed and
+<b>staged</b>; a human promotes a source before the decision path can quote it.
+Retrieval is BM25 — term matching, not embeddings — because regulations are
+keyword-dense and, more importantly, you can <em>show</em> why a clause matched.</p>
+
+<p>Two runtime uses: the governing rule quoted in every explanation with section,
+page and hash; and the merchant's response deadline, which is a rule and not one
+number (§5.5a is twenty days, §5.5c ten for India). The code hard-coded 20 —
+wrong by a factor of two for this deployment, in the direction that costs the
+card member their money.</p>
+
+<div class="good">
+<b>The rulebook independently confirmed the code audit.</b> Retrieved text states
+the ISO codes itself, and they match the corrected mapping: <em>"Table 5-10:
+Goods/Services not received or only partially received (ISO 4554 / C08)"</em>,
+page 47. That is the rulebook acting as a witness against our own configuration,
+which is exactly what it is for.
+</div>
+
+<h3>Rulebook Review — derive, diff, promote</h3>
+<p>Every code carries two published lists that map onto the two parties. A script
+extracts both; an analyst screen shows them against what is in force; only ticked
+rows are written, each stamped with its citation, source hash and the person who
+promoted it. Currently finds <b>185 requirements the rulebook asks for that we do
+not</b>.</p>
+
+<p>It deliberately stops at a review screen, and the reason is in the data: C32
+(goods damaged — the primary demo case) yields <b>zero</b> merchant requirements
+because the parser lost a section. Applied unreviewed, every damage dispute would
+stop asking the merchant for anything, their burden would be discharged by
+default, and the test suite would stay green — because the tests check that config
+<em>loads</em>, not that it is <em>right</em>.</p>
+
+<h2 id="versioning">9. Rules that commence</h2>
+
+<p>Adding the CR family silently re-classified a curated case that had been
+resolving correctly for months: <code>meera-refund-missing</code> moved BA-04 →
+CR-01, CR-01 required a document she was never going to hold, and she auto-denied
+at +0.445. The rule change was correct. Applying it backwards was not.</p>
+
+<p>Any taxonomy type or requirement may now carry <code>effective_from</code>, and
+resolution takes the dispute's <b>filing date</b> — threaded through
+classification (a type that did not exist is not a candidate), the gate, the
+decision path and both portals.</p>
+
+<pre><code>as of 2026-08-01  →  36 types, families [AR BA FR NR QD SP]
+as of 2026-08-24  →  42 types, families [AR BA CR FR NR QD SP]</code></pre>
+
+<p>Entries with no date are always in force, so everything written before this
+behaves exactly as it did. <b>Corrections are deliberately not dated</b> — when
+4541 turned out not to exist, that was the config being wrong about what the
+rules had always said, and pinning it would preserve the mistake and call it
+provenance. Rule changes commence; corrections apply.</p>
+
+<h2 id="bugs">10. Defects found and fixed</h2>
+
+<div class="bug">
+  <div class="sym">A genuine merchant QC record was refused three times</div>
+  <div class="cause">RapidOCR read it at <b>0.977 confidence, 795
+  characters</b> — it did not fail. It returns detected boxes in detection
+  order, so the title arrived as <code>'CONTROL' 'QUALITY C' 'MERCHANT'</code>.
+  Typing was a table of literal phrases asking whether "quality control" appeared
+  in the joined text. It did not.</div>
+  <div class="fixed"><span class="pill fix">fixed</span> A model that reads the
+  whole page decides what the page is. Same file now: <code>qc_record</code>,
+  confidence 0.98, accepted.</div>
+</div>
+
+<div class="bug">
+  <div class="sym">The gate and the scorer disagreed about the same file</div>
+  <div class="cause">One matched requirements by name, the other read the
+  rejection verdict. A merchant was told "everything received" and
+  simultaneously scored as having produced nothing — and the request that
+  followed could name nothing, because as far as the gate knew nothing was
+  missing.</div>
+  <div class="fixed"><span class="pill fix">fixed</span> Both halves read one
+  verdict. Also fixed the mirror image: alias families were resolved by the gate
+  and not the scorer.</div>
+</div>
+
+<div class="bug">
+  <div class="sym">One file could discharge a two-item burden</div>
+  <div class="cause">Once alias resolution was added, a single packaging
+  photograph matched both <code>merchant_packaging_qc</code> and
+  <code>merchant_packaging_photo</code> and scored 2/2 — a merchant who produced
+  one of two things recorded as having produced everything.</div>
+  <div class="fixed"><span class="pill fix">fixed</span> Requirements claim rows,
+  and a claimed row is spent.</div>
+</div>
+
+<div class="bug">
+  <div class="sym">An unusable photograph counted as delivered evidence</div>
+  <div class="cause">The relevance gate typed a printed label at 0.998, Stage B
+  refused to assess it, the vision model independently returned
+  <code>usable=false</code> — and the card member still counted as complete,
+  because something had been uploaded under the right item name.</div>
+  <div class="fixed"><span class="pill fix">fixed</span> Rejection now covers
+  photographs. The case moved from ESCALATE to AUTO_DENY, correctly, once the
+  window closed.</div>
+</div>
+
+<div class="bug">
+  <div class="sym">Every statement scored 0.74, whatever it said</div>
+  <div class="cause"><code>0.60 base + 0.05 verified + 0.09 corroboration</code>,
+  from the item name alone. A detailed rebuttal with a QC reference and
+  <em>"I wont provide any evidence"</em> contributed identical weight.</div>
+  <div class="fixed"><span class="pill fix">fixed</span> Refusal 0.22 WEAK ·
+  concession 0.59 · ordinary 0.74 · detailed 0.82. A refusal is
+  <em>capped</em>, not merely scaled, because the verified and corroboration
+  bonuses stacked it back over the line.</div>
+</div>
+
+<div class="bug">
+  <div class="sym">A closed deadline did not close</div>
+  <div class="cause">The upload endpoint never checked a window, and every upload
+  re-ran the assessment. A merchant could let the clock run out, read the
+  AUTO_APPROVE, and upload their way out of it — which makes the deadline
+  advisory, and the deadline is the only thing stopping a party freezing a
+  dispute by silence.</div>
+  <div class="fixed"><span class="pill fix">fixed</span> Refused with a plain
+  sentence; analysts exempt and recorded.</div>
+</div>
+
+<div class="bug">
+  <div class="sym">The card member was never told their evidence was rejected</div>
+  <div class="cause">The notification loop walked document results only. A
+  merchant filing a QC record into the wrong slot was told; a card member whose
+  damage photo was a printed label was not, and the first they knew was the
+  deadline passing.</div>
+  <div class="fixed"><span class="pill fix">fixed</span> One loop, reading the
+  same verdict the gate uses, so the message and the outstanding list cannot
+  disagree.</div>
+</div>
+
+<div class="bug">
+  <div class="sym">Submit response crashed, then "worked" on refresh</div>
+  <div class="cause"><code>recalculation</code> is null whenever the case is not
+  yet ready to weigh — the normal path for a merchant who answers first — and the
+  page dereferenced it blindly. The response <em>had</em> saved, so refreshing
+  looked like a fix. The worst kind of bug: it looks intermittent.</div>
+  <div class="fixed"><span class="pill fix">fixed</span> Handled, and it now says
+  what it is waiting for.</div>
+</div>
+
+<div class="bug">
+  <div class="sym"><code>/api/system</code> named the wrong classifier</div>
+  <div class="cause">A hardcoded <code>"BART-large-MNLI"</code> string, long
+  after the backend moved to deberta. The preflight told the truth and the API
+  contradicted it, in a system whose central claim is that the badge shows what
+  actually ran.</div>
+  <div class="fixed"><span class="pill fix">fixed</span> It asks the loaded
+  adapter. Note the trap: <code>resolve_ai_mode()</code> is what the factory asks
+  which backend to build, so it must never call <code>get_classifier()</code> —
+  the first attempt did, and the RecursionError surfaced disguised as
+  "torch/transformers not installed".</div>
+</div>
+
+<div class="bug">
+  <div class="sym">The end-to-end test was not idempotent</div>
+  <div class="cause">Step 3 asserts Rahul's outcome; <b>step 4 attaches a QC
+  record to that same case</b>. The second run asserted against a case the first
+  run had changed — and it passed anyway for months, because the added evidence
+  was filed under a name the scorer did not resolve.</div>
+  <div class="fixed"><span class="pill fix">fixed</span> A curated-case reset
+  endpoint; verified idempotent over three consecutive runs.</div>
+</div>
+
+<div class="bug">
+  <div class="sym">spaCy had no language model installed</div>
+  <div class="cause">NLP preprocessing was silently running the regex fallback.
+  Found by exercising every model directly rather than trusting the config.</div>
+  <div class="fixed"><span class="pill fix">fixed</span>
+  <code>en_core_web_sm</code> installed; 4 entities extracted where there had
+  been 0.</div>
+</div>
+
+<h2 id="ui">11. The three portals</h2>
+
+<div class="tblwrap">
+<table>
+  <tr><th>Portal</th><th>Route</th><th>What it is for</th></tr>
+  <tr><td>Card member</td><td><code>/cardmember</code></td>
+      <td>File a dispute against a real charge, watch it resolve, upload what is
+      asked for, see the outcome in plain language</td></tr>
+  <tr><td>Merchant</td><td><code>/merchant</code></td>
+      <td>Amount at risk, the response window, what specific items are owed,
+      representment</td></tr>
+  <tr><td>Analyst</td><td><code>/analyst</code></td>
+      <td>Queue, evidence, reasoning, overrides, audit trail, rulebook review</td></tr>
+</table>
+</div>
+
+<h3>The analyst dashboard is worked from, not looked at</h3>
+<p>Every metric tile is a filter: click "Auto-resolved, unreviewed" and the queue
+shows exactly those cases. That needed a distinction the system was not making —
+an automated outcome nobody has checked and one an analyst has confirmed are very
+different objects, and "auto-resolved: 20%" was mixing them. Three states derived
+from the existing action log: <b>verified</b>, <b>superseded</b>,
+<b>unreviewed</b>.</p>
+
+<p>The queue gained free-text search, sortable columns and eight named filters.
+Charts use the internal <b>code</b> on the x-axis — the identifier the analyst,
+the merchant and the reason-code mapping all share. Evidence completeness was
+dropped (it restated a ratio already implied by every row's status) in favour of
+outcome mix per family.</p>
+
+<h3>Decisions made readable</h3>
+<p>The decision was one long paragraph containing the outcome, every dimension,
+the burden of proof and the citation — the most important thing on the page,
+rendered as the least readable. Now: a coloured verdict headline with score,
+confidence and refund as figures; one card per factor with a signed bar; the rule
+quoted separately. The card member's own outcome carries the same weight, in
+their language.</p>
+
+<div class="note">
+<b>Two lines were removed rather than improved.</b> A "Fairness" tile on the card
+member portal, and "nothing was taken on trust" on the timeline. A customer wants
+to know what is happening to their money; a system that advertises its own
+fairness invites the question of why that needed saying. It is demonstrated by
+the counterfactual check, not asserted on a tile.
+</div>
+
+<h2 id="ops">12. Observability and operations</h2>
+
+<figure>
+  <img src="figures/fig_observability.png" alt="Live telemetry">
+  <figcaption>Decisions issued and stage timings scraped from
+  <code>/metrics</code>; confidence spread across all decided cases.</figcaption>
+</figure>
+
+<pre><code>docker compose -f ops/docker-compose.yml up -d
+Prometheus :9090  scrapes /metrics every 10s   ·   Grafana :3001   ·   alerts.yml</code></pre>
+
+<p>Instrumented: decisions by action, pipeline and per-stage duration, decision
+score and classification confidence histograms, and <b>model backend up/down per
+stage</b> — so a silent downgrade to a stand-in is a line on a graph rather than
+something visible only in a startup log nobody reads.</p>
+
+<p>Also operational: strict-mode preflight, a deadline sweeper, notifications to
+all three roles, SMTP over a local outbox (storage is the source of truth — a
+demo must not depend on venue wifi, and a mail outage must never fail a dispute),
+Fernet encryption at rest for uploaded evidence, and a content-addressed cache
+for hosted-model readings so re-running a case costs nothing.</p>
+
+<h2 id="tests">13. How it is verified</h2>
+
+<div class="stats">
+  <div class="stat"><div class="v">209</div><div class="k">tests, from 121</div></div>
+  <div class="stat"><div class="v">8/8</div><div class="k">ground truth, re-checked after every scoring change</div></div>
+  <div class="stat"><div class="v">52</div><div class="k">end-to-end assertions, idempotent</div></div>
+  <div class="stat"><div class="v">12/12</div><div class="k">models exercised directly</div></div>
+</div>
+
+<p>Largest suites: deadline outcomes (28), security and role isolation (22), the
+evidence gate (19), taxonomy mapping (17), API smoke (15), rulebook review (14).</p>
+
+<div class="warn">
+<b>The most important lesson in this section.</b> The old taxonomy test asserted
+the config back to itself — which is precisely why eight mislabelled codes and
+three fabricated ones survived a green suite for months. Tests now check the
+mapping against the <em>published guide</em>: every emitted code must be
+declared, every type mapped, non-receipt must not be a quality code,
+4512/4534 must stay unswapped.
+</div>
+
+<p>The same discipline applies to the curated set: after any change to scoring or
+the gate, all eight cases are re-run against ground truth. That is what caught
+two regressions this work introduced — a packaging photo judged as if it were a
+damage photo, and a wrong-item photograph rejected for showing the wrong item on
+a wrong-item claim.</p>
+
+<h2 id="honest">14. What is still not done</h2>
+
+<div class="card">
+<h4>Document read-confidence is discarded</h4>
+<p>A QC record read at 0.98 confidence and one read at 0.56 score identically —
+<code>extraction_confidence</code> is computed, displayed in the interface, and
+then never consulted by the scorer. It is one term in one function, and it is the
+clearest remaining case where the confidence a model reports should move the
+number.</p>
+</div>
+
+<div class="card">
+<h4>The weights are hand-set, and should stay that way for now</h4>
+<p>Learning them needs labelled outcomes, and the only ones available were
+generated from these same rules — a network trained on that would rediscover the
+generator and look like validation. It becomes a real experiment once a held-out
+set of genuinely resolved disputes exists. The right first move then is to fit
+weights and <em>compare</em> them to the hand-set ones.</p>
+</div>
+
+<div class="card">
+<h4>Two taxonomies, both 36, not the same 36</h4>
+<p>The workbook has a CR family we now match, but also 8 SP types to our 5 and 8
+BA to our 7; we have an FR family it does not define. Reconciling the rest is
+open — and worth presenting as a finding rather than papered over.</p>
+</div>
+
+<div class="card">
+<h4>Free-tier model quota</h4>
+<p>Roughly 20 requests per day per model. A dispute costs one per stage; a
+re-run costs nothing thanks to the cache. Model selection is currently driven by
+<em>which model had budget</em> rather than which is best. A paid key removes the
+constraint and the per-stage split with it.</p>
+</div>
+
+<div class="card">
+<h4>Production shape</h4>
+<p>SQLite → managed Postgres, evidence to object storage under KMS-held keys,
+FastAPI on managed Kubernetes, and the work queue from in-process threads to
+Celery/SQS — the interface is already queue-shaped and honestly reports
+<code>durable: false</code>, so in-flight jobs are lost on restart.</p>
+</div>
+
+<h2>Further reading</h2>
+<ul>
+  <li><a href="scoring_explained.html">scoring_explained.html</a> — every layer of
+  the scoring, with a worked example per dispute family and the measured answer on
+  learned vs fixed weights</li>
+  <li><a href="rulebook_retrieval_explained.html">rulebook_retrieval_explained.html</a>
+  — the retrieval pipeline and what Rulebook Review does</li>
+  <li><a href="REASON_CODE_CORRECTION_SPEC.md">REASON_CODE_CORRECTION_SPEC.md</a>
+  — the full reason-code audit</li>
+  <li><a href="SESSION_HANDOVER.md">SESSION_HANDOVER.md</a> — chronological
+  engineering log with the reasoning behind each decision</li>
+  <li><a href="Frictionless_Delivery_Summary.pptx">Frictionless_Delivery_Summary.pptx</a>
+  — the two-slide summary</li>
+</ul>
+
+<p class="meta" style="margin-top:40px">All figures in this document were counted
+from the running system on 24 August 2026. All data is synthetic; no real PII or
+card data is present anywhere in the prototype.</p>
+
+</div>
