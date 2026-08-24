@@ -25,7 +25,7 @@
   genuine inference (CPU in CI; CUDA on the laptop).
 
 ### Documented
-- MODEL_SETUP / ARCHITECTURE / DIAGRAMS / PROJECT_DOCUMENTATION / JUDGE_QA / LIMITATIONS /
+- MODEL_SETUP / ARCHITECTURE / DIAGRAMS / PROJECT_DOCUMENTATION / LIMITATIONS /
   DEVELOPER_GUIDE / README updated to CLIP + BLIP VQA Base; PDF regenerated.
 
 ## 1.1.0 — Per-stage AI fallback + honest reporting

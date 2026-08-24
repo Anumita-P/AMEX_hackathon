@@ -185,7 +185,7 @@ frictionless/
 │                           run_e2e, run_evaluation, make_doc_svgs
 ├── validation/             data_quality_report.json, taxonomy_validation_report.md
 ├── evaluation/             results.json
-├── docs/                   12 documents incl. DEMO_SCRIPT, JUDGE_QA, SECURITY
+├── docs/                   20 documents incl. DEMO_SCRIPT, SECURITY, ARCHITECTURE
 └── tests/                  77 pytest tests (engines, API, state, isolation, security, vision, auth)
 ```
 
@@ -205,7 +205,6 @@ frictionless/
 | [docs/DIAGRAMS.md](docs/DIAGRAMS.md) | Consolidated Mermaid: architecture, ER, state, sequence |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | MVP implementation summary + changes |
 | [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | The 5-minute jury demo, beat by beat |
-| [docs/JUDGE_QA.md](docs/JUDGE_QA.md) | 20 anticipated judge questions, answered |
 | [docs/TECHNICAL_DESIGN.md](docs/TECHNICAL_DESIGN.md) | Engines, scoring math, thresholds |
 | [docs/FEATURES.md](docs/FEATURES.md) | Every feature: what/why/who/input/output/UI/demo |
 | [docs/API.md](docs/API.md) | Endpoint quick-reference (see API_REFERENCE for the full version) |
