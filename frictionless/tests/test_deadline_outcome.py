@@ -400,3 +400,111 @@ def test_a_wrong_item_photo_is_proof_when_the_claim_is_a_wrong_item():
     on_a_damage_claim = {**shows_other_product, "claim": "damage"}
     out = evidence_engine._image_rejection(on_a_damage_claim, "customer_photo")
     assert out and out["problem"] == "wrong_product"
+
+
+# --------------------------------------------------------------------------
+# A written statement is scored on what it says
+# --------------------------------------------------------------------------
+
+def test_a_refusal_scores_below_an_ordinary_statement():
+    """Reported: every merchant response scored 0.74 and every card member
+    statement 0.54, forever - so a detailed rebuttal carrying a QC reference and
+    "I wont provide any evidence" contributed identical weight."""
+    from app.engines import scoring
+
+    def strength(mult):
+        ev = {"item": "merchant_response", "kind": "structured", "verified": 1,
+              "ai": {"statement": {"read": True, "multiplier": mult}}}
+        return scoring.score_item(ev, 3)["strength"]
+
+    refuses, ordinary, detailed = strength(0.65), strength(1.0), strength(1.127)
+    assert refuses < ordinary < detailed
+    assert ordinary == 0.74, "the shipped behaviour must remain the midpoint"
+
+
+def test_an_unread_statement_is_unchanged():
+    """No model, no change. The local path must score exactly as it did."""
+    from app.engines import scoring
+    ev = {"item": "merchant_response", "kind": "structured", "verified": 1}
+    assert scoring.score_item(ev, 3)["strength"] == 0.74
+    cm = {"item": "customer_statement", "kind": "structured", "verified": 1,
+          "source": "card_member"}
+    assert scoring.score_item(cm, 3)["strength"] == 0.54
+
+
+def test_substance_maps_onto_the_multiplier_monotonically():
+    from app.ai.statement_reader import StatementReading
+    prev = None
+    for sub in (0.0, 0.25, 0.5, 0.75, 1.0):
+        m = StatementReading(True, substance=sub).multiplier
+        if prev is not None:
+            assert m > prev
+        prev = m
+    # A refusal is floored regardless of any substance the model reported.
+    assert StatementReading(True, substance=0.9, refuses=True).multiplier < 1.0
+
+
+def test_tone_is_explicitly_excluded_from_the_prompt():
+    """A distressed, badly written account of a real problem must score well.
+
+    Judging writing quality would penalise exactly the customers least able to
+    argue for themselves, so the instruction says so in as many words.
+    """
+    from app.ai import statement_reader
+    assert "never tone" in statement_reader.SYSTEM.lower() or \
+           "not judge tone" in statement_reader.SYSTEM.lower()
+    assert "least able to argue" in statement_reader.SYSTEM
+
+
+def test_only_a_missing_ESSENTIAL_item_loses_by_default():
+    """An optional gap must not cost a party the dispute.
+
+    Regression on the curated `meera-refund-missing`: score +0.445, every
+    essential item on file, auto-denied because one NON-critical courier receipt
+    was outstanding - a document she had no reason to hold, on a complaint that
+    an acknowledged refund never arrived.
+    """
+    optional_gap = {
+        "complete": False, "settled": True,
+        "outstanding": [{"item": "return_shipment_proof", "label": "return shipment proof"}],
+        "critical_outstanding": [],
+        "deadline": {"expired": True, "started": True},
+    }
+    fine = _party(complete=True, expired=False)
+    assert deadline_outcome._failed(optional_gap) is False
+    assert deadline_outcome.evaluate(_state(optional_gap, fine), 0.445) is None
+
+    essential_gap = {**optional_gap, "critical_outstanding": ["customer_photo"]}
+    assert deadline_outcome._failed(essential_gap) is True
+    out = deadline_outcome.evaluate(_state(essential_gap, fine), 0.445)
+    assert out["action"] == "AUTO_DENY"
+
+
+def test_a_statement_that_answers_nothing_reads_WEAK():
+    """Reported: "I wont provide any evidence" still scored 0.53 - MODERATE.
+
+    Scaling alone was not enough. 0.60 base scaled to 0.39, then collected +0.05
+    for being a verified record and +0.09 for corroboration, landing back over
+    the 0.50 line. Those bonuses reward evidence that says something; a refusal
+    earns neither. Applies symmetrically to both parties - a card member who
+    writes something unrelated to their own complaint is in the same position.
+    """
+    from app.engines import scoring
+
+    for item, source in (("merchant_response", "merchant"),
+                         ("customer_statement", "card_member")):
+        for st in ({"read": True, "multiplier": 0.65, "refuses_to_engage": True},
+                   {"read": True, "multiplier": 0.65, "addresses_the_dispute": False}):
+            out = scoring.score_item(
+                {"item": item, "kind": "structured", "verified": 1,
+                 "source": source, "ai": {"statement": st}}, 3)
+            assert out["band"] == "WEAK", f"{item}/{st}: {out}"
+            assert out["strength"] <= scoring.NIL_STATEMENT_CEILING
+
+    # A statement that DOES engage is untouched by the cap.
+    engaged = scoring.score_item(
+        {"item": "merchant_response", "kind": "structured", "verified": 1,
+         "ai": {"statement": {"read": True, "multiplier": 1.0,
+                              "refuses_to_engage": False,
+                              "addresses_the_dispute": True}}}, 3)
+    assert engaged["strength"] == 0.74

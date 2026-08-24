@@ -179,36 +179,48 @@ types:
     keywords: [membership access denied, access denied, access was denied, subscription blocked, account locked despite payment, subscription is paid]
 
   # ---- CANCELLATION, RETURN & RECURRING -----------------------------------
+  # `effective_from` matters here. These six types did not exist before
+  # 2026-08-24, and applying them backwards silently re-classified a curated
+  # case that had been resolving correctly for months: meera-refund-missing
+  # moved BA-04 -> CR-01, and CR-01 asked her for a document she was never
+  # going to hold. A dispute is decided under the rules in force when it was
+  # filed - see backend/app/rules/effective.py.
   # Every entry below is grounded in a retrieved Merchant Regulations table:
   #   Table 5-7  Credit not processed (ISO 4513) / Goods/Services returned or refused (C04)
   #   Table 5-8  Credit not processed (ISO 4513) / Goods/Services cancelled (C05)
   #   Table 5-12 Cancelled recurring billing (ISO 4544 / C28)
   - code: CR-01
+    effective_from: 2026-08-24
     label: "Goods returned, refund not received"
     category: CR
     keywords: [returned the item, sent it back, return not refunded, refund never came,
                returned but not credited, sent back no refund]
   - code: CR-02
+    effective_from: 2026-08-24
     label: "Order cancelled, still charged"
     category: CR
     keywords: [cancelled the order, cancelled before shipping, still charged after cancelling,
                cancellation ignored, charged despite cancelling]
   - code: CR-03
+    effective_from: 2026-08-24
     label: "Recurring charge after subscription cancelled"
     category: CR
     keywords: [cancelled my subscription, still billing me, recurring charge after cancellation,
                unsubscribed but charged, membership cancelled still charged]
   - code: CR-04
+    effective_from: 2026-08-24
     label: "Free trial converted without consent"
     category: CR
     keywords: [free trial, trial converted, auto renewed after trial, charged when trial ended,
                did not agree to continue]
   - code: CR-05
+    effective_from: 2026-08-24
     label: "Booking cancelled or no-show charge disputed"
     category: CR
     keywords: [cancelled the booking, no show charge, hotel cancellation, reservation cancelled,
                cancelled within the window]
   - code: CR-06
+    effective_from: 2026-08-24
     label: "Delivery refused, not credited"
     category: CR
     keywords: [refused the delivery, would not accept the parcel, sent back on delivery,

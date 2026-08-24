@@ -128,6 +128,90 @@ def _evt(seq: int, stage: str, title: str, detail: str, result: dict, ms: float)
             "result": result, "elapsed_ms": ms}
 
 
+
+
+STATEMENT_ITEMS = ("customer_statement", "merchant_response")
+
+
+def _read_statements(conn, case_id: str, rows: list[dict], bundle_row: dict) -> None:
+    """Assess each party's written account for substance, and store the verdict.
+
+    Stored on the evidence row like every other reading, so `scoring.score_item`
+    stays a pure function of what is on the row and a re-score does not need the
+    model again.
+    """
+    from ..ai import statement_reader
+
+    if not statement_reader.available():
+        return
+    claim = bundle_row.get("description") or ""
+    context = {k: bundle_row.get(k) for k in ("amount_at_risk", "merchant_name")}
+    for r in rows:
+        if r.get("item") not in STATEMENT_ITEMS:
+            continue
+        text = ((r.get("data") or {}).get("statement") or "").strip()
+        if len(text) < 3:
+            continue
+        try:
+            reading = statement_reader.read(
+                text, party=(r.get("source") or "merchant"), claim=claim,
+                context=context)
+        except Exception:
+            continue
+        if not reading.ok:
+            continue
+        existing = db.jloads(r["ai_analysis_json"]) or {}
+        existing["statement"] = reading.public()
+        r["ai"] = existing
+        conn.execute("UPDATE evidence SET ai_analysis_json=? WHERE id=?",
+                     (db.jdumps(existing), r["id"]))
+        audit.log(conn, "pipeline", "statement_read", "dispute", case_id,
+                  after={"evidence_id": r["id"], "item": r["item"],
+                         "substance": reading.substance,
+                         "refuses_to_engage": reading.refuses,
+                         "concedes": reading.concedes},
+                  reason=reading.summary[:200])
+    conn.commit()
+
+
+def _announce_rejections(conn, case_id: str, bundle_row: dict) -> list[dict]:
+    """Notify each party about evidence of theirs that was not counted.
+
+    Reads `evidence_engine.rejection`, the same verdict the gate uses to decide
+    whether a requirement is still outstanding, so the message and the
+    outstanding list can never disagree.
+    """
+    from ..engines import evidence_engine
+    from . import notifications
+
+    rejected = []
+    for r in db.q(conn, "SELECT id, item, source, ai_analysis_json FROM evidence "
+                        "WHERE dispute_id=?", (case_id,)):
+        row = dict(r)
+        row["ai_analysis"] = db.jloads(row.get("ai_analysis_json"))
+        why = evidence_engine.rejection(row)
+        if not why:
+            continue
+        rejected.append({"evidence_id": row["id"], "item": row["item"],
+                         "source": row["source"], **why})
+
+    for d in rejected:
+        try:
+            notifications.emit(
+                conn,
+                "better_photo_needed" if d["source"] == "card_member" else "evidence_needed",
+                bundle_row,
+                f"The file you sent as \u201c{d['item'].replace('_', ' ')}\u201d "
+                f"has not been counted: {d.get('detail')} "
+                f"Please upload the correct one before your window closes.",
+                action_url=f"/case/{case_id}")
+        except Exception:
+            pass
+    if rejected:
+        conn.commit()
+    return rejected
+
+
 def _close_intake(conn, case_id, dispute, cls, nm, collection, events, push):
     """End of intake: park the case and tell both parties what they owe.
 
@@ -266,7 +350,11 @@ def run_pipeline_sync(conn, case_id: str, emit=None, phase: str = "all",
 
     # ---------------- 01 CLASSIFICATION -----------------------------------
     t0 = time.perf_counter()
-    cls = classifier.run(bundle_row["description"], bundle_row["dropdown_selection"])
+    # Decided under the rules in force when the dispute was FILED, not the
+    # rules that happen to be current when the pipeline runs.
+    filed_at = bundle_row.get("filed_at")
+    cls = classifier.run(bundle_row["description"],
+                         bundle_row["dropdown_selection"], as_of=filed_at)
     conn.execute("UPDATE disputes SET internal_type=?, classification_confidence=?, "
                  "classification_model=?, status='CLASSIFIED' WHERE id=?",
                  (cls["type_code"], cls["confidence"], f"{cls['model']} ({cls['mode']})", case_id))
@@ -295,7 +383,7 @@ def run_pipeline_sync(conn, case_id: str, emit=None, phase: str = "all",
 
     # ---------------- 03 EVIDENCE MAPPING ----------------------------------
     t0 = time.perf_counter()
-    required = evidence_engine.required_for(cls["type_code"])
+    required = evidence_engine.required_for(cls["type_code"], as_of=filed_at)
     audit.log(conn, "pipeline", "evidence_mapping_completed", "dispute", case_id,
               after={"required": len(required)})
     push("evidence_mapping", "Evidence Mapping",
@@ -479,27 +567,24 @@ def run_pipeline_sync(conn, case_id: str, emit=None, phase: str = "all",
         doc_results.append({"evidence_id": r["id"], "item": r["item"],
                             "title": r["title"], **da})
     conn.commit()
-    # Tell whoever sent a mis-filed document, immediately. They still have time
-    # to send the right file, and they cannot fix a problem nobody mentioned.
-    misfiled = [d for d in doc_results if d.get("misfiled") or d.get("contradicted")]
-    for d in misfiled:
-        src = (db.q1(conn, "SELECT source FROM evidence WHERE id=?",
-                     (d["evidence_id"],)) or {}).get("source")
-        try:
-            from . import notifications
-            notifications.emit(
-                conn,
-                "better_photo_needed" if src == "card_member" else "evidence_needed",
-                bundle_row,
-                f"The file sent as \u201c{d['item'].replace('_', ' ')}\u201d: "
-                f"{(d.get('misfiled') or d['contradicted'])['detail']}. "
-                f"It has not been counted - please upload "
-                f"the correct document.",
-                action_url=f"/case/{case_id}")
-        except Exception:
-            pass
-    if misfiled:
-        conn.commit()
+    # ---------------- 05f STATEMENT READING --------------------------------
+    # A written account was scored on its item name and nothing else: every
+    # merchant response 0.74, every card member statement 0.54, forever. So a
+    # detailed rebuttal with a QC reference and "I wont provide any evidence"
+    # carried identical weight. The one piece of evidence that is nothing but
+    # language was the one piece no language model read.
+    _read_statements(conn, case_id, rows, bundle_row)
+
+    # Tell whoever sent unusable evidence, immediately, while they still have
+    # time to send the right thing. Nobody can fix a problem nobody mentioned.
+    #
+    # This used to walk `doc_results` only, so it covered DOCUMENTS and not
+    # PHOTOGRAPHS. A merchant who filed a QC record into the delivery slot was
+    # told; a card member whose damage photo was a printed label was not - their
+    # requirement quietly went back onto the outstanding list and the first they
+    # knew of it was the deadline passing. Both are rejections and both are
+    # read from the same verdict, so both are announced from one place.
+    misfiled = _announce_rejections(conn, case_id, bundle_row)
 
     if doc_results:
         agree = sum(1 for d in doc_results if d["corroboration"] > 0)

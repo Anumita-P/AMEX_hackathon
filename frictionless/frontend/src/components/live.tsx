@@ -215,6 +215,9 @@ export function EvidenceRequest({ caseId, onUploaded, refreshToken = 0 }:
   const [req, setReq] = useState<any>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string>("");
+  // Once the window has closed, stop offering upload controls that
+  // cannot succeed - an button that always fails is worse than none.
+  const [closed, setClosed] = useState(false);
 
   const load = () => api.get(`/api/cases/${caseId}/evidence-request`)
     .then(setReq).catch(() => setReq(null));
@@ -261,7 +264,21 @@ export function EvidenceRequest({ caseId, onUploaded, refreshToken = 0 }:
       await load();
       onUploaded?.();
     } catch (e: any) {
-      setMsg(`Could not store that file: ${e.message}`);
+      // A closed response window is an ordinary, expected state - not a
+      // malfunction - and it was reaching the screen as a raw
+      // `409: {"detail":{"error":"response_window_closed",...}}`. Say what
+      // happened in a sentence.
+      const raw = String(e?.message ?? "");
+      const m = raw.match(/\{[\s\S]*\}/);
+      let friendly = "That file could not be stored. Please try again.";
+      if (m) {
+        try {
+          const detail = (JSON.parse(m[0]).detail) ?? {};
+          if (detail.message) friendly = detail.message;
+        } catch { /* keep the generic message */ }
+      }
+      setMsg(friendly);
+      setClosed(/response_window_closed/.test(raw));
     } finally { setBusy(null); }
   };
 
@@ -338,8 +355,9 @@ export function EvidenceRequest({ caseId, onUploaded, refreshToken = 0 }:
                 </div>
               )}
             </div>
-            {observer
-              ? <span className="evreq-owner">awaited from {who(o.owed_by)}</span>
+            {observer || closed
+              ? <span className="evreq-owner">{closed
+                  ? "window closed" : `awaited from ${who(o.owed_by)}`}</span>
               : (
                 <label className={`btn btn-sm btn-primary ${busy === o.item ? "disabled" : ""}`}>
                   {busy === o.item ? <Loader2 size={12} className="spin" /> : <Upload size={12} />}
@@ -389,7 +407,8 @@ export function EvidenceRequest({ caseId, onUploaded, refreshToken = 0 }:
         {req.critical_outstanding?.length > 0 && (
           <div className="notice warn mt"><AlertTriangle size={13} /><span>{req.note}</span></div>
         )}
-        {msg && <div className="notice info mt"><span>{msg}</span></div>}
+        {msg && <div className={`notice ${closed ? "warn" : "info"} mt`}>
+          <span>{msg}</span></div>}
       </div>
     </div>
   );

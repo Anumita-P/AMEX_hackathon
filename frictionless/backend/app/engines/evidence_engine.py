@@ -79,12 +79,15 @@ def declared_kind(item: str) -> str | None:
     return None
 
 
-def required_for(internal_type: str) -> list[dict]:
-    rules = config.evidence_rules()
-    items = [dict(r, critical=True) for r in rules.get("defaults", [])]
-    for r in rules["rules"].get(internal_type, []):
-        items.append(dict(r))
-    return items
+def required_for(internal_type: str, as_of=None) -> list[dict]:
+    """What this dispute type requires, as the rules stood on `as_of`.
+
+    `as_of` is the dispute's filing date. A requirement added after a dispute
+    was filed is not applied to it - the case is decided under the rules that
+    were in force when the customer raised it.
+    """
+    from ..rules import effective
+    return effective.requirements_as_of(internal_type, as_of)
 
 
 def rejection(row: dict) -> dict | None:

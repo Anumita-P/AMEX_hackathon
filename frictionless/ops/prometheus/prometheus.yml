@@ -12,7 +12,7 @@ scrape_configs:
     static_configs:
       # host.docker.internal lets the container reach uvicorn running on the
       # host. If you run the app in Docker too, use its service name instead.
-      - targets: ["host.docker.internal:8080"]
+      - targets: ["host.docker.internal:8010"]
         labels:
           service: frictionless
           env: local

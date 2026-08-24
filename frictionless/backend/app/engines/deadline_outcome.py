@@ -60,8 +60,21 @@ def _party(state: dict, name: str) -> dict:
 
 
 def _failed(party: dict) -> bool:
-    """Out of time, with something still owed."""
-    return bool(party.get("deadline", {}).get("expired")) and not party.get("complete")
+    """Out of time, with something ESSENTIAL still owed.
+
+    Not merely "something still owed". A party who produced everything the rules
+    treat as blocking, and skipped an optional extra, has discharged their
+    burden - and losing the dispute by default over an optional item is the kind
+    of automation that has to be got right the first time. Measured: the curated
+    `meera-refund-missing` was auto-denied at +0.445 because a non-critical
+    courier receipt was outstanding, while every essential item was on file.
+    """
+    if not party.get("deadline", {}).get("expired"):
+        return False
+    critical = party.get("critical_outstanding")
+    if critical is None:                      # older payload: fall back
+        return not party.get("complete")
+    return bool(critical)
 
 
 def evaluate(state: dict, score: float, *, neutral_band: float = NEUTRAL_BAND) -> dict | None:

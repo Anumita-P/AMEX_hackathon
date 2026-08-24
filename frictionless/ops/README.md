@@ -11,7 +11,7 @@ docker-compose -f ops/docker-compose.yml up -d     # or: docker compose (v2)
 
 | Service | URL | Notes |
 |---|---|---|
-| App metrics | http://localhost:8080/metrics | Prometheus text format |
+| App metrics | http://localhost:8010/metrics | Prometheus text format |
 | Prometheus | http://localhost:9090 | targets, alerts, ad-hoc queries |
 | Grafana | **http://localhost:3001** | `admin` / `admin`, anonymous viewing enabled |
 
@@ -21,7 +21,7 @@ docker-compose -f ops/docker-compose.yml up -d     # or: docker compose (v2)
 
 The app is deliberately **not** containerised. It runs on the host so it can use
 the GPU, which is the entire point of `AI_MODE=real`. Prometheus reaches it via
-`host.docker.internal:8080` (`extra_hosts` supplies that on Linux).
+`host.docker.internal:8010` (`extra_hosts` supplies that on Linux).
 
 ---
 

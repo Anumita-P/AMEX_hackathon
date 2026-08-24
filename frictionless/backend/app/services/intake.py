@@ -77,7 +77,10 @@ def readiness(conn, dispute: dict) -> dict:
     from ..engines import deadlines, evidence_engine
 
     internal_type = dispute.get("internal_type") or ""
-    required = evidence_engine.required_for(internal_type) if internal_type else []
+    # Same ruleset the decision used: the one in force when it was filed.
+    required = (evidence_engine.required_for(internal_type,
+                                            as_of=dispute.get("filed_at"))
+                if internal_type else [])
     rows = db.q(conn, "SELECT * FROM evidence WHERE dispute_id=?", (dispute["id"],))
     for r in rows:
         r["data"] = db.jloads(r["data_json"])
@@ -111,6 +114,14 @@ def readiness(conn, dispute: dict) -> dict:
             "supplied": [{"item": a["item"], "label": a["item"].replace("_", " "),
                           "count": len(a.get("evidence") or [])} for a in supplied],
             "complete": not outstanding,
+            # Losing by default is reserved for failing to supply something
+            # ESSENTIAL. `complete` counts every optional extra too, and using
+            # it for the deadline verdict denied a card member whose only gap
+            # was a courier receipt she had no reason to hold, on a case whose
+            # essential evidence - her statement and the refund confirmation -
+            # was all present.
+            "critical_outstanding": [o["item"] for o in outstanding
+                                     if o.get("critical")],
             "deadline": clock,
             # Either condition releases this party's hold on the case.
             "settled": (not outstanding) or clock["expired"],

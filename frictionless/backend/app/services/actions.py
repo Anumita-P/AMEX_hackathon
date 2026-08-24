@@ -95,7 +95,8 @@ def recalculate(conn, case_id: str, trigger: str = "manual") -> dict:
     dispute = db.q1(conn, "SELECT * FROM disputes WHERE id=?", (case_id,))
     if not dispute["internal_type"]:
         # merchant responded before the pipeline ran - classify first
-        cls = classifier.run(dispute["description"], dispute["dropdown_selection"])
+        cls = classifier.run(dispute["description"], dispute["dropdown_selection"],
+                             as_of=dispute.get("filed_at"))
         from ..engines import network_mapping
         nm = network_mapping.resolve(cls["type_code"], dispute["network"] or "AMEX")
         conn.execute("UPDATE disputes SET internal_type=?, classification_confidence=?, "
@@ -112,7 +113,7 @@ def recalculate(conn, case_id: str, trigger: str = "manual") -> dict:
     for r in rows:
         r["data"] = db.jloads(r["data_json"])
         r["ai"] = db.jloads(r["ai_analysis_json"])
-    required = evidence_engine.required_for(dispute["internal_type"])
+    required = evidence_engine.required_for(dispute["internal_type"], as_of=dispute.get("filed_at"))
     collection = evidence_engine.collect(required, rows)
     scored = scoring.score_all(rows)
     for s in scored:

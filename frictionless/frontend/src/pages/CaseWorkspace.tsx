@@ -11,6 +11,30 @@ import { EvidenceViewer } from "../components/viewer";
 import { LiveResolution, EvidenceRequest, EvidenceWindows } from "../components/live";
 
 
+/** Turn an API failure into a sentence a person can act on.
+ *
+ * The transport error carried the raw body through to the screen, so a closed
+ * response window - an ordinary, expected state - appeared as
+ * `409: {"detail":{"error":"response_window_closed",...}}`. A deadline passing
+ * is not a malfunction and must not be presented as one.
+ */
+function friendlyError(e: any, fallback: string): string {
+  const raw = String(e?.message ?? "");
+  const m = raw.match(/\{[\s\S]*\}/);
+  if (m) {
+    try {
+      const body = JSON.parse(m[0]);
+      const detail = body.detail ?? body;
+      if (typeof detail === "object" && detail?.message) return detail.message;
+      if (typeof detail === "string") return detail;
+    } catch { /* fall through to the generic message */ }
+  }
+  if (/^40[13]/.test(raw)) return "You are not allowed to do that on this case.";
+  if (/^404/.test(raw)) return "That case could not be found.";
+  return fallback;
+}
+
+
 export default function CaseWorkspace({ portal, caseId: propId }: { portal: "analyst" | "merchant" | "cardmember"; caseId?: string }) {
   const params = useParams();
   const id = propId || params.id;
@@ -51,10 +75,25 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
       // Evidence is uploaded against its requirement in EvidenceRequest; the
       // response itself is the merchant's statement.
       const out = await api.post(`/api/cases/${d.id}/merchant-response`, { statement: respText, evidence: [] });
-      setRespMsg(`Response received — evidence re-evaluated, decision recalculated: ${out.recalculation.action} (score ${out.recalculation.score})`);
+      // `recalculation` is null whenever the case is NOT yet ready to weigh -
+      // most often because the other party still owes evidence. That is the
+      // normal path for a merchant who answers first, and the page used to
+      // dereference it blindly: "can't access property action, q.recalculation
+      // is null". The response HAD been saved, so refreshing appeared to fix
+      // it, which is the worst version of a bug - it looks intermittent.
+      if (out.recalculation) {
+        const r = out.recalculation;
+        setRespMsg(`Response recorded. The case was re-assessed: ${
+          ACTION_META[r.action]?.label || r.action} (score ${
+          r.score > 0 ? "+" : ""}${Number(r.score).toFixed(2)}).`);
+      } else {
+        setRespMsg(`Response recorded.${out.waiting_for
+          ? ` The decision is not final yet — ${out.waiting_for}.`
+          : " It will be weighed when the case is ready."}`);
+      }
       setRespText("");
       load();
-    } catch (e: any) { setRespMsg(`Error: ${e.message}`); }
+    } catch (e: any) { setRespMsg(friendlyError(e, "Your response could not be saved.")); }
   };
 
   const submitOverride = async () => {
@@ -67,7 +106,7 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
       });
       setOverrideMsg(`Recorded: ${out.original_action} → ${out.final_action} (feedback loop updated)`);
       load();
-    } catch (e: any) { setOverrideMsg(`Error: ${e.message}`); }
+    } catch (e: any) { setOverrideMsg(friendlyError(e, "The override could not be recorded.")); }
   };
 
   const runCounterfactual = async () => {
@@ -121,24 +160,45 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
 
         {decided && (
           <div className="two-col mt">
-            <div className="panel"><div className="panel-body">
-              <SectionLabel icon={<BadgeCheck size={12} />}>Decision</SectionLabel>
-              <div style={{ fontSize: 14.5, fontWeight: 700 }}>
-                {d.decision_action === "AUTO_APPROVE" ? "Resolved in your favour" :
-                 d.decision_action === "AUTO_DENY" ? "Resolved in favour of the merchant" :
-                 d.decision_action === "REPRESENT" ? "Resolved in favour of the merchant" :
-                 d.decision_action === "REQUEST_MORE_EVIDENCE" ? "We need a little more evidence" :
-                 "Under human review"}
-              </div>
-              {d.refund_amount != null && (
-                <div className="notice good mt"><div><b>Refund: {fmtINR(d.refund_amount)}</b> will be credited to your card.</div></div>
-              )}
-              <div className="small muted mt">
-                {d.decision_action === "AUTO_APPROVE" ? "Next step: refund credited within 3–5 business days." :
-                 d.decision_action === "REQUEST_MORE_EVIDENCE" ? "Next step: we may ask for a little more information." :
-                 "Next step: a specialist will review your case."}
-              </div>
-            </div></div>
+            {/* The customer's own outcome was the plainest thing on the page,
+                while the analyst got the designed one. This is the moment the
+                whole product exists for - somebody finding out what happened to
+                their money - so it carries the same weight as the analyst view,
+                in their language rather than the engine's. */}
+            {(() => {
+              const tone = d.decision_action === "AUTO_APPROVE" ? "approve"
+                : (d.decision_action === "AUTO_DENY" || d.decision_action === "REPRESENT") ? "deny"
+                : d.decision_action === "REQUEST_MORE_EVIDENCE" ? "request" : "escalate";
+              const title =
+                d.decision_action === "AUTO_APPROVE" ? "Resolved in your favour" :
+                d.decision_action === "AUTO_DENY" ? "Resolved in favour of the merchant" :
+                d.decision_action === "REPRESENT" ? "Resolved in favour of the merchant" :
+                d.decision_action === "REQUEST_MORE_EVIDENCE" ? "We need a little more evidence" :
+                "Under human review";
+              const next =
+                d.decision_action === "AUTO_APPROVE" ? "Your refund is on its way - it reaches your card in 3–5 business days." :
+                d.decision_action === "REQUEST_MORE_EVIDENCE" ? "We may come back to you for a little more information." :
+                (d.decision_action === "AUTO_DENY" || d.decision_action === "REPRESENT")
+                  ? "The evidence supported the merchant's account on this occasion." :
+                "A specialist is reviewing your case and will be in touch.";
+              return (
+                <div className={`verdict ${tone}`} style={{ marginTop: 0 }}>
+                  <div className="verdict-head">
+                    <ActionBadge action={d.decision_action} />
+                    <div className="verdict-title">{title}</div>
+                  </div>
+                  <div className="verdict-sub">{next}</div>
+                  {d.refund_amount != null && (
+                    <div className="verdict-figures">
+                      <div className="vfig">
+                        <div className="k">Refund to your card</div>
+                        <div className="v">{fmtINR(d.refund_amount)}</div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
             <div className="panel"><div className="panel-body">
               <SectionLabel icon={<FileSearch size={12} />}>Why this decision</SectionLabel>
               {/* Two corrections here, both about not misleading the card member.
