@@ -86,6 +86,73 @@ def band_for(strength: float) -> str:
     return "WEAK"
 
 
+# What the vision model's severity words are worth, on the same 0-1 scale the
+# trained head reports. Kept here rather than in the vision engine because it
+# is a scoring judgement: how much a word like "moderate" should move money.
+VLM_SEVERITY = {"none": 0.0, "minor": 0.30, "moderate": 0.66, "severe": 0.90}
+
+# Two readers disagreeing about whether goods are damaged is information, and
+# what it says is "do not be confident". The damage term is shrunk rather than
+# resolved in either reader's favour, which pulls the item away from the
+# auto-decide thresholds and toward a human.
+DISAGREEMENT_SHRINK = 0.60
+
+# How much a document's read-confidence discounts it.
+#
+# The reader reports how well it could actually make out the file. That number
+# was computed, shown in the interface, and then never consulted: a QC record
+# read cleanly at 0.98 and a smeared one read at 0.56 scored identically, so
+# the score claimed a certainty the reading did not have.
+#
+# A poor read is discounted, never promoted: a clean read earns the item's
+# ordinary reliability and no more. The floor is 0.65 rather than 0 because a
+# document that was hard to read still exists and was still filed - the
+# uncertainty is about what it says, not about whether it is there.
+DOC_CONFIDENCE_CLEAN = 0.90     # at or above this, no discount
+DOC_CONFIDENCE_POOR = 0.50      # at or below this, the full discount
+DOC_CONFIDENCE_FLOOR = 0.65     # smallest multiplier applied
+
+
+def document_confidence_factor(confidence) -> float:
+    """Multiplier in [DOC_CONFIDENCE_FLOOR, 1.0] for how well a file was read."""
+    try:
+        conf = float(confidence)
+    except (TypeError, ValueError):
+        return 1.0
+    if conf >= DOC_CONFIDENCE_CLEAN:
+        return 1.0
+    if conf <= DOC_CONFIDENCE_POOR:
+        return DOC_CONFIDENCE_FLOOR
+    span = DOC_CONFIDENCE_CLEAN - DOC_CONFIDENCE_POOR
+    frac = (conf - DOC_CONFIDENCE_POOR) / span
+    return round(DOC_CONFIDENCE_FLOOR + (1.0 - DOC_CONFIDENCE_FLOOR) * frac, 4)
+
+
+def _vlm_damage_signal(ai: dict) -> tuple[float, float] | None:
+    """The vision model's own (severity, confidence), or None if it has none.
+
+    Ignored where the relevance gate ruled the photograph cannot show condition
+    at all: a confident reading of a barcode is still a reading of a barcode.
+    """
+    vlm = ai.get("vlm") or {}
+    stage_b = vlm.get("stage_b") or {}
+    if not stage_b or not stage_b.get("usable_as_condition_evidence"):
+        return None
+    damaged = stage_b.get("damaged")
+    if isinstance(damaged, str):
+        damaged = {"yes": True, "no": False}.get(damaged.lower())
+    if damaged is None:
+        return None
+    sev = VLM_SEVERITY.get(str(stage_b.get("severity") or "").lower())
+    if sev is None:
+        sev = 0.50 if damaged else 0.0
+    try:
+        conf = float(vlm.get("confidence") or 0.60)
+    except (TypeError, ValueError):
+        conf = 0.60
+    return sev, max(0.0, min(1.0, conf))
+
+
 def strength_for_image(ai: dict | None, claim: str = "damage") -> float:
     """Image evidence strength derived from vision outputs.
 
@@ -107,7 +174,19 @@ def strength_for_image(ai: dict | None, claim: str = "damage") -> float:
         return round(max(0.25, 0.18 + 0.25 * sim), 2)
     if not dmg.get("damaged"):
         return round(max(0.2, 0.18 + 0.25 * sim), 2)
-    return round(min(0.95, 0.18 + 0.40 * sim + 0.35 * sev_score * conf), 2)
+    # Both readers answer the same question with different strengths, so both
+    # are heard. The head reports a measured frequency over 9,959 labelled
+    # photographs; the vision model reports a judgement and can read a model
+    # number off a box. Averaging is not a claim that they are equally right -
+    # it is a refusal to discard one of two independent readings.
+    damage_term = sev_score * conf
+    vlm_signal = _vlm_damage_signal(ai)
+    if vlm_signal:
+        v_sev, v_conf = vlm_signal
+        damage_term = (damage_term + v_sev * v_conf) / 2.0
+    if ai.get("disagreement"):
+        damage_term *= DISAGREEMENT_SHRINK
+    return round(min(0.95, 0.18 + 0.40 * sim + 0.35 * damage_term), 2)
 
 
 def score_item(ev: dict, corroborating: int = 0) -> dict:
@@ -151,6 +230,10 @@ def score_item(ev: dict, corroborating: int = 0) -> dict:
             base = 0.10
         elif doc.get("available"):
             base = max(0.05, min(0.95, base + float(doc.get("adjustment", 0.0))))
+            # How well the file could actually be read now moves the number.
+            if doc.get("extraction_confidence") is not None:
+                base = max(0.05, round(
+                    base * document_confidence_factor(doc["extraction_confidence"]), 4))
         if item == "customer_statement" and ev.get("source") == "card_member":
             base = 0.40
         # A written account is the one piece of evidence that is nothing but

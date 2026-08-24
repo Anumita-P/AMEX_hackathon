@@ -10,6 +10,13 @@ from ..engines import fairness, evidence_engine, scoring, integrity as integrity
 router = APIRouter(tags=["analyst"])
 
 
+class EvidenceRequestIn(BaseModel):
+    analyst: str = "analyst.demo"
+    card_member: list[str] = []
+    merchant: list[str] = []
+    note: str | None = None
+
+
 class AnalystActionIn(BaseModel):
     analyst: str = "analyst.demo"
     action: str                      # accept | modify | override | request_more_evidence | escalate
@@ -28,6 +35,44 @@ def analyst_action(case_id: str, body: AnalystActionIn,
                                       body.new_action, body.reason)
     except actions.ConflictError as exc:
         raise HTTPException(409, str(exc))
+    except ValueError as exc:
+        raise HTTPException(400, str(exc))
+
+
+@router.get("/api/evidence-vocabulary")
+def evidence_vocabulary(actor: Actor = Depends(resolve_actor)):
+    """Every item an analyst is allowed to ask for, so the UI can offer a list.
+
+    Free text is not accepted by the request endpoint. An analyst who types
+    "the QC thing" has named nothing the portals can render, the gate can
+    check, or the scorer can consume.
+    """
+    access.ensure_analyst(actor)
+    from ..services import evidence_requests
+    return {"items": sorted(evidence_requests.vocabulary())}
+
+
+@router.post("/api/cases/{case_id}/request-evidence")
+def request_evidence(case_id: str, body: EvidenceRequestIn,
+                     actor: Actor = Depends(resolve_actor)):
+    """Ask a party for named evidence, and give them a window to produce it.
+
+    Distinct from analyst-action `request_more_evidence`, which records a
+    verdict on the AI's recommendation. This one is the ask itself: it reopens
+    the case for upload, starts a fresh window for each party named, and
+    notifies them with the item names.
+    """
+    access.ensure_analyst(actor)
+    conn = db.get_db()
+    dispute = db.q1(conn, "SELECT id FROM disputes WHERE id=?", (case_id,))
+    if not dispute:
+        raise HTTPException(404, "unknown dispute")
+    from ..services import evidence_requests
+    try:
+        return evidence_requests.open_request(
+            conn, case_id,
+            {"card_member": body.card_member, "merchant": body.merchant},
+            by=f"analyst:{body.analyst}", note=body.note)
     except ValueError as exc:
         raise HTTPException(400, str(exc))
 

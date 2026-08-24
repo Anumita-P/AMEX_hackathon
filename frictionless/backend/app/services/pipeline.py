@@ -711,19 +711,37 @@ def run_pipeline_sync(conn, case_id: str, emit=None, phase: str = "all",
     # Tell each party what happened, in their own terms.
     try:
         from . import notifications
-        if collection.get("missing"):
-            # The window is a retrieved rule, not a constant: Amex Merchant
-            # Regulations 5.5 is 20 days generally, 10 for India, 5 for
-            # Argentina. Stating "20 days" to an Indian merchant would have
-            # been wrong by a factor of two.
-            from ..engines import deadlines as _dl
-            _win = _dl.for_dispute(bundle_row, ctx)["merchant"]
-            owed = ", ".join(m["item"].replace("_", " ") for m in collection["missing"][:4])
-            notifications.emit(conn, "evidence_needed", bundle_row,
-                               f"This dispute needs: {owed}. You have "
-                               f"{_win['window']} from the filing date to respond "
-                               f"(by {_win['due_date']}).",
-                               action_url=f"/case/{case_id}")
+        if dec["action"] == "REQUEST_MORE_EVIDENCE" and collection.get("missing"):
+            # The pipeline asking for more evidence goes through exactly the
+            # same path as an analyst asking: named items, a fresh window for
+            # each party asked, and a notification to each. Previously this
+            # emitted one merchant-only message quoting the window from the
+            # FILING date - so a card member who was the one being asked heard
+            # nothing, and the merchant was quoted a deadline that had been
+            # running since before the request existed.
+            from . import evidence_requests
+            wanted = {"card_member": [], "merchant": []}
+            for m in collection["missing"]:
+                party = m.get("source") or "merchant"
+                if party in wanted:
+                    wanted[party].append(m["item"])
+            try:
+                evidence_requests.open_request(
+                    conn, case_id, wanted, by="pipeline",
+                    note="Automatic assessment could not resolve the case on "
+                         "the evidence held.")
+            except ValueError:
+                # An item the vocabulary does not know is a mapping bug, not a
+                # reason to leave the parties uninformed.
+                from ..engines import deadlines as _dl
+                _win = _dl.for_dispute(bundle_row, ctx)["merchant"]
+                owed = ", ".join(m["item"].replace("_", " ")
+                                 for m in collection["missing"][:4])
+                notifications.emit(conn, "evidence_needed", bundle_row,
+                                   f"This dispute needs: {owed}. You have "
+                                   f"{_win['window']} to respond "
+                                   f"(by {_win['due_date']}).",
+                                   action_url=f"/case/{case_id}")
         if dec["action"] == "ESCALATE_TO_ANALYST":
             notifications.emit(conn, "escalated", bundle_row,
                                f"Automatic resolution declined to decide "

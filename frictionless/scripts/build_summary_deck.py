@@ -129,47 +129,47 @@ def slide_one(prs):
          "MEASURED — COUNTED FROM THE RUNNING SYSTEM AT BUILD TIME",
          size=8, colour=CYAN, bold=True)
 
-    card(s, 0.5, band, 3.05, 1.80)
-    text(s, 0.66, band + 0.11, 2.8, 0.18, "209 TESTS, BY WHAT THEY GUARD",
-         size=7.5, colour=CYAN, bold=True)
-    text(s, 0.66, band + 0.34, 2.8, 1.4,
-         "28  deadline windows and outcomes\n22  security · role isolation\n"
-         "21  the new CR family\n19  evidence gate and rejections\n"
-         "17  taxonomy → Amex mapping\n15  API smoke, end to end\n"
-         "14  rulebook review · 9 rule dates\n"
-         "64  scoring, decision, burden, vision,\n"
-         "      classification, assets, identities",
-         size=6.4, colour=MUTED, spacing=1.18)
+    card(s, 0.5, band, 2.50, 1.80)
+    text(s, 0.64, band + 0.11, 2.3, 0.18, "209 TESTS · SCALE", size=7.2,
+         colour=CYAN, bold=True)
+    text(s, 0.64, band + 0.33, 2.3, 1.4,
+         "28  deadline windows\n22  security · role isolation\n21  the new CR family\n"
+         "19  evidence gate · 17 mapping\n15  API smoke · 14 rulebook\n"
+         "64  scoring, decision, vision\n\n"
+         "42 types · 12,481 labelled photos\n403 of 494 passages active\n"
+         "840 held-out images test Stage A",
+         size=6.1, colour=MUTED, spacing=1.16)
 
-    card(s, 3.68, band, 3.05, 1.80)
-    text(s, 3.84, band + 0.11, 2.8, 0.18, "REASON-CODE MAPPING (AU NUMERIC)",
-         size=7.5, colour=CYAN, bold=True)
-    text(s, 3.84, band + 0.34, 2.8, 1.4,
-         "QD-01  damaged            4553\nQD-03  wrong item          4553\n"
-         "NR-01  not received       4554\nBA-01  duplicate          4512\n"
-         "BA-04  credit not applied 4513\nCR-03  recurring          4544\n"
-         "FR-04  card-not-present   4540\nAR-03  no authorisation   4755",
-         size=6.4, colour=MUTED, spacing=1.22)
+    card(s, 3.14, band, 2.28, 1.80)
+    text(s, 3.28, band + 0.11, 2.1, 0.18, "REASON CODES (AU)", size=7.2,
+         colour=CYAN, bold=True)
+    text(s, 3.28, band + 0.33, 2.1, 1.4,
+         "QD-01  damaged        4553\nQD-03  wrong item      4553\n"
+         "NR-01  not received   4554\nBA-01  duplicate      4512\n"
+         "BA-04  credit unpaid  4513\nCR-03  recurring      4544\n"
+         "FR-04  card-not-pres. 4540\nAR-03  no auth        4755\n"
+         "10,008 ground-truth labels:\n8 authored + 10,000 generated",
+         size=6.1, colour=MUTED, spacing=1.16)
 
-    card(s, 6.86, band, 3.05, 1.80)
-    text(s, 7.02, band + 0.11, 2.8, 0.18, "SCALE", size=7.5, colour=CYAN, bold=True)
-    text(s, 7.02, band + 0.34, 2.8, 1.4,
-         "42      dispute types, all mapped\n12,481  labelled photos · 9,959 train\n"
-         "          / 2,522 validation · 5 products\n403     of 494 rulebook passages are\n"
-         "          active · page and SHA-256\n840     held-out images test Stage A\n"
-         "10,008  ground-truth labels",
-         size=6.6, colour=MUTED, spacing=1.22)
+    card(s, 5.56, band, 3.36, 1.80, CARD2)
+    text(s, 5.72, band + 0.11, 3.1, 0.18, "HOW EVIDENCE IS WEIGHED, BY FAMILY",
+         size=7.2, colour=PINK, bold=True)
+    text(s, 5.72, band + 0.33, 3.2, 1.4,
+         "QD  condition .30 · docs .20 · policy .20\n"
+         "      customer .20 · delivery .10\n"
+         "NR  delivery .35 · customer .25 · docs .20\n"
+         "      transaction context .20\n"
+         "BA  pattern .40 · network .25 · docs .20\n"
+         "FR  auth .35 · device .30 · docs .20\n"
+         "AR  auth ctx .35 · docs .25 · customer .25\n"
+         "SP  service proof .35 · docs .25\n"
+         "CR  cancellation .35 · docs .25 · network .20",
+         size=5.7, colour=MUTED, spacing=1.14)
 
-    card(s, 10.04, band, 2.79, 1.80, CARD2)
-    text(s, 10.20, band + 0.11, 2.5, 0.18, "WHAT “GROUND TRUTH” MEANS",
-         size=7.5, colour=PINK, bold=True)
-    text(s, 10.20, band + 0.34, 2.5, 1.4,
-         "The outcome a case SHOULD reach, written down before the engine ran.\n"
-         "8 curated — a person wrote the fair outcome, and why.\n"
-         "10,000 synthetic — the generator knows the answer it built in.\n"
-         "The 8 are the honest test. The 10,000 share these rules, so they\n"
-         "check consistency, not correctness.",
-         size=6.3, colour=MUTED, spacing=1.28)
+    ex = FIGS / "fig_worked_example.png"
+    if ex.exists():
+        s.shapes.add_picture(str(ex), Inches(9.06), Inches(band + 0.02),
+                             width=Inches(3.77))
 
     text(s, 0.5, 7.28, 12.4, 0.16,
          "Synthetic data throughout · no real PII or card data · the 8 curated ground truths are re-run after every scoring change, and all 8 still hold "

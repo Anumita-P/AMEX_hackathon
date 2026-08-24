@@ -61,8 +61,7 @@ def evidence_request(case_id: str, actor: Actor = Depends(resolve_actor)):
     access.ensure_can_view(dispute, actor)
 
     from ..engines import evidence_engine
-    required = evidence_engine.required_for(dispute.get("internal_type") or "",
-                                           as_of=dispute.get("filed_at"))
+    required = evidence_engine.required_for_dispute(dispute)
     rows = db.q(conn, "SELECT * FROM evidence WHERE dispute_id=?", (case_id,))
     for r in rows:
         r["data"] = db.jloads(r["data_json"])

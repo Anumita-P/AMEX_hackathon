@@ -90,6 +90,35 @@ def required_for(internal_type: str, as_of=None) -> list[dict]:
     return effective.requirements_as_of(internal_type, as_of)
 
 
+def required_for_dispute(dispute: dict) -> list[dict]:
+    """What this dispute requires: the rules, plus anything since asked for.
+
+    An analyst (or the pipeline, on a second pass) can name an item the rules
+    for this type never listed - a chat transcript, a courier's proof-of-
+    delivery photograph. Those have to become part of what the case is waiting
+    on, or the ask is decorative: the portals would not list it, the gate would
+    call the party complete without it, and the window would close on evidence
+    nobody was tracking.
+
+    Added items are never critical. A requirement invented after the fact must
+    not be able to lose the case by default for the party who was asked - that
+    power belongs to the rulebook, which is versioned and citable.
+    """
+    from ..services import clocks
+
+    required = required_for(dispute.get("internal_type") or "",
+                            as_of=dispute.get("filed_at"))
+    have = {r.get("item") for r in required}
+    for party in ("card_member", "merchant"):
+        for item in clocks.outstanding_requests(dispute, party):
+            if item in have:
+                continue
+            have.add(item)
+            required.append({"item": item, "kind": "document", "source": party,
+                             "critical": False, "origin": "requested"})
+    return required
+
+
 def rejection(row: dict) -> dict | None:
     """Why this evidence row does not count, or None if it does.
 

@@ -97,6 +97,19 @@ def summary(_: Actor = Depends(_analyst)):
 
     return {
         "synthetic_data": True,
+        # Every number on this dashboard is a SQL aggregate over the rows below
+        # - none of it is illustrative. What it is NOT is production data, and
+        # the proportions matter for reading any of it: a rate computed over
+        # 10,000 generated cases describes the generator as much as the engine.
+        "population": {
+            "synthetic": db.q1(conn, "SELECT COUNT(*) n FROM disputes "
+                                     "WHERE demo_key='synthetic'")["n"],
+            "curated": db.q1(conn, "SELECT COUNT(*) n FROM disputes "
+                                   "WHERE curated=1")["n"],
+            "filed_in_app": db.q1(conn, "SELECT COUNT(*) n FROM disputes WHERE "
+                                        "curated=0 AND (demo_key IS NULL OR "
+                                        "demo_key!='synthetic')")["n"],
+        },
         "total_disputes": total,
         "decided": resolved,
         "auto_resolved": auto,

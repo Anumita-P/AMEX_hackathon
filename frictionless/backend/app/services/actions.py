@@ -181,7 +181,14 @@ def analyst_action(conn, case_id: str, analyst: str, action_taken: str,
                  "VALUES (?,?,?,?,?,?,?,?)",
                  (f"AA-{uuid.uuid4().hex[:10]}", case_id, analyst, action_taken, original, final,
                   reason, db.now_iso()))
-    conn.execute("UPDATE disputes SET decision_action=?, status='RESOLVED' WHERE id=?", (final, case_id))
+    # Asking for evidence is not a resolution. Marking the case RESOLVED here
+    # closed the upload panel on both portals, so the one path where a human
+    # had explicitly asked for something was the one path where nobody could
+    # send it. The named ask, its window and its notifications are handled by
+    # services/evidence_requests.open_request.
+    status = "AWAITING_EVIDENCE" if action_taken == "request_more_evidence" else "RESOLVED"
+    conn.execute("UPDATE disputes SET decision_action=?, status=? WHERE id=?",
+                 (final, status, case_id))
     conn.execute("INSERT INTO feedback (id, dispute_id, ai_action, analyst_action, agreement, created_at) "
                  "VALUES (?,?,?,?,?,?)",
                  (f"FB-{uuid.uuid4().hex[:10]}", case_id, original, final,

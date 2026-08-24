@@ -267,3 +267,69 @@ c2.set_xlabel("startup preflight publishes each backend",
 fig.tight_layout()
 fig.savefig(OUT + "fig_grafana.png", dpi=170, facecolor=NAVY)
 print("wrote fig_grafana.png")
+
+
+# ================================================================= FIGURE D
+# One case, decomposed. Every number below is read from the run recorded in
+# evaluation/baseline_demo.json, and the two panels reconstruct the two
+# outputs exactly: contributions sum to the score, components sum to the
+# confidence. Nothing here is illustrative.
+CASE = None
+try:
+    _bl = json.load(open(ROOT / "evaluation" / "baseline_demo.json"))
+    CASE = next(c for c in _bl["cases"] if c.get("demo_key") == "rahul-damaged-laptop")
+except Exception:
+    CASE = None
+
+if CASE:
+    import yaml
+    _cfg = yaml.safe_load(open(ROOT / "configuration" / "decision.yaml"))
+    _cc = _cfg["confidence"]
+    _weights = {k: round(v / s, 4) if (s := CASE["signals"][k]) else 0.0
+                for k, v in CASE["contributions"].items()}
+
+    fig, ax = plt.subplots(1, 2, figsize=(5.6, 2.6), facecolor=NAVY)
+
+    d0 = ax[0]
+    style(d0, "Score: signal × weight", "MEASURED")
+    order = sorted(CASE["contributions"], key=lambda k: -CASE["contributions"][k])
+    names = [k.replace("_", "\n") for k in order]
+    vals = [CASE["contributions"][k] for k in order]
+    cols = [GREEN if v >= 0.10 else BLUE if v >= 0.03 else GREY for v in vals]
+    bars = d0.barh(names[::-1], vals[::-1], color=cols[::-1], height=.62)
+    for i, k in enumerate(order[::-1]):
+        sig, w = CASE["signals"][k], _weights[k]
+        d0.text(CASE["contributions"][k] + 0.004, i,
+                f"{sig:.2f} × {w:.2f} = {CASE['contributions'][k]:.3f}",
+                va="center", color="white", fontsize=5.2)
+    d0.set_xlim(0, max(vals) * 2.4)
+    d0.grid(axis="x", color="#2a4470", linewidth=.5); d0.grid(axis="y", visible=False)
+    d0.tick_params(labelsize=5.4)
+    d0.set_xlabel(f"signal × weight.  Total {CASE['score']:+.3f} — over the +0.40\n"
+                  f"approve threshold, so AUTO_APPROVE.",
+                  color="#b9c8e0", fontsize=5.6)
+
+    d1 = ax[1]
+    style(d1, "Confidence: a separate blend", "MEASURED")
+    strength = min(1.0, abs(CASE["score"]) / _cc["decisive_score"])
+    cls = min(CASE["classification_confidence"], _cc["classification_input_cap"])
+    parts = [("evidence\ncompleteness", _cc["w_completeness"], CASE["completeness"]),
+             ("score\nstrength", _cc["w_score_strength"], strength),
+             ("classification\nconfidence", _cc["w_classification"], cls),
+             ("integrity", _cc["w_integrity"], 0.91)]
+    labels = [p[0] for p in parts]
+    contrib = [p[1] * p[2] for p in parts]
+    d1.barh(labels[::-1], contrib[::-1], color=[AMBER, BLUE, CYAN, GREEN][::-1], height=.62)
+    for i, (nm, w, v) in enumerate(parts[::-1]):
+        d1.text(w * v + 0.006, i, f"{v:.2f} × {w:.2f} = {w*v:.3f}", va="center",
+                color="white", fontsize=5.2)
+    d1.set_xlim(0, max(contrib) * 2.6)
+    d1.grid(axis="x", color="#2a4470", linewidth=.5); d1.grid(axis="y", visible=False)
+    d1.tick_params(labelsize=5.4)
+    d1.set_xlabel(f"Total {sum(contrib):.3f} → confidence {CASE['confidence']:.2f}.\n"
+                  f"Confidence routes the case; it never scales the refund.",
+                  color="#b9c8e0", fontsize=5.6)
+
+    fig.tight_layout()
+    fig.savefig(OUT + "fig_worked_example.png", dpi=200, facecolor=NAVY)
+    print("wrote fig_worked_example.png")

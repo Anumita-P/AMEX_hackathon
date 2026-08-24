@@ -55,6 +55,19 @@ def merchant_seconds() -> int:
     return int(os.environ.get("MERCHANT_WINDOW_SECONDS", "180"))
 
 
+def rerequest_seconds() -> int:
+    """Window given to a party who has just been asked for something new.
+
+    The same length for both sides, because the two are being asked the same
+    kind of thing: produce one named document you have not been asked for
+    before. The asymmetry in the first-round windows exists because the two
+    parties are doing different jobs - the card member is describing what
+    happened, the merchant is rebutting it - and that distinction does not
+    apply to a follow-up.
+    """
+    return int(os.environ.get("RE_REQUEST_WINDOW_SECONDS", "180"))
+
+
 def _describe(seconds: int) -> str:
     if seconds % 60 == 0 and seconds < 3600:
         return f"{seconds // 60} minutes"
@@ -201,12 +214,24 @@ def for_dispute(dispute: dict, ctx: dict | None = None) -> dict:
     mw = merchant_window(ctx)
     cm_anchor_raw = clocks.get(dispute, clocks.EVIDENCE_REQUESTED)
     m_anchor_raw = clocks.get(dispute, clocks.CARD_MEMBER_COMPLETE)
+
+    # A later re-request supersedes the original anchor for that party. Without
+    # this, an analyst asking for a new document on day 19 of a 20-day window
+    # would be giving the merchant one day to find it.
+    cm_round = clocks.latest_round(dispute, "card_member")
+    m_round = clocks.latest_round(dispute, "merchant")
+    if cm_round:
+        cm_anchor_raw = cm_round["at"]
+    if m_round:
+        m_anchor_raw = m_round["at"]
+
     cm_from = _parse(cm_anchor_raw) if cm_anchor_raw else filed
     m_from = _parse(m_anchor_raw) if m_anchor_raw else filed
 
     demo = demo_windows()
     if demo:
-        cm_secs, m_secs = card_member_seconds(), merchant_seconds()
+        cm_secs = rerequest_seconds() if cm_round else card_member_seconds()
+        m_secs = rerequest_seconds() if m_round else merchant_seconds()
         cm_due = cm_from + timedelta(seconds=cm_secs)
         m_due = m_from + timedelta(seconds=m_secs)
         cm_window = _describe(cm_secs)
@@ -220,6 +245,9 @@ def for_dispute(dispute: dict, ctx: dict | None = None) -> dict:
     # The merchant is not on the clock until there is something to answer.
     # Showing them a countdown that started before the card member's evidence
     # arrived is how the window gets eaten by the other party's delay.
+    # A re-request starts the merchant's clock even if the card member never
+    # completed: they have been asked for something specific and the window
+    # for THAT is running.
     m_started = bool(m_anchor_raw)
 
     def block(due: datetime, started: bool = True) -> dict:
