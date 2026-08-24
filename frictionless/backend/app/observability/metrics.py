@@ -17,7 +17,7 @@ Request rate and latency are table stakes. Three things matter more:
    Each is correct behaviour AND a capability loss that is invisible in a
    latency chart. Series are labelled by which backend actually served, so a
    deploy that quietly lost its weights appears as a line on a graph instead of
-   as a question from a judge.
+   as a silent capability loss in production.
 
 2. ABSTENTION RATES. This system's central claim is that it declines to answer
    when it cannot tell. So measure the declining: photographs rejected by the

@@ -217,8 +217,7 @@ photograph has been through the vision pipeline, its strength is computed
          + 0.40 × similarity        (Stage A: is this the purchased product?)
          + 0.35 × severity × confidence   (Stage B: how badly damaged, how sure?)</code></pre>
 
-<p>Read that slowly, because it answers a question you may already be asking.
-<b>Model confidence multiplies into the number.</b> A damage head that is 99%
+<p><b>Model confidence multiplies into the number.</b> A damage head that is 99%
 sure produces a higher strength than one that is 50% sure, on the same photo of
 the same damage. Measured on the running engine:</p>
 
@@ -280,7 +279,7 @@ merchant produced it all   → ratio 1.00 → −0.70   leans to the merchant</c
 the merchant's favour. The explanation shown to the customer said "the burden is
 the merchant's" while the arithmetic underneath did the opposite. Worth knowing
 because it is exactly the kind of error a fixed formula makes <em>visible</em>:
-you can read the line and see it is wrong. A learned weight cannot be read.
+the line can be read and seen to be wrong. A learned weight cannot be read.
 </div>
 
 <h2 id="layer3">4. Layer 3 — the weighted sum</h2>

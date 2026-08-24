@@ -126,7 +126,7 @@ def reload_evidence_rules() -> dict:
 
     The analyst review screen writes evidence_rules.yaml at runtime; without
     this the process would keep serving the copy it read at boot and the
-    reviewer would see their own change ignored.
+    analyst would see their own change ignored.
     """
     global _evidence_rules
     _evidence_rules = None

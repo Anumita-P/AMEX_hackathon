@@ -5,7 +5,7 @@ Role in the system — read this before changing anything
 This retriever is **advisory context, not a decision input**. Severity continues
 to come from CLIP zero-shot classification in
 ``models/vision/clip_damage_model.py``; nothing here touches the score, the
-band, or the refund. What it adds is *provenance you can look at*: the five
+band, or the refund. What it adds is *provenance that can be inspected*: the five
 labelled reference images this photo most resembles, shown next to the evidence
 so a human can check the machine's reasoning in a glance rather than trusting a
 number.

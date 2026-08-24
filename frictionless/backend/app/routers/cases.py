@@ -443,7 +443,7 @@ def email_outbox(actor: Actor = Depends(resolve_actor)):
     """Every email the system would have sent, whether or not SMTP is configured.
 
     Analyst-only. Exists so mail can be demonstrated and reviewed without an
-    inbox, and so a reviewer can read exactly what each party was told.
+    inbox, and so exactly what each party was told can be read back.
     """
     access.ensure_analyst(actor)
     from ..services import mailer

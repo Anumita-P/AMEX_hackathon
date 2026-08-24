@@ -33,7 +33,7 @@ DEMO_PASSWORD = os.environ.get("DEMO_PASSWORD", "Frictionless#2026")
 #
 # These are synthetic demo accounts, so this is not protecting anything real -
 # it is here because the alternative, a plaintext password sitting in a source
-# file, is the wrong thing to hand a reviewer regardless of what it guards.
+# file, is the wrong thing to keep in a repository regardless of what it guards.
 _SCRYPT = dict(n=2**14, r=8, p=1, dklen=32)
 
 

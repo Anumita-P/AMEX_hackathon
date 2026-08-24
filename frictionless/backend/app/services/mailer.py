@@ -14,7 +14,7 @@ importantly, it makes it impossible to accidentally email a real person because
 a demo account happened to carry a real-looking address.
 
 Keep real addresses in .env, never in the account table: that table is source
-code, and source code gets shared with judges, pushed, and eventually made
+code, and source code gets shared, pushed, and eventually made
 public.
 
 Mailtrap is the intended target for a demo: it accepts everything and shows the
@@ -25,7 +25,7 @@ Why there is always an outbox
 -----------------------------
 Every message is written to a local outbox regardless of whether SMTP is
 configured or reachable. Three reasons: a demo should not depend on the venue's
-wifi; a reviewer can read exactly what would have been sent without needing an
+wifi; exactly what would have been sent can be read back without needing an
 inbox; and a mail outage must never fail a dispute. Sending is best-effort on
 top of a record that already exists.
 

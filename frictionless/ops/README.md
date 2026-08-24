@@ -38,7 +38,7 @@ latency chart. The service keeps returning 200s; it just stops being grounded.
 
 `frictionless_stage_b_assessments_total` is labelled by **provenance mode** so a
 deployment that quietly lost its weights becomes a line on a graph instead of a
-question from a judge.
+silent capability loss in production.
 
 **2. Decision mix.** Auto-resolution and escalation rates are the business
 numbers. Escalation is how the system says *"I don't know"* — a **fall** in it
@@ -123,5 +123,5 @@ watch Stage B fall to `ZERO_SHOT` on the next case.
 production, where it belongs on an internal port or behind auth. The series names
 alone describe the decision engine.
 
-Grafana ships `admin`/`admin` with anonymous viewing enabled so judges can look
-without credentials. Neither is acceptable outside a demo.
+Grafana ships `admin`/`admin` with anonymous viewing enabled so the dashboards
+open without credentials. Neither is acceptable outside a demo.

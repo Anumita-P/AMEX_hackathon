@@ -3,16 +3,16 @@
   "records_evaluated": 10000,
   "classification": {
     "model": "DeterministicClassifier (DEMO MODE)",
-    "accuracy": 0.989,
+    "accuracy": 0.9666,
     "note": "Lexical-semantic baseline on template descriptions. The real deployment uses BART-large-MNLI zero-shot (target ~80% zero-shot, 95%+ after fine-tuning per the design doc).",
     "top_confusions": {
-      "AR-02->AR-01": 110
+      "BA-06->CR-03": 334
     }
   },
   "decision": {
-    "strict_agreement_with_fair_outcome": 0.481,
-    "auto_decision_count": 1184,
-    "auto_decision_direction_precision": 0.9772,
+    "strict_agreement_with_fair_outcome": 0.536,
+    "auto_decision_count": 1987,
+    "auto_decision_direction_precision": 0.923,
     "note": "Strict agreement is low BY DESIGN: the engine is cost-asymmetric and prefers ESCALATE / REQUEST_MORE_EVIDENCE over risking a wrong automatic decision. The safety metric measures direction-correctness of decisions the system actually automates.",
     "mapping": {
       "CARD_MEMBER": [

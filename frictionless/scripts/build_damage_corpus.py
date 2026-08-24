@@ -65,7 +65,7 @@ def main() -> int:
                 "internal_type": meta["internal_type"],
                 "severity_prior": meta["severity_prior"],
                 "category_note": meta["note"],
-                # provenance on every row - a judge will ask
+                # provenance on every row
                 "provenance": DATASET, "source_path": remote,
                 "license": cfg["license"], "is_synthetic": True,
                 "label_origin": "dataset folder name (human-assigned); not model-derived",
