@@ -30,3 +30,6 @@ data/secure_evidence/
 
 # Local email outbox written by the demo mailer.
 data/outbox.jsonl
+
+# LibreOffice lock files, created when a doc is open for preview.
+.~lock.*#

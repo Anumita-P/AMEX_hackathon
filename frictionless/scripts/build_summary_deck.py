@@ -71,15 +71,29 @@ def card(s, x, y, w, h, fill=CARD, line=None):
 
 
 def stat(s, x, y, w, value, label, colour=CYAN):
-    card(s, x, y, w, 1.12)
-    text(s, x + 0.16, y + 0.13, w - 0.3, 0.45, value, size=21, colour=colour, bold=True)
-    text(s, x + 0.16, y + 0.62, w - 0.3, 0.44, label, size=8.5, colour=MUTED, spacing=1.05)
+    card(s, x, y, w, 0.95)
+    text(s, x + 0.14, y + 0.08, w - 0.28, 0.36, value, size=18, colour=colour, bold=True)
+    text(s, x + 0.14, y + 0.48, w - 0.28, 0.42, label, size=7.1, colour=MUTED, spacing=1.05)
 
 
 def rule(s, x, y, w):
     sh = s.shapes.add_shape(1, Inches(x), Inches(y), Inches(w), Pt(2))
     sh.fill.solid(); sh.fill.fore_color.rgb = CYAN; sh.line.fill.background()
     sh.shadow.inherit = False
+
+
+
+def column(s, x, y, w, h, heading, rows, accent=CYAN):
+    """A titled card of tight bullet rows: label on the left, detail beneath."""
+    card(s, x, y, w, h, CARD)
+    text(s, x + 0.20, y + 0.14, w - 0.4, 0.24, heading, size=9, colour=accent, bold=True)
+    yy = y + 0.44
+    for label, detail in rows:
+        text(s, x + 0.20, yy, w - 0.4, 0.19, label, size=8.2, colour=WHITE, bold=True)
+        text(s, x + 0.20, yy + 0.185, w - 0.4, 0.30, detail, size=7.2, colour=MUTED,
+             spacing=1.12)
+        yy += 0.185 + (0.155 * (1 + detail.count("\n")))
+
 
 
 def build() -> Path:
@@ -116,79 +130,85 @@ def build() -> Path:
          "the AUTO_APPROVE, and upload their way out of it. Windows now start on the\n"
          "EVENT that starts them and are enforced."),
     ]
-    y = 1.62
+    y = 1.42
     for title, body in findings:
-        card(s, 0.55, y, 7.3, 1.18, CARD)
-        text(s, 0.78, y + 0.14, 6.9, 0.3, title, size=12, colour=WHITE, bold=True)
-        text(s, 0.78, y + 0.44, 6.9, 0.7, body, size=8.8, colour=MUTED, spacing=1.22)
-        y += 1.30
+        card(s, 0.55, y, 7.3, 0.92, CARD)
+        text(s, 0.78, y + 0.10, 6.9, 0.24, title, size=10.5, colour=WHITE, bold=True)
+        text(s, 0.78, y + 0.34, 6.9, 0.54, body, size=7.4, colour=MUTED, spacing=1.14)
+        y += 0.97
 
     # right rail
-    text(s, 8.15, 1.55, 4.6, 0.3, "MEASURED", size=10, colour=CYAN, bold=True)
-    stat(s, 8.15, 1.88, 2.22, "8 / 8", "curated ground-truth outcomes, re-verified after every scoring change")
-    stat(s, 10.55, 1.88, 2.22, "209", "automated tests, from 121 at the start", GREEN)
-    stat(s, 8.15, 3.12, 2.22, "17 → 8", "dispute types filed under the 4553 catch-all")
-    stat(s, 10.55, 3.12, 2.22, "42", "taxonomy types — the CR family the workbook defines", GREEN)
-    stat(s, 8.15, 4.36, 2.22, "403", "rulebook passages, cited with page + SHA-256", BLUE)
-    stat(s, 10.55, 4.36, 2.22, "0", "fabricated reason codes remaining", PINK)
+    text(s, 8.15, 1.16, 4.6, 0.24, "MEASURED", size=9.5, colour=CYAN, bold=True)
+    stat(s, 8.15, 1.42, 2.22, "8 / 8", "curated ground-truth outcomes, re-verified after every scoring change")
+    stat(s, 10.55, 1.42, 2.22, "209", "automated tests, from 121 at the start", GREEN)
+    stat(s, 8.15, 2.42, 2.22, "17 → 8", "dispute types filed under the 4553 catch-all")
+    stat(s, 10.55, 2.42, 2.22, "42", "taxonomy types — the CR family the workbook defines", GREEN)
+    stat(s, 8.15, 3.42, 2.22, "403", "rulebook passages, cited with page + SHA-256", BLUE)
+    stat(s, 10.55, 3.42, 2.22, "0", "fabricated reason codes remaining", PINK)
 
-    card(s, 8.15, 5.62, 4.62, 1.30, CARD2)
-    text(s, 8.38, 5.76, 4.2, 0.26, "RULES NOW COMMENCE, THEY DO NOT REACH BACK",
+    card(s, 8.15, 4.47, 4.62, 0.85, CARD2)
+    text(s, 8.38, 4.58, 4.2, 0.20, "RULES NOW COMMENCE, THEY DO NOT REACH BACK",
          size=9, colour=CYAN, bold=True)
-    text(s, 8.38, 6.05, 4.2, 0.80,
-         "Adding six new dispute types silently re-classified a case that had been\n"
-         "resolving correctly for months. A dispute is now decided under the rules in\n"
-         "force when it was FILED — the discipline the rule index already applied to\n"
-         "the rulebook, extended to the configs that decide outcomes.",
-         size=8, colour=MUTED, spacing=1.18)
+    text(s, 8.38, 4.82, 4.2, 0.48,
+         "Adding six dispute types silently re-classified a case that had been resolving\n"
+         "correctly for months. A dispute is now decided under the rules in force when it\n"
+         "was FILED — extended from the rule index to the configs that decide outcomes.",
+         size=6.9, colour=MUTED, spacing=1.14)
 
-    text(s, 0.55, 6.95, 12.2, 0.3,
-         "All figures counted from the running system  ·  synthetic data throughout  ·  "
-         "no real PII or card data",
-         size=8, colour=DIM)
+    imp = FIGS / "fig_improvements.png"
+    if imp.exists():
+        s.shapes.add_picture(str(imp), Inches(0.55), Inches(5.44), width=Inches(12.25))
+    text(s, 0.55, 7.28, 12.2, 0.18,
+         "All figures counted from the running system  ·  synthetic data throughout  ·  no real PII or card data",
+         size=7, colour=DIM)
 
     # =====================================================================
-    # SLIDE 2 - evidence of it working
+    # SLIDE 2 - what is a model, what is a rule, and what comes next
     # =====================================================================
     s = _slide(prs)
-    text(s, 0.55, 0.36, 10.0, 0.5, "Evidence It Works: Live Telemetry, Before and After",
-         size=23, bold=True)
-    text(s, 0.55, 0.95, 9.8, 0.3,
-         "PROMETHEUS + GRAFANA  ·  EVERY NUMBER QUERIED AT BUILD TIME",
-         size=10.5, colour=CYAN, bold=True)
+    text(s, 0.55, 0.36, 10.4, 0.5, "What the Models Decide, What the Rules Decide, What Comes Next",
+         size=21, bold=True)
+    text(s, 0.55, 0.92, 10.0, 0.28,
+         "PROMETHEUS + GRAFANA LIVE  ·  11 STAGES MODEL-DRIVEN  ·  6 DELIBERATELY RULE-BASED",
+         size=9.5, colour=CYAN, bold=True)
     text(s, 10.5, 0.40, 2.4, 0.5, "TEAM FIERY SAPPHIRES", size=10, colour=DIM,
          bold=True, align=PP_ALIGN.RIGHT)
-    rule(s, 0.55, 1.30, 2.0)
+    rule(s, 0.55, 1.24, 2.0)
 
+    mdl = FIGS / "fig_model_decisions.png"
+    if mdl.exists():
+        s.shapes.add_picture(str(mdl), Inches(0.55), Inches(1.34), width=Inches(12.25))
+    text(s, 0.55, 3.16, 12.2, 0.2,
+         "WHAT THE MODELS DECIDED  ·  every bar a verdict a model recorded on a real file "
+         "in this database", size=7, colour=DIM)
     obs = FIGS / "fig_observability.png"
-    imp = FIGS / "fig_improvements.png"
     if obs.exists():
-        s.shapes.add_picture(str(obs), Inches(0.55), Inches(1.72), width=Inches(12.25))
-    if imp.exists():
-        s.shapes.add_picture(str(imp), Inches(0.55), Inches(4.36), width=Inches(12.25))
+        s.shapes.add_picture(str(obs), Inches(0.55), Inches(3.36), width=Inches(12.25))
+    text(s, 0.55, 5.18, 12.2, 0.2,
+         "LIVE  ·  scraped from /metrics every 10s   ·   docker compose -f ops/docker-compose.yml up -d   "
+         "·   Prometheus :9090  ·  Grafana :3001  ·  alerts.yml",
+         size=7, colour=DIM)
 
-    text(s, 0.55, 1.44, 12.2, 0.24,
-         "LIVE  ·  scraped from /metrics every 10s   →   decisions issued  ·  where resolution "
-         "time goes  ·  confidence spread across 10,000 cases",
-         size=8.2, colour=DIM)
-    text(s, 0.55, 4.08, 12.2, 0.24,
-         "BEFORE / AFTER  ·  reason-code correctness  ·  taxonomy and test coverage  ·  a written "
-         "statement is now scored on what it says",
-         size=8.2, colour=DIM)
+    column(s, 0.55, 5.36, 3.95, 1.94, "AI MODELS, AND WHERE EACH ACTS", [
+        ("Classification", "gemini-flash over all 42 types · deberta fallback"),
+        ("Documents", "vision model transcribes, types and accepts/rejects"),
+        ("Images", "CLIP ViT-L/14 · trained head on 9,959 photos · VLM"),
+        ("Statements + retrieval", "substance read by a model · BM25 over 403 passages"),
+    ])
 
-    # the observability strip
-    card(s, 0.55, 6.72, 12.25, 0.66, CARD2)
-    text(s, 0.80, 6.80, 5.6, 0.2, "MONITORING STACK — ops/docker-compose.yml",
-         size=9, colour=CYAN, bold=True)
-    text(s, 0.80, 7.00, 5.8, 0.34,
-         "docker compose -f ops/docker-compose.yml up -d\n"
-         "Prometheus :9090 scrapes /metrics · Grafana :3001 · alerts.yml",
-         size=8, colour=MUTED, spacing=1.2)
-    text(s, 6.90, 6.80, 5.7, 0.2, "WHAT IS INSTRUMENTED", size=9, colour=CYAN, bold=True)
-    text(s, 6.90, 7.00, 5.7, 0.34,
-         "decisions by action · pipeline + per-stage duration · decision score and\n"
-         "classification confidence histograms · model backend up/down per stage",
-         size=8, colour=MUTED, spacing=1.2)
+    column(s, 4.70, 5.36, 3.95, 1.94, "STILL RULES — HOW TO AUTOMATE", [
+        ("Evidence matrix · half done", "derived with citations; auto-diff on a source hash change"),
+        ("Weights + thresholds", "learn from outcomes — needs data NOT made by these rules"),
+        ("Doc read-confidence", "computed, shown, then discarded by the scorer. Next up"),
+        ("Reason codes · keep static", "audited vs the guide; must not move on a re-parse"),
+    ], accent=PINK)
+
+    column(s, 8.85, 5.36, 3.95, 1.94, "NEXT: PROTOTYPE → PRODUCTION", [
+        ("App + data tier", "FastAPI on managed K8s · SQLite → Postgres · S3 + KMS"),
+        ("Work queue", "already queue-shaped (durable:false) → Celery / SQS"),
+        ("Model partners", "enterprise tiers: Anthropic Claude, Google Gemini,\nAzure OpenAI · Textract / Document AI for bulk OCR"),
+        ("Kept in-house", "CLIP + damage head — proprietary corpus, explainable"),
+    ], accent=GREEN)
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     prs.save(OUT)
