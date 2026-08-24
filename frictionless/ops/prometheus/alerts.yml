@@ -1,0 +1,103 @@
+# Alerts chosen for what actually goes wrong in THIS system.
+#
+# The interesting failures here are not crashes - they are silent capability
+# loss and silent behaviour change. A deployment that loses its fine-tuned
+# weights keeps returning 200s and keeps making decisions; it just stops being
+# grounded. Latency and error-rate alerts never catch that, so the first three
+# rules watch provenance and decision mix instead.
+groups:
+  - name: frictionless-capability
+    rules:
+      - alert: StageBNotGrounded
+        expr: |
+          sum(rate(frictionless_stage_b_assessments_total{provenance=~"ZERO_SHOT|UNKNOWN"}[10m])) > 0
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Stage B is answering ungrounded"
+          description: >
+            Damage assessments are returning ZERO_SHOT provenance - the fine-tuned
+            checkpoint is missing or failed to load. Decisions continue, but the
+            0.05 grounded evidence uplift is not being applied and the UI is
+            showing ZERO SHOT.
+
+      - alert: RagIndexUnavailable
+        expr: frictionless_backend_available{component="rag_index"} == 0
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Rule retrieval is unavailable"
+          description: >
+            Explanations are falling back to the deterministic citation only.
+            Decisions are unaffected - retrieval never influences the outcome -
+            but supporting rule citations are missing from every explanation.
+
+      - alert: DegradedToDemoMode
+        expr: frictionless_backend_available{component="ai_real_mode"} == 0
+        for: 10m
+        labels: {severity: info}
+        annotations:
+          summary: "Running in DEMO mode"
+          description: >
+            Expected on a machine without torch. Alerting if this fires in an
+            environment that is supposed to run real models.
+
+  - name: frictionless-behaviour
+    rules:
+      - alert: EscalationRateCollapsed
+        expr: |
+          (sum(rate(frictionless_decisions_total{action="ESCALATE_TO_ANALYST"}[30m]))
+           / clamp_min(sum(rate(frictionless_decisions_total[30m])), 0.001)) < 0.05
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: "Escalation rate has collapsed below 5%"
+          description: >
+            Escalation is how this system says "I don't know". A sharp fall looks
+            like an improvement and usually is not - it is the signature of an
+            upstream signal breaking (a classifier pinned to one class, a vision
+            stage stuck on a constant). Investigate before celebrating.
+
+      - alert: AutoApprovalRateSpike
+        expr: |
+          (sum(rate(frictionless_decisions_total{action="AUTO_APPROVE"}[30m]))
+           / clamp_min(sum(rate(frictionless_decisions_total[30m])), 0.001)) > 0.60
+        for: 15m
+        labels: {severity: critical}
+        annotations:
+          summary: "Auto-approval rate above 60%"
+          description: >
+            Every auto-approval moves money. A spike is the highest-cost failure
+            mode in this system and the one a damage model biased toward
+            "damaged" would produce.
+
+      - alert: ModelDisagreementHigh
+        expr: |
+          (sum(rate(frictionless_stage_b_model_disagreements_total[30m]))
+           / clamp_min(sum(rate(frictionless_stage_b_assessments_total[30m])), 0.001)) > 0.25
+        for: 15m
+        labels: {severity: warning}
+        annotations:
+          summary: "Calibrated head and BLIP disagree on >25% of images"
+          description: >
+            Sustained disagreement suggests one of the two models has drifted or
+            is being fed out-of-distribution images.
+
+  - name: frictionless-operational
+    rules:
+      - alert: PipelineErrors
+        expr: |
+          sum(rate(frictionless_http_requests_total{status=~"5.."}[5m])) > 0.1
+        for: 5m
+        labels: {severity: critical}
+        annotations:
+          summary: "5xx responses from the API"
+
+      - alert: PipelineSlow
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(frictionless_pipeline_duration_seconds_bucket[15m])) by (le)) > 90
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "p95 resolution time above 90s"

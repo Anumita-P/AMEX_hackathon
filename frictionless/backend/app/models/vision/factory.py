@@ -30,17 +30,51 @@ def _try_clip() -> VisionModel:
 
         return CLIPVisionModel()
     except Exception:
+        if _strict():
+            raise
         return MockVisionModel()
 
 
-def _try_blip_vqa() -> DamageAssessmentModel:
-    """Attempt to load the real BLIP VQA Base adapter; fall back to the mock on ANY error."""
+def _try_damage() -> DamageAssessmentModel:
+    """Load the Stage B adapter, falling back to the mock on ANY error.
+
+    Order matters. CLIP zero-shot is tried first because BLIP-VQA-base was
+    measured to be anti-correlated with ground truth on damage assessment
+    (P(damaged)=0.34 for a cracked screen, 0.97 for undamaged packaging), while
+    CLIP zero-shot separates severe from not-severe cleanly on the same images.
+    BLIP is retained as a second option so a CLIP failure does not disable
+    Stage B entirely. See docs/RAG_GROUNDING.md and clip_damage_model.py.
+    """
+    # 1. Trained, calibrated head - measured 87.8% binary / 75.2% severity on 638
+    #    held-out REAL photographs. Opt-in only: the weights are CC BY-NC-SA
+    #    (non-commercial) because the training corpus includes MVTec AD.
+    try:
+        from .calibrated_damage_model import CalibratedDamageAssessmentModel
+
+        return CalibratedDamageAssessmentModel()
+    except Exception:
+        pass
+    # 2. Zero-shot prompting - no training data needed, no licence encumbrance,
+    #    but its confidence is a prompt softmax, not a fitted probability.
+    try:
+        from .clip_damage_model import CLIPZeroShotDamageModel
+
+        return CLIPZeroShotDamageModel()
+    except Exception:
+        pass
     try:
         from .blip_vqa_model import BLIPVQADamageAssessmentModel
 
         return BLIPVQADamageAssessmentModel()
     except Exception:
+        if _strict():
+            raise
         return MockDamageAssessmentModel()
+
+
+def _strict() -> bool:
+    from ... import config
+    return config.AI_MODE == "strict"
 
 
 def _build() -> dict:
@@ -51,7 +85,7 @@ def _build() -> dict:
     if info["effective_mode"] == "real":
         # Independent construction: a BLIP VQA failure must NOT disable CLIP.
         vision = _try_clip()
-        damage = _try_blip_vqa()
+        damage = _try_damage()
     else:
         vision, damage = MockVisionModel(), MockDamageAssessmentModel()
     _state = {"vision": vision, "damage": damage, "info": info}

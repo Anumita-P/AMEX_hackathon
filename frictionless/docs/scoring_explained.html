@@ -1,0 +1,529 @@
+<meta charset="utf-8">
+<title>How Frictionless Scores a Dispute</title>
+<style>
+  :root{
+    --ink:#0f172a; --ink-2:#334155; --ink-3:#64748b; --ink-4:#94a3b8;
+    --line:#e2e8f0; --bg:#ffffff; --bg-2:#f8fafc; --bg-3:#f1f5f9;
+    --cm:#0369a1; --cm-bg:#e0f2fe; --mr:#b45309; --mr-bg:#fef3c7;
+    --good:#047857; --good-bg:#d1fae5; --bad:#b91c1c; --bad-bg:#fee2e2;
+    --accent:#1d4ed8;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --ink:#e2e8f0; --ink-2:#cbd5e1; --ink-3:#94a3b8; --ink-4:#64748b;
+      --line:#1e293b; --bg:#0b1120; --bg-2:#0f172a; --bg-3:#1e293b;
+      --cm:#7dd3fc; --cm-bg:#0c4a6e; --mr:#fcd34d; --mr-bg:#78350f;
+      --good:#6ee7b7; --good-bg:#064e3b; --bad:#fca5a5; --bad-bg:#7f1d1d;
+      --accent:#93c5fd;
+    }
+  }
+  :root[data-theme="dark"]{
+    --ink:#e2e8f0; --ink-2:#cbd5e1; --ink-3:#94a3b8; --ink-4:#64748b;
+    --line:#1e293b; --bg:#0b1120; --bg-2:#0f172a; --bg-3:#1e293b;
+    --cm:#7dd3fc; --cm-bg:#0c4a6e; --mr:#fcd34d; --mr-bg:#78350f;
+    --good:#6ee7b7; --good-bg:#064e3b; --bad:#fca5a5; --bad-bg:#7f1d1d;
+    --accent:#93c5fd;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font:17px/1.72 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:920px; margin:0 auto; padding:48px 24px 96px}
+  h1{font-size:2.3rem; line-height:1.2; letter-spacing:-.02em; margin:0 0 12px}
+  h2{font-size:1.5rem; letter-spacing:-.01em; margin:64px 0 8px; padding-top:22px; border-top:2px solid var(--line)}
+  h3{font-size:1.14rem; margin:34px 0 8px}
+  h4{font-size:1rem; margin:22px 0 6px; color:var(--ink-2)}
+  p{margin:12px 0}
+  .lede{font-size:1.16rem; color:var(--ink-2); margin-bottom:6px}
+  .meta{color:var(--ink-3); font-size:.9rem; margin-bottom:8px}
+  code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.88em}
+  code{background:var(--bg-3); padding:1px 5px; border-radius:4px}
+  pre{background:var(--bg-2); border:1px solid var(--line); border-left:3px solid var(--accent);
+      border-radius:8px; padding:16px 18px; overflow-x:auto; font-size:.86rem; line-height:1.6}
+  pre code{background:none; padding:0}
+  .card{background:var(--bg-2); border:1px solid var(--line); border-radius:12px;
+        padding:22px 24px; margin:20px 0}
+  .card h3,.card h4{margin-top:0}
+  .note{border-left:3px solid var(--accent); background:var(--bg-2); padding:14px 18px;
+        border-radius:0 8px 8px 0; margin:20px 0}
+  .warn{border-left:3px solid var(--mr); background:var(--mr-bg); color:var(--ink);
+        padding:14px 18px; border-radius:0 8px 8px 0; margin:20px 0}
+  .good{border-left:3px solid var(--good); background:var(--good-bg); color:var(--ink);
+        padding:14px 18px; border-radius:0 8px 8px 0; margin:20px 0}
+  table{width:100%; border-collapse:collapse; margin:18px 0; font-size:.92rem}
+  th,td{text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top}
+  th{color:var(--ink-3); font-weight:600; font-size:.8rem; text-transform:uppercase; letter-spacing:.05em}
+  .tblwrap{overflow-x:auto}
+  .num{font-family:ui-monospace,monospace; text-align:right; white-space:nowrap}
+  .pill{display:inline-block; padding:2px 9px; border-radius:999px; font-size:.76rem;
+        font-weight:600; letter-spacing:.02em}
+  .pill.cm{background:var(--cm-bg); color:var(--cm)}
+  .pill.mr{background:var(--mr-bg); color:var(--mr)}
+  .pill.strong{background:var(--good-bg); color:var(--good)}
+  .pill.mod{background:var(--mr-bg); color:var(--mr)}
+  .pill.weak{background:var(--bad-bg); color:var(--bad)}
+  .scale{display:flex; height:34px; border-radius:8px; overflow:hidden; margin:16px 0 6px;
+         border:1px solid var(--line); font-size:.74rem; font-weight:600}
+  .scale div{display:flex; align-items:center; justify-content:center; color:#fff; text-align:center; padding:0 4px}
+  .ticks{display:flex; font-size:.72rem; color:var(--ink-3); font-family:ui-monospace,monospace}
+  .ticks div{text-align:center}
+  ul,ol{padding-left:22px} li{margin:7px 0}
+  .toc{background:var(--bg-2); border:1px solid var(--line); border-radius:12px; padding:18px 24px}
+  .toc ol{margin:6px 0; padding-left:20px} .toc li{margin:5px 0}
+  a{color:var(--accent)}
+  .kicker{font-size:.78rem; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-3);
+          font-weight:700; margin-bottom:4px}
+  .flow{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:18px 0; font-size:.86rem}
+  .flow .step{background:var(--bg-3); border:1px solid var(--line); border-radius:8px; padding:8px 12px}
+  .flow .arrow{color:var(--ink-4); font-weight:700}
+  .verdict{font-size:1.05rem; font-weight:600}
+</style>
+
+<div class="wrap">
+
+<div class="kicker">Frictionless · Technical explainer</div>
+<h1>How a dispute gets its numbers</h1>
+<p class="lede">Every score, band and percentage in this system, explained from
+the beginning — with real worked examples for each dispute family, and an
+honest answer to the question of whether a learned model should be setting
+these numbers instead of us.</p>
+<p class="meta">Generated 24 August 2026 · all figures below computed from the
+running engine, not illustrative</p>
+
+<div class="toc">
+  <b>What's here</b>
+  <ol>
+    <li><a href="#idea">The whole idea in one page</a></li>
+    <li><a href="#layer1">Layer 1 — how strong is one piece of evidence?</a></li>
+    <li><a href="#layer2">Layer 2 — what does each side of the story say?</a></li>
+    <li><a href="#layer3">Layer 3 — the weighted sum, and the verdict</a></li>
+    <li><a href="#layer4">Layer 4 — confidence, which is a different question</a></li>
+    <li><a href="#families">Every dispute family, with a worked example</a></li>
+    <li><a href="#verdict">Is the static scoring a problem? The honest answer</a></li>
+  </ol>
+</div>
+
+<h2 id="idea">1. The whole idea in one page</h2>
+
+<p>Imagine you are a referee. Two people disagree. Each hands you some pieces of
+paper and some photographs. You have to decide who is right — and explain why,
+to both of them, in a way that survives being challenged.</p>
+
+<p>You would naturally do three things:</p>
+
+<ol>
+  <li><b>Judge each piece on its own.</b> A signed delivery receipt from the
+  courier is worth more than someone's typed complaint. Not because you dislike
+  the person — because one of them is independently produced and the other is
+  the claim restated.</li>
+  <li><b>Group the pieces by the question they answer.</b> "Was it damaged?" is
+  a different question from "was it delivered?".</li>
+  <li><b>Decide which questions matter most for this kind of argument.</b> In a
+  "my parcel never arrived" dispute, delivery proof is nearly the whole thing.
+  In a "it arrived broken" dispute, delivery proof barely matters — everyone
+  agrees it arrived.</li>
+</ol>
+
+<p>That is exactly what the engine does, in four layers:</p>
+
+<div class="flow">
+  <span class="step"><b>1.</b> Evidence strength<br><span class="mono">0 → 1</span> per item</span>
+  <span class="arrow">→</span>
+  <span class="step"><b>2.</b> Dimension signal<br><span class="mono">−1 → +1</span> per question</span>
+  <span class="arrow">→</span>
+  <span class="step"><b>3.</b> Weighted sum<br><span class="mono">−1 → +1</span> the score</span>
+  <span class="arrow">→</span>
+  <span class="step"><b>4.</b> Action + confidence</span>
+</div>
+
+<p>The one thing to hold onto: <b>the score is a direction, not a probability.</b>
+Negative means the evidence leans toward the merchant, positive toward the card
+member. Zero means the evidence points nowhere in particular.</p>
+
+<div class="scale">
+  <div style="flex:30;background:#b91c1c">AUTO&nbsp;DENY</div>
+  <div style="flex:45;background:#ea580c">REPRESENT</div>
+  <div style="flex:45;background:#64748b">ESCALATE</div>
+  <div style="flex:20;background:#0369a1">REQUEST&nbsp;MORE</div>
+  <div style="flex:60;background:#047857">AUTO&nbsp;APPROVE</div>
+</div>
+<div class="ticks">
+  <div style="flex:30">−1.00</div><div style="flex:45">−0.70</div>
+  <div style="flex:45">−0.25</div><div style="flex:20">+0.20</div>
+  <div style="flex:60">+0.40 → +1.00</div>
+</div>
+
+<div class="note">
+<b>Notice how lopsided that is.</b> To auto-approve you need <b>+0.40</b>. To
+auto-deny you need <b>−0.70</b> — nearly twice as far from zero. That is
+deliberate, and it is the single most important number in the system: denying a
+real victim is treated as a worse mistake than paying a claim that turns out to
+be weak. Everything uncertain drifts toward a human instead.
+</div>
+
+<h2 id="layer1">2. Layer 1 — how strong is one piece of evidence?</h2>
+
+<p>Every item gets a number between 0 and 1 called its <b>strength</b>, and a
+label anyone can read:</p>
+
+<p><span class="pill strong">STRONG ≥ 0.75</span>
+   <span class="pill mod">MODERATE ≥ 0.50</span>
+   <span class="pill weak">WEAK below 0.50</span></p>
+
+<p>How that number is produced depends on <em>what kind of thing it is</em>, and
+this is where the interesting part lives.</p>
+
+<h3>2a. Documents and records — a starting reliability, then adjustments</h3>
+
+<p>Each type of document has a starting value, because some documents are simply
+harder to fake or to be wrong about than others. A courier's signature capture
+is not the same kind of object as a sentence the customer typed.</p>
+
+<div class="tblwrap">
+<table>
+  <tr><th>Evidence item</th><th class="num">Starting point</th><th>Why</th></tr>
+  <tr><td><code>signature_proof</code></td><td class="num">0.90</td><td>Captured by a third party at the door</td></tr>
+  <tr><td><code>delivery_scan</code></td><td class="num">0.85</td><td>Carrier system, not either party's word</td></tr>
+  <tr><td><code>sku_record</code></td><td class="num">0.85</td><td>An exact identifier, not a judgement</td></tr>
+  <tr><td><code>merchant_qc_record</code></td><td class="num">0.68</td><td>Real, but produced by the party it helps</td></tr>
+  <tr><td><code>return_policy</code></td><td class="num">0.65</td><td>Written by the merchant, before the dispute</td></tr>
+  <tr><td><code>merchant_response</code></td><td class="num">0.60</td><td>Their side of the story, written now</td></tr>
+  <tr><td><code>customer_photo</code></td><td class="num">0.45</td><td>Only if no model read it — see 2b</td></tr>
+  <tr><td><code>customer_statement</code></td><td class="num">0.40</td><td>The claim restated is not proof of the claim</td></tr>
+</table>
+</div>
+
+<p>Then three adjustments:</p>
+
+<ul>
+  <li><b>±0.08 for agreeing with the record.</b> A refund confirmation naming the
+  right amount and order number goes up; one naming a different amount goes down.</li>
+  <li><b>+0.05 if independently verified.</b></li>
+  <li><b>+0.03 per corroborating item</b>, up to three.</li>
+  <li><b>Dropped to 0.10 if the file is not what it claims to be</b> — a
+  photograph uploaded into the return-policy slot cannot answer the return-policy
+  question, whatever its filename says.</li>
+</ul>
+
+<h3>2b. Photographs — a formula over what the models actually saw</h3>
+
+<p>This is the part people assume is hand-waved, and it is not. When a
+photograph has been through the vision pipeline, its strength is computed
+<em>from the model outputs</em>:</p>
+
+<pre><code>strength = 0.18
+         + 0.40 × similarity        (Stage A: is this the purchased product?)
+         + 0.35 × severity × confidence   (Stage B: how badly damaged, how sure?)</code></pre>
+
+<p><b>Model confidence multiplies into the number.</b> A damage head that is 99%
+sure produces a higher strength than one that is 50% sure, on the same photo of
+the same damage. Measured on the running engine:</p>
+
+<div class="tblwrap">
+<table>
+  <tr><th>Stage B confidence</th><th class="num">Strength</th><th>Band</th></tr>
+  <tr><td>0.50 — "possibly damaged"</td><td class="num">0.67</td><td><span class="pill mod">MODERATE</span></td></tr>
+  <tr><td>0.70</td><td class="num">0.73</td><td><span class="pill mod">MODERATE</span></td></tr>
+  <tr><td>0.90</td><td class="num">0.79</td><td><span class="pill strong">STRONG</span></td></tr>
+  <tr><td>0.99 — "certainly damaged"</td><td class="num">0.82</td><td><span class="pill strong">STRONG</span></td></tr>
+</table>
+</div>
+
+<p>And severity moves it independently — a scuff and a shattered screen are not
+the same claim:</p>
+
+<div class="tblwrap">
+<table>
+  <tr><th>Severity read by the model</th><th class="num">Strength</th><th>Band</th></tr>
+  <tr><td>minor (0.33)</td><td class="num">0.62</td><td><span class="pill mod">MODERATE</span></td></tr>
+  <tr><td>moderate (0.66)</td><td class="num">0.73</td><td><span class="pill mod">MODERATE</span></td></tr>
+  <tr><td>severe (0.90)</td><td class="num">0.81</td><td><span class="pill strong">STRONG</span></td></tr>
+</table>
+</div>
+
+<div class="good">
+<b>So for photographs, the thing you suspected was missing is already there.</b>
+A more confident model reading <em>does</em> produce a higher number, and it
+flows all the way through to the final score. Hold that thought — section 7
+shows where it is genuinely missing.
+</div>
+
+<h3>2c. Three states, not two</h3>
+
+<p>A quiet but important detail: <code>damaged</code> can be <b>yes</b>,
+<b>no</b>, or <b>cannot tell</b>. Collapsing "cannot tell" into "no" would mean
+a photograph too dark to read counted as evidence of <em>no damage</em>, which
+is a claim nobody made. "Cannot tell" produces a low strength and pushes the
+case toward a human rather than toward a denial.</p>
+
+<h2 id="layer2">3. Layer 2 — what does each side of the story say?</h2>
+
+<p>Individual items are now grouped into <b>dimensions</b> — the questions that
+actually decide the argument. Each dimension produces one number from
+<b>−1</b> (favours merchant) to <b>+1</b> (favours card member).</p>
+
+<p>Here is a real one, the merchant's paperwork burden:</p>
+
+<pre><code>signal = 0.80 − 1.50 × ratio      where ratio = how much of the required
+                                   paperwork the merchant actually produced,
+                                   weighted by how good each document was
+
+merchant produced nothing  → ratio 0.00 → +0.80   leans to the card member
+merchant produced half     → ratio 0.50 → +0.05   nearly neutral
+merchant produced it all   → ratio 1.00 → −0.70   leans to the merchant</code></pre>
+
+<div class="note">
+<b>The sign here used to run backwards</b> — producing nothing scored −0.80, in
+the merchant's favour. The explanation shown to the customer said "the burden is
+the merchant's" while the arithmetic underneath did the opposite. Worth knowing
+because it is exactly the kind of error a fixed formula makes <em>visible</em>:
+the line can be read and seen to be wrong. A learned weight cannot be read.
+</div>
+
+<h2 id="layer3">4. Layer 3 — the weighted sum</h2>
+
+<p>Each dispute family weighs its dimensions differently, because different
+arguments turn on different things. These are the actual weights in force:</p>
+
+<div class="tblwrap">
+<table>
+  <tr><th>Family</th><th>Dimension</th><th class="num">Weight</th><th>Dimension</th><th class="num">Weight</th></tr>
+  <tr><td rowspan="2"><b>QD</b> quality / damage</td><td>product condition</td><td class="num">0.30</td><td>return policy</td><td class="num">0.20</td></tr>
+  <tr><td>merchant documentation</td><td class="num">0.20</td><td>customer evidence · delivery</td><td class="num">0.20 · 0.10</td></tr>
+  <tr><td rowspan="2"><b>NR</b> non-receipt</td><td>delivery proof</td><td class="num">0.35</td><td>customer evidence</td><td class="num">0.25</td></tr>
+  <tr><td>merchant documentation</td><td class="num">0.20</td><td>transaction context</td><td class="num">0.20</td></tr>
+  <tr><td rowspan="2"><b>BA</b> billing</td><td>transaction pattern</td><td class="num">0.40</td><td>network records</td><td class="num">0.25</td></tr>
+  <tr><td>merchant documentation</td><td class="num">0.20</td><td>customer evidence</td><td class="num">0.15</td></tr>
+  <tr><td rowspan="2"><b>FR</b> fraud</td><td>authentication context</td><td class="num">0.35</td><td>device / location</td><td class="num">0.30</td></tr>
+  <tr><td>merchant documentation</td><td class="num">0.20</td><td>spending pattern</td><td class="num">0.15</td></tr>
+  <tr><td rowspan="2"><b>AR</b> authorisation</td><td>authorisation context</td><td class="num">0.35</td><td>merchant documentation</td><td class="num">0.25</td></tr>
+  <tr><td>customer evidence</td><td class="num">0.25</td><td>network records</td><td class="num">0.15</td></tr>
+  <tr><td rowspan="2"><b>SP</b> services</td><td>service delivery proof</td><td class="num">0.35</td><td>merchant documentation</td><td class="num">0.25</td></tr>
+  <tr><td>customer evidence</td><td class="num">0.20</td><td>communication context</td><td class="num">0.20</td></tr>
+  <tr><td rowspan="2"><b>CR</b> cancellation / return</td><td>cancellation proof</td><td class="num">0.35</td><td>merchant documentation</td><td class="num">0.25</td></tr>
+  <tr><td>network records</td><td class="num">0.20</td><td>customer evidence</td><td class="num">0.20</td></tr>
+</table>
+</div>
+
+<p>Look at <b>NR</b> versus <b>QD</b>. Delivery proof is 0.35 for non-receipt and
+0.10 for damage. That is the whole insight: when someone says "it never came",
+the courier record nearly decides it. When someone says "it came broken",
+everyone agrees it came — arguing about delivery is beside the point.</p>
+
+<div class="note">
+<b>Dimensions nobody was asked for are dropped and the rest renormalised.</b>
+QD-04 requires a customer photo, a QC record and warranty terms — and nothing
+else. But the QD weight table also carries delivery proof and return policy, so
+a QD-04 case was permanently docked 30% of its weight for documents no party had
+been asked to produce. The score has to be computed over the evidence the
+dispute actually calls for.
+</div>
+
+<h2 id="layer4">5. Layer 4 — confidence is a different question</h2>
+
+<p>The score says <em>which way</em>. Confidence says <em>how much we should
+trust that we can decide at all</em>. They are separate on purpose, and
+confidence is a blend of four things:</p>
+
+<div class="tblwrap">
+<table>
+  <tr><th>Component</th><th class="num">Weight</th><th>Meaning</th></tr>
+  <tr><td>Evidence completeness</td><td class="num">0.30</td><td>Did we get what we asked for?</td></tr>
+  <tr><td>Score strength</td><td class="num">0.26</td><td>How far from zero, capped at ±0.62</td></tr>
+  <tr><td>Classification confidence</td><td class="num">0.24</td><td>Are we sure what kind of dispute this is?</td></tr>
+  <tr><td>Integrity</td><td class="num">0.14</td><td>Anything odd about the pattern?</td></tr>
+</table>
+</div>
+
+<p><b>Confidence decides whether. Facts decide how much.</b> The score never
+multiplies the refund — a case resolved for the card member refunds the disputed
+amount in full. A 62%-confidence approval and a 95%-confidence approval pay the
+same money. Confidence only ever routes the case.</p>
+
+<h2 id="families">6. Every family, with a worked example</h2>
+
+<h3>QD — "it arrived damaged" · <span class="mono">Rahul, ₹75,000 laptop</span></h3>
+<div class="card">
+<p><b>The story.</b> Rahul opens the box; the laptop screen is cracked. He
+photographs it. The merchant produces a packaging photo but no pre-shipment QC
+certificate.</p>
+<div class="tblwrap"><table>
+<tr><th>Dimension</th><th class="num">Weight</th><th class="num">Signal</th><th>Why</th></tr>
+<tr><td>Product condition</td><td class="num">0.42*</td><td class="num">+0.62</td><td>Damage confirmed, severe, high confidence</td></tr>
+<tr><td>Merchant documentation</td><td class="num">0.28*</td><td class="num">+0.05</td><td>1 of 2 items — no QC record</td></tr>
+<tr><td>Customer evidence</td><td class="num">0.28*</td><td class="num">+0.35</td><td>Statement plus a usable photograph</td></tr>
+</table></div>
+<p class="verdict">Score <b>+0.474</b> → <b>AUTO&nbsp;APPROVE</b>, confidence 85%, ₹75,000 refunded.</p>
+<p class="meta">*renormalised after delivery-proof and return-policy were dropped
+as not required for this type.</p>
+<p><b>What decides it:</b> the merchant carries the burden of showing the item
+left undamaged, and they cannot. Note the outcome does not need the photo to be
+overwhelming — it needs the merchant to fail their burden while the customer's
+evidence holds up.</p>
+</div>
+
+<h3>NR — "it never arrived" · <span class="mono">Arjun</span></h3>
+<div class="card">
+<p><b>The story.</b> Arjun says the parcel never came. The courier produces a
+delivery scan and a signature at his address.</p>
+<p>Delivery proof carries <b>0.35</b> here, and a verified signature is a
+<b>0.90</b>-strength item — about as strong as anything in the system. It drives
+the dimension hard negative.</p>
+<p class="verdict">Score <b>−0.764</b> → <b>AUTO&nbsp;DENY</b>.</p>
+<p>This is one of the few cases that clears the <b>−0.70</b> bar, and it should
+be: an independent third party recorded delivery to the right address with a
+signature. Anything less than that does not auto-deny — it goes to a human.</p>
+</div>
+
+<h3>BA — "charged twice" · <span class="mono">Priya</span></h3>
+<div class="card">
+<p><b>The story.</b> Two identical amounts, same merchant, minutes apart, one
+order reference.</p>
+<p>Transaction pattern carries <b>0.40</b> — the highest single weight anywhere
+in the system — because a duplicate is a <em>fact about the data</em>, not a
+judgement about anyone's honesty. No photograph, no document, no opinion.</p>
+<p class="verdict">Score <b>+0.770</b> → <b>AUTO&nbsp;APPROVE</b>.</p>
+<p><b>Why this is the cleanest family:</b> the evidence is structured records
+both sides already agree exist. It is the one place where automation is
+uncontroversial.</p>
+</div>
+
+<h3>FR — "I don't recognise this" · <span class="mono">Kabir</span></h3>
+<div class="card">
+<p><b>The story.</b> Kabir doesn't recognise a charge. The card is in his
+possession. He has transacted with this merchant before.</p>
+<p class="verdict">Score <b>+0.470</b> → <b>ESCALATE&nbsp;TO&nbsp;ANALYST</b>.</p>
+<p><b>Read that carefully — a +0.47 score did not auto-approve.</b> The integrity
+engine can force an escalation and can <em>never</em> force a denial. Fraud is
+where the cost of being wrong is highest in both directions: deny a genuine
+victim and you have failed them; approve a false claim and you have paid for
+fraud. So this family escalates readily by design.</p>
+</div>
+
+<h3>SP — "the service never happened" · <span class="mono">Aditi</span></h3>
+<div class="card">
+<p><b>The story.</b> A booked service that the customer says was not provided.</p>
+<p>Service delivery proof carries <b>0.35</b>. A check-in or attendance record
+would settle it; absent one, the dimension leans to the customer because the
+merchant is the party who holds attendance records.</p>
+<p class="verdict">Score <b>+0.207</b> → <b>REQUEST&nbsp;MORE&nbsp;EVIDENCE</b>.</p>
+<p>Just above the +0.20 line. The engine is saying: <em>leaning your way, but
+there is a specific document that would settle this, so ask for it before
+deciding.</em></p>
+</div>
+
+<h3>CR — "I cancelled and they still charged me" · <span class="mono">new family</span></h3>
+<div class="card">
+<p><b>The story.</b> A gym membership cancelled in June, still billing in August.</p>
+<p>Cancellation proof carries <b>0.35</b> — the fact everything turns on. Network
+records carry <b>0.20</b> because the settlement record is what says whether the
+credit actually reached the account.</p>
+<p>With nothing on file the cancellation dimension sits at <b>+0.30</b>, mildly
+toward the customer, because the merchant is the party who can produce a
+cancellation log and its absence is theirs to explain.</p>
+</div>
+
+<h3>Ambiguous by design · <span class="mono">Rohan</span></h3>
+<div class="card">
+<p>Rohan's case scores <b>+0.163</b> — inside the escalation band — and that is
+the intended answer. <b>The system is able to say "I don't know".</b> Of the
+eight curated cases, three land on a human. A dispute engine that never
+escalates is not confident, it is miscalibrated.</p>
+</div>
+
+<h2 id="verdict">7. Is the static scoring a problem?</h2>
+
+<p>You put it well: <em>a more confident review on the customer's side should get
+higher numbers, and I don't feel that is being reflected.</em> Here is the
+honest, measured answer — which is that you are <b>right in one place, already
+served in another, and I would argue against you in a third.</b></p>
+
+<h3 class="kicker" style="font-size:1.14rem;text-transform:none;letter-spacing:0">Where you are right — documents ignore how well they were read</h3>
+
+<p>Held everything else fixed and varied only the confidence with which the
+document was read:</p>
+
+<pre><code>merchant_qc_record, corroboration held at +0.00
+
+   read at 0.99 confidence  →  strength 0.68   MODERATE
+   read at 0.85 confidence  →  strength 0.68   MODERATE
+   read at 0.70 confidence  →  strength 0.68   MODERATE
+   read at 0.56 confidence  →  strength 0.68   MODERATE</code></pre>
+
+<div class="warn">
+<b>Identical.</b> A crisp QC record transcribed at 98% confidence and a barely
+legible one scraped at 56% score exactly the same, because
+<code>extraction_confidence</code> is never read by the scorer. The reading
+quality is computed, displayed in the interface, and then thrown away. That is
+precisely the gap you sensed — and it is real.
+</div>
+
+<p><b>The fix is narrow, not architectural.</b> Feed read-confidence into
+document strength the way severity and confidence already feed image strength.
+One term in one function. It does not require a neural network.</p>
+
+<h3 class="kicker" style="font-size:1.14rem;text-transform:none;letter-spacing:0">Where it is already done — photographs</h3>
+
+<p>Section 2b showed it: confidence 0.50 → 0.67, confidence 0.99 → 0.82.
+Severity minor → 0.62, severe → 0.81. The model's certainty already multiplies
+into the number and flows through to the verdict. For images, the "brain
+component" you are describing is in place.</p>
+
+<h3 class="kicker" style="font-size:1.14rem;text-transform:none;letter-spacing:0">Where I would push back — the weights themselves</h3>
+
+<p>The weights (delivery proof 0.35 for NR, 0.10 for QD) are the part I would
+<b>not</b> hand to a learned model, for three reasons:</p>
+
+<ul>
+  <li><b>You cannot train it on what you have.</b> Learned weights need labelled
+  outcomes. You have eight curated cases and 10,000 synthetic disputes generated
+  <em>from these same rules</em>. A network trained on that would mostly
+  rediscover the generator. It would look like validation and be circular.</li>
+
+  <li><b>The error mode is invisible.</b> The merchant-documentation sign was
+  once backwards — producing nothing scored in the merchant's favour. It was
+  found by <em>reading the line</em>: <code>0.80 − 1.50 × ratio</code>. If that
+  had been a learned weight, the same bug would have been a slightly-off number
+  in a tensor, and the only symptom would have been outcomes that felt wrong
+  and no way to say why.</li>
+
+  <li><b>Somebody has to defend it.</b> A merchant who loses £40,000 is entitled
+  to ask why. "Your QC record was 1 of 2 required documents, so the burden was
+  not discharged, under Table 5-14 at page 49" is an answer. "The model
+  weighted it 0.31" is not.</li>
+</ul>
+
+<div class="good">
+<p><b>The design that gets you both</b> is the one already in use, extended one
+step: <b>models produce the perception, arithmetic produces the decision.</b></p>
+<p>Let the models say <em>what they see</em> and <em>how sure they are</em> —
+this is damaged, severity severe, 0.99 confident; this document is a QC record,
+read at 0.98. Let a fixed, readable, auditable formula turn those into a
+verdict. The confidence you want reflected enters as an <em>input</em>, where it
+belongs, rather than by dissolving the decision rule into a set of numbers
+nobody can inspect.</p>
+</div>
+
+<h3>What I would actually change, in order</h3>
+<ol>
+  <li><b>Feed document read-confidence into strength</b> — closes the real gap
+  you identified, one term, immediately auditable.</li>
+  <li><b>Let the vision model's <em>own</em> severity and confidence contribute
+  alongside the trained head's</b>, and record it when the two disagree rather
+  than silently preferring one.</li>
+  <li><b>Leave the weights fixed</b> until there is a held-out set of real
+  resolved disputes that was <em>not</em> generated from these rules. At that
+  point, learning them becomes a genuine experiment rather than a circular one —
+  and the right first move is to fit weights and <em>compare</em> them to the
+  hand-set ones, which would tell you something useful either way.</li>
+</ol>
+
+<p class="meta" style="margin-top:44px">All numbers in this document were
+computed from the running engine on 24 August 2026. Weights live in
+<code>configuration/decision.yaml</code>; item reliabilities and the image
+formula in <code>backend/app/engines/scoring.py</code>; dimension signals in
+<code>backend/app/engines/decision.py</code>.</p>
+
+</div>

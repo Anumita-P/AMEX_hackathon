@@ -46,8 +46,26 @@ pip install -r requirements.txt
 python scripts/build_db.py --synthetic 10000     # build DB + 10k synthetic dataset
 cd frontend ; npm install ; npm run build ; cd ..
 cd backend ; uvicorn app.main:app --host 127.0.0.1 --port 8000
-# open http://127.0.0.1:8000  ->  "Demo Scenarios"  ->  RUN AI RESOLUTION
 ```
+
+```bash
+# macOS / Linux
+cd frictionless
+python3.11 -m venv ../.venv311 && ../.venv311/bin/pip install -r requirements.txt
+../.venv311/bin/python scripts/build_db.py        # reference data + curated cases
+AI_MODE=real ../.venv311/bin/python scripts/resolve_seeded.py   # arrive pre-reasoned
+cd frontend && npm install && npm run build && cd ..
+cd backend && AI_MODE=real ../../.venv311/bin/python -m uvicorn app.main:app --port 8000
+```
+
+Open <http://127.0.0.1:8000>. Sign in as a card member (`rahul@example.com`),
+press **File a dispute**, pick a charge, and describe what went wrong: resolution
+starts on submit and you watch it run. Sign out, sign in as the analyst
+(`analyst@example.com`), and the alert is already waiting on a case that has
+already been reasoned. Every demo password is `Frictionless#2026`.
+
+Use `AI_MODE=strict` when anyone is watching — it refuses to start rather than
+quietly serving a stand-in model.
 
 The demo is **offline-first**: no OpenAI/Amex/Visa APIs, no cloud DB, no GPU required.
 If torch/transformers are installed, the same code paths run the real models
@@ -109,27 +127,27 @@ Users sign in with email + password; the account determines the role (no role pi
 no persona dropdowns). A small signed session token scopes every read server-side.
 
 Every curated scenario has a Card Member and a Merchant login, so the portals behave
-like a real multi-party system. All passwords are `demo123` (synthetic demo credentials).
+like a real multi-party system. All passwords are `Frictionless#2026` (synthetic demo credentials, salted+scrypt hashed at load).
 
 | Role | Name / Organization | Email | Password |
 |---|---|---|---|
-| Card Member | Rahul Sharma | `rahul@example.com` | `demo123` |
-| Card Member | Arjun Mehta | `arjun@example.com` | `demo123` |
-| Card Member | Priya Nair | `priya@example.com` | `demo123` |
-| Card Member | Meera Iyer | `meera@example.com` | `demo123` |
-| Card Member | Kabir Bose | `kabir@example.com` | `demo123` |
-| Card Member | Sara Fernandes | `sara@example.com` | `demo123` |
-| Card Member | Aditi Rao | `aditi@example.com` | `demo123` |
-| Card Member | Rohan Verma | `rohan@example.com` | `demo123` |
-| Merchant | ElectroMart | `electromart@example.com` | `demo123` |
-| Merchant | UrbanKart | `urbankart@example.com` | `demo123` |
-| Merchant | CloudTune Music | `cloudtune@example.com` | `demo123` |
-| Merchant | Aurora Home Decor | `aurorahome@example.com` | `demo123` |
-| Merchant | GameHive Digital | `gamehive@example.com` | `demo123` |
-| Merchant | SoundMax Audio | `soundmax@example.com` | `demo123` |
-| Merchant | Grand Orchid Hotel | `gradorchid@example.com` | `demo123` |
-| Merchant | OakCraft Studio | `oakcraft@example.com` | `demo123` |
-| Analyst | Operations Analyst | `analyst@example.com` | `demo123` |
+| Card Member | Rahul Sharma | `rahul@example.com` | `Frictionless#2026` |
+| Card Member | Arjun Mehta | `arjun@example.com` | `Frictionless#2026` |
+| Card Member | Priya Nair | `priya@example.com` | `Frictionless#2026` |
+| Card Member | Meera Iyer | `meera@example.com` | `Frictionless#2026` |
+| Card Member | Kabir Bose | `kabir@example.com` | `Frictionless#2026` |
+| Card Member | Sara Fernandes | `sara@example.com` | `Frictionless#2026` |
+| Card Member | Aditi Rao | `aditi@example.com` | `Frictionless#2026` |
+| Card Member | Rohan Verma | `rohan@example.com` | `Frictionless#2026` |
+| Merchant | ElectroMart | `electromart@example.com` | `Frictionless#2026` |
+| Merchant | UrbanKart | `urbankart@example.com` | `Frictionless#2026` |
+| Merchant | CloudTune Music | `cloudtune@example.com` | `Frictionless#2026` |
+| Merchant | Aurora Home Decor | `aurorahome@example.com` | `Frictionless#2026` |
+| Merchant | GameHive Digital | `gamehive@example.com` | `Frictionless#2026` |
+| Merchant | SoundMax Audio | `soundmax@example.com` | `Frictionless#2026` |
+| Merchant | Grand Orchid Hotel | `gradorchid@example.com` | `Frictionless#2026` |
+| Merchant | OakCraft Studio | `oakcraft@example.com` | `Frictionless#2026` |
+| Analyst | Operations Analyst | `analyst@example.com` | `Frictionless#2026` |
 
 Multi-dispute identities (for realism): **Rahul Sharma** (Damaged Laptop + Duplicate
 Charge), **Arjun Mehta** (Item Not Received + Refund Missing), **Sara Fernandes**
@@ -167,7 +185,7 @@ frictionless/
 │                           run_e2e, run_evaluation, make_doc_svgs
 ├── validation/             data_quality_report.json, taxonomy_validation_report.md
 ├── evaluation/             results.json
-├── docs/                   12 documents incl. DEMO_SCRIPT, JUDGE_QA, SECURITY
+├── docs/                   20 documents incl. DEMO_SCRIPT, SECURITY, ARCHITECTURE
 └── tests/                  77 pytest tests (engines, API, state, isolation, security, vision, auth)
 ```
 
@@ -187,7 +205,6 @@ frictionless/
 | [docs/DIAGRAMS.md](docs/DIAGRAMS.md) | Consolidated Mermaid: architecture, ER, state, sequence |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | MVP implementation summary + changes |
 | [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | The 5-minute jury demo, beat by beat |
-| [docs/JUDGE_QA.md](docs/JUDGE_QA.md) | 20 anticipated judge questions, answered |
 | [docs/TECHNICAL_DESIGN.md](docs/TECHNICAL_DESIGN.md) | Engines, scoring math, thresholds |
 | [docs/FEATURES.md](docs/FEATURES.md) | Every feature: what/why/who/input/output/UI/demo |
 | [docs/API.md](docs/API.md) | Endpoint quick-reference (see API_REFERENCE for the full version) |

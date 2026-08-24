@@ -1,0 +1,82 @@
+<title>Where We Stand</title>
+<style>
+:root{--bg:#fbfcfe;--fg:#16202e;--mut:#6b7787;--line:#dfe5ec;--card:#fff;--good:#0f9d58;--bad:#d93025;--acc:#1677ff;--warn:#e37400;--adv:#8250df}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1219;--fg:#e6edf5;--mut:#93a1b1;--line:#243040;--card:#141c26}}
+:root[data-theme="dark"]{--bg:#0d1219;--fg:#e6edf5;--mut:#93a1b1;--line:#243040;--card:#141c26}
+body{background:var(--bg);color:var(--fg);font:15px/1.62 -apple-system,system-ui,sans-serif;margin:0;padding:32px 20px 90px}
+.w{max-width:1120px;margin:0 auto} h1{font-size:29px;margin:0 0 4px;letter-spacing:-.4px}
+h2{font-size:20px;margin:40px 0 8px;padding-top:22px;border-top:1px solid var(--line)}
+.lede{color:var(--mut);max-width:84ch}
+.big{display:flex;gap:13px;flex-wrap:wrap;margin:18px 0}
+.big div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:15px 18px;flex:1;min-width:158px}
+.big b{display:block;font-size:26px;line-height:1.15} .big span{font-size:11.5px;color:var(--mut)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin:12px 0;font-size:13.5px}
+th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.7px;color:var(--mut);padding:9px;border-bottom:2px solid var(--line)}
+td{padding:9px;border-bottom:1px solid var(--line)} td.n{text-align:right;font-family:ui-monospace,Menlo,monospace}
+code{font-family:ui-monospace,Menlo,monospace;font-size:12px} .s{font-size:11.5px;color:var(--mut)}
+.was{color:var(--mut);text-decoration:line-through;font-size:12px} .now{color:var(--good);font-weight:700}
+.done{color:var(--good);font-weight:700} .part{color:var(--warn);font-weight:700} .todo{color:var(--bad);font-weight:700}
+.key{background:rgba(22,119,255,.09);border:1px solid rgba(22,119,255,.3);border-radius:11px;padding:15px 18px;margin:16px 0}
+.warn{background:rgba(227,116,0,.10);border:1px solid rgba(227,116,0,.35);border-radius:11px;padding:15px 18px;margin:16px 0}
+</style>
+<div class="w">
+<h1>Where we stand</h1>
+<p class="lede">Everything below was measured on this machine. Nothing is pushed; all work sits on
+<code>soham/grounding</code>.</p>
+
+<div class="big">
+  <div><b class="done">101</b><span>tests passing<br>app boots on Python 3.11</span></div>
+  <div><b class="done">8/8</b><span>ground-truth outcomes<br>real mode, zero-shot severity</span></div>
+  <div><b>25,601</b><span>labelled images available<br>across 10 corpora</span></div>
+  <div><b>494</b><span>rule passages<br>Amex + RBI, cited with hashes</span></div>
+</div>
+
+<h2>What changed, measured</h2>
+<table><tr><th>component</th><th>before</th><th>after</th><th>evidence</th></tr>
+<tr><td>Classification (unseen wording)</td><td class="was">15/18 category</td><td class="now">18/18 category</td><td class="s">18 held-out sentences</td></tr>
+<tr><td>Cases below the confidence gate</td><td class="was">8 of 8</td><td class="now">1 of 8</td><td class="s">gate set from a measured curve</td></tr>
+<tr><td>Damage severity model</td><td class="was">BLIP: 0.34 on a cracked screen</td><td class="now">0.9045 binary / 0.8010 severity</td><td class="s">618 held-out real photos</td></tr>
+<tr><td>Damage model licence</td><td class="was">CC BY-NC-SA (unshippable)</td><td class="now">Apache-2.0 / CC BY 4.0</td><td class="s">and it scored higher</td></tr>
+<tr><td>Photograph relevance</td><td class="was">none — barcodes scored 0.713 damaged</td><td class="now">gate 9/10, no false-accepts</td><td class="s">10 demo images</td></tr>
+<tr><td>Documents read</td><td class="was">0 — stored, never opened</td><td class="now">9 cross-checked against the record</td><td class="s">stage 05e, live</td></tr>
+<tr><td>Rule citations</td><td class="was">6-line hard-coded dict</td><td class="now">494 passages, point-in-time</td><td class="s">real Amex + RBI PDFs</td></tr>
+<tr><td>Evidence requirements</td><td class="was">hand-typed, 23 of 36 types</td><td class="now">14 reason codes derived from the rulebook</td><td class="s">staged for review</td></tr>
+</table>
+
+<h2>Corpus inventory</h2>
+<table><tr><th>source</th><th>product</th><th class="n">images</th><th>labels</th></tr><tr><td><code>shoe-logo</code></td><td>shoe</td><td class="n">1,668</td><td class="s">Roboflow · human annotations</td></tr><tr><td><code>segmentation-of-shoe-defects</code></td><td>shoe</td><td class="n">1,983</td><td class="s">Roboflow · human annotations</td></tr><tr><td><code>broken-luggages</code></td><td>luggage</td><td class="n">407</td><td class="s">Roboflow · human annotations</td></tr><tr><td><code>suitcase-k5v1s</code></td><td>luggage</td><td class="n">354</td><td class="s">Roboflow · human annotations</td></tr><tr><td><code>cracked-screen-vvrtv</code></td><td>phone</td><td class="n">1,006</td><td class="s">Roboflow · human annotations</td></tr><tr><td><code>broken-laptop-parts</code></td><td>laptop</td><td class="n">308</td><td class="s">Roboflow · human annotations</td></tr><tr><td><code>amexhack-damage-corpus</code></td><td>phone/laptop/parcel</td><td class="n">3,175</td><td class="s">HF · human labels</td></tr><tr><td><code>kaggle mobile-phone-defect</code></td><td>phone</td><td class="n">1,220</td><td class="s">Kaggle · folder classes</td></tr><tr><td><code>kaggle shoe-sandal-boot</code></td><td>shoe</td><td class="n">15,000</td><td class="s">Kaggle · intact footwear (capped 600)</td></tr><tr><td><code>JoyCN ai-generated</code></td><td>mixed</td><td class="n">480</td><td class="s">HF · AI-GENERATED, advisory only</td></tr></table>
+<div class="key"><b>The three that mattered most.</b> <code>broken-laptop-parts</code>,
+<code>suitcase-k5v1s</code> and Kaggle's <code>good</code> class finally supply an <b>INTACT</b> class.
+Our previous AI-generated library had only problem categories, which is exactly why it scored the base
+rate on real photographs — a corpus with no negatives can recognise damage but never its absence.</div>
+
+<h2>Product coverage</h2>
+<table><tr><th>product</th><th>damaged examples</th><th>intact examples</th><th>status</th></tr>
+<tr><td>phone</td><td>cracked screens, scratch, stain, oil</td><td class="done">yes (Kaggle good)</td><td class="done">covered</td></tr>
+<tr><td>laptop</td><td>crack, fade, lines, spot</td><td class="done">yes (Normal)</td><td class="done">covered</td></tr>
+<tr><td>luggage</td><td>crack, dent, torn fabric, broken wheel</td><td class="done">yes (suitcase)</td><td class="done">covered</td></tr>
+<tr><td>footwear</td><td>abrasions, discoloration, scars</td><td class="done">yes (15k catalogue)</td><td class="done">covered</td></tr>
+<tr><td>parcel / packaging</td><td>damaged parcels</td><td class="done">yes (parcel_intact)</td><td class="done">covered</td></tr>
+<tr><td>furniture</td><td class="todo">no published version</td><td class="todo">—</td><td class="todo">gap</td></tr>
+<tr><td>watches, handbags, jewellery</td><td class="todo">none</td><td class="todo">—</td><td class="todo">gap</td></tr>
+</table>
+
+<h2>Dispute-type coverage</h2>
+<table><tr><th>group</th><th>count</th><th>what decides it</th><th>status</th></tr>
+<tr><td>Photo-driven (QD-01..04, NR-01)</td><td class="n">5</td><td>gate + severity model</td><td class="done">working</td></tr>
+<tr><td>Document-driven</td><td class="n">18</td><td>OCR + record cross-check</td><td class="part">engine live, not yet scoring-critical</td></tr>
+<tr><td>No evidence rules at all</td><td class="n">13</td><td>rulebook-derived requirements</td><td class="part">14 codes derived, staged</td></tr>
+</table>
+<div class="warn"><b>The number to keep in view:</b> vision reaches <b>5</b> dispute types; documents reach
+<b>18</b>. Most of the night went into the smaller half. The derived evidence matrix is what closes the
+remaining 13, and it comes from the rulebook rather than from us guessing.</div>
+
+<h2>Still open</h2>
+<table><tr><th>item</th><th>state</th></tr>
+<tr><td>Unified damage head across all products</td><td class="part">training now, ~7,500 images</td></tr>
+<tr><td>Document OCR under realistic conditions</td><td class="todo">only tested on clean SVG text layers</td></tr>
+<tr><td>Derived evidence rules promoted to runtime</td><td class="part">staged, awaiting review</td></tr>
+<tr><td>Reason-code corrections (C08→C02 etc.)</td><td class="todo">awaiting mentor confirmation</td></tr>
+<tr><td>Merge to main</td><td class="todo">deliberately held on the branch</td></tr>
+</table>
+</div>

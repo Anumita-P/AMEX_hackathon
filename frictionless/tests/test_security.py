@@ -13,6 +13,8 @@ import tempfile
 from pathlib import Path
 
 import pytest
+
+from app.services.auth import DEMO_PASSWORD
 from fastapi.testclient import TestClient
 
 from app import config, db
@@ -203,7 +205,7 @@ def test_upload_refused_without_key(client):
 
 
 # 11. Login + token-based role scoping (no manual role selection).
-def _login(client, email, password="demo123"):
+def _login(client, email, password=DEMO_PASSWORD):
     return client.post("/api/auth/login", json={"email": email, "password": password})
 
 

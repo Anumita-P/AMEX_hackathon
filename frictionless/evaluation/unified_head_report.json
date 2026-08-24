@@ -1,0 +1,20 @@
+{
+  "n_total": 12481,
+  "n_train": 9959,
+  "n_val": 2522,
+  "binary_accuracy": 0.9655035685963521,
+  "brier": 0.025168126448988914,
+  "severity_accuracy": 0.8560666137985725,
+  "by_product": {
+    "phone": 2226,
+    "laptop": 4638,
+    "luggage": 658,
+    "shoe": 1876,
+    "mixed": 3083
+  },
+  "compare_previous": {
+    "binary_accuracy": 0.9045,
+    "brier": 0.0706,
+    "severity_accuracy": 0.801
+  }
+}

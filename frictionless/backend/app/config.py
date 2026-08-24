@@ -75,7 +75,15 @@ _load_dotenv()
 
 DB_PATH = Path(os.environ.get("DISPUTE_DB", DATA_DIR / "amex_disputes.db"))
 
-AI_MODE = os.environ.get("AI_MODE", "auto").lower()          # auto | real | demo
+# auto   use the real models if their dependencies are installed, else DEMO
+# real    prefer real models, but fall back to DEMO stand-ins if one is missing
+# demo    deterministic offline path, chosen deliberately
+# strict  every model must genuinely load or the app REFUSES TO START.
+#         `real` degrades silently, which is right on a laptop and wrong for a
+#         demonstration or a deployment: the system keeps serving while quietly
+#         answering with something weaker. Use strict whenever anyone is
+#         watching, or anything depends on the answer.
+AI_MODE = os.environ.get("AI_MODE", "auto").lower()   # auto | real | demo | strict
 # Stage pacing for the live pipeline (seconds). Set PIPELINE_FAST=1 in tests.
 FAST = os.environ.get("PIPELINE_FAST", "0") == "1"
 STAGE_DELAY = 0.0 if FAST else float(os.environ.get("STAGE_DELAY", "0.85"))
@@ -111,6 +119,18 @@ def evidence_rules() -> dict:
     if _evidence_rules is None:
         _evidence_rules = _load("evidence_rules.yaml")
     return _evidence_rules
+
+
+def reload_evidence_rules() -> dict:
+    """Drop the cached matrix so a promotion takes effect without a restart.
+
+    The analyst review screen writes evidence_rules.yaml at runtime; without
+    this the process would keep serving the copy it read at boot and the
+    analyst would see their own change ignored.
+    """
+    global _evidence_rules
+    _evidence_rules = None
+    return evidence_rules()
 
 
 def decision_config() -> dict:

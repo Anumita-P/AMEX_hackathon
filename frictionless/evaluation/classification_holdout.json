@@ -1,0 +1,23 @@
+{
+  "_notice": "Held-out classification probe. Hand-written by the grounding workstream to test GENERALISATION: the phrasing deliberately differs from both data/curated_cases.json and the 36 templates in scripts/generate_synthetic.py. Synthetic, no real disputes. Used for validation only - never for tuning.",
+  "cases": [
+    {"true_type": "QD-01", "text": "Opened the carton yesterday and the tablet glass is shattered across one corner. It was fine per the courier but clearly took a knock somewhere. Want my money back."},
+    {"true_type": "QD-01", "text": "My new espresso machine turned up with a big dent in the side panel and the drip tray snapped clean off. Packaging was crushed."},
+    {"true_type": "QD-02", "text": "The jacket in the photos was clearly wool. What turned up is a thin polyester thing that looks nothing like the listing images."},
+    {"true_type": "QD-03", "text": "Ordered the 512GB model in black. They sent a 128GB white one. Box label confirms it is the wrong variant entirely."},
+    {"true_type": "QD-04", "text": "The vacuum will not power on at all. Tried three sockets and a different cable. It is dead straight out of the box."},
+    {"true_type": "NR-01", "text": "Tracking has said out for delivery for nine days. Nothing has turned up at my flat and the building has no record of it."},
+    {"true_type": "NR-02", "text": "I ordered four dining chairs and only two boxes came. The rest of the order is simply absent."},
+    {"true_type": "NR-04", "text": "The courier photo shows a green door with a number 14. I live at 41 and my door is white. It went somewhere else."},
+    {"true_type": "BA-01", "text": "There are two identical 4,200 rupee lines from the same shop, ninety seconds apart. I only ever placed one order."},
+    {"true_type": "BA-02", "text": "Checkout said 1,899 and my statement shows 2,499. Nobody explained the difference."},
+    {"true_type": "BA-04", "text": "They agreed the return in writing on the 3rd and promised the money back within a week. It is the 28th and nothing has landed."},
+    {"true_type": "BA-06", "text": "I ended that subscription in June and have the cancellation email, yet they have taken the fee again in July and August."},
+    {"true_type": "FR-04", "text": "Some online store I have never heard of took 18,000 rupees. I was asleep, my card is in my wallet, and I did not make this purchase."},
+    {"true_type": "FR-06", "text": "There is a line on my statement I simply cannot place. I do not recognise the merchant name at all."},
+    {"true_type": "AR-02", "text": "The restaurant pre-authorised 3,000 for the meal but the final settled figure came through at 5,400. Nobody agreed to that."},
+    {"true_type": "AR-05", "text": "I signed up for the fourteen day free look and cancelled on day ten. They still rolled me onto the annual plan and billed it."},
+    {"true_type": "SP-01", "text": "Paid for a guided walking tour that never ran. The operator did not show up and the group was left standing there."},
+    {"true_type": "SP-03", "text": "Arrived at the hotel with a confirmed booking reference and reception said they had nothing for me and no rooms free."}
+  ]
+}

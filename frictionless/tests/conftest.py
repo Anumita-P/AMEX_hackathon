@@ -20,6 +20,19 @@ os.environ["HF_HUB_OFFLINE"] = "1"
 # (unauthenticated requests get 401); token-based access is covered by
 # dedicated tests in test_security.py.
 os.environ["AUTH_ALLOW_QUERY_ROLES"] = "1"
+# No SMTP in the suite. frictionless/.env carries working Mailtrap credentials
+# and config._load_dotenv picks them up, which would have the tests posting to a
+# real inbox - and waiting on the network to do it.
+os.environ["SMTP_HOST"] = ""
+# The deadline sweep is a background ticker; tests drive intake.advance directly.
+os.environ["DEADLINE_SWEEP_SECONDS"] = "0"
+# frictionless/.env carries a live Gemini key and two-minute demo windows, and
+# config._load_dotenv picks both up. Neither belongs in the suite: the first
+# would put a network call in every document test, the second would have the
+# tests asserting demo timings instead of the shipped policy. Both regimes get
+# their own explicit tests (test_evidence_gate.py) that opt in by setting these.
+os.environ["GEMINI_API_KEY"] = ""
+os.environ["DEMO_DEADLINES"] = "0"
 
 from app import config, db  # noqa: E402
 
@@ -36,6 +49,12 @@ def db_path():
     load_reference_data(conn)
     load_curated(conn)
     load_demo_extensions(conn)
+    conn.close()
+    # Mirror build_db: card members need charges they have not already disputed,
+    # or nothing can exercise self-service filing.
+    from seed_purchases import seed
+    seed(Path(path))
+    conn = db.connect(path)
     from generate_synthetic import generate
     generate(conn, 300)
     conn.close()

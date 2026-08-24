@@ -1,0 +1,288 @@
+<meta charset="utf-8">
+<title>Where the Rules Come From</title>
+<style>
+  :root{--ink:#0f172a;--ink-2:#334155;--ink-3:#64748b;--ink-4:#94a3b8;
+    --line:#e2e8f0;--bg:#fff;--bg-2:#f8fafc;--bg-3:#f1f5f9;
+    --good:#047857;--good-bg:#d1fae5;--warn:#b45309;--warn-bg:#fef3c7;
+    --bad:#b91c1c;--bad-bg:#fee2e2;--accent:#1d4ed8;}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+    --ink:#e2e8f0;--ink-2:#cbd5e1;--ink-3:#94a3b8;--ink-4:#64748b;
+    --line:#1e293b;--bg:#0b1120;--bg-2:#0f172a;--bg-3:#1e293b;
+    --good:#6ee7b7;--good-bg:#064e3b;--warn:#fcd34d;--warn-bg:#78350f;
+    --bad:#fca5a5;--bad-bg:#7f1d1d;--accent:#93c5fd;}}
+  :root[data-theme="dark"]{--ink:#e2e8f0;--ink-2:#cbd5e1;--ink-3:#94a3b8;--ink-4:#64748b;
+    --line:#1e293b;--bg:#0b1120;--bg-2:#0f172a;--bg-3:#1e293b;
+    --good:#6ee7b7;--good-bg:#064e3b;--warn:#fcd34d;--warn-bg:#78350f;
+    --bad:#fca5a5;--bad-bg:#7f1d1d;--accent:#93c5fd;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:17px/1.72 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased}
+  .wrap{max-width:900px;margin:0 auto;padding:48px 24px 96px}
+  h1{font-size:2.2rem;line-height:1.2;letter-spacing:-.02em;margin:0 0 12px}
+  h2{font-size:1.45rem;margin:60px 0 8px;padding-top:22px;border-top:2px solid var(--line)}
+  h3{font-size:1.1rem;margin:32px 0 8px}
+  p{margin:12px 0}
+  .lede{font-size:1.14rem;color:var(--ink-2)}
+  .meta{color:var(--ink-3);font-size:.9rem}
+  code{background:var(--bg-3);padding:1px 5px;border-radius:4px;
+    font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em}
+  pre{background:var(--bg-2);border:1px solid var(--line);border-left:3px solid var(--accent);
+    border-radius:8px;padding:16px 18px;overflow-x:auto;font-size:.85rem;line-height:1.6}
+  pre code{background:none;padding:0}
+  .card{background:var(--bg-2);border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin:20px 0}
+  .card h3{margin-top:0}
+  .note{border-left:3px solid var(--accent);background:var(--bg-2);padding:14px 18px;
+    border-radius:0 8px 8px 0;margin:20px 0}
+  .warn{border-left:3px solid var(--warn);background:var(--warn-bg);padding:14px 18px;
+    border-radius:0 8px 8px 0;margin:20px 0;color:var(--ink)}
+  .good{border-left:3px solid var(--good);background:var(--good-bg);padding:14px 18px;
+    border-radius:0 8px 8px 0;margin:20px 0;color:var(--ink)}
+  table{width:100%;border-collapse:collapse;margin:18px 0;font-size:.92rem}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--ink-3);font-weight:600;font-size:.78rem;text-transform:uppercase;letter-spacing:.05em}
+  .tblwrap{overflow-x:auto}
+  ul,ol{padding-left:22px}li{margin:7px 0}
+  .kicker{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);font-weight:700}
+  .pipe{display:flex;flex-direction:column;gap:0;margin:22px 0}
+  .stage{display:flex;gap:14px;align-items:flex-start;padding:14px 0;border-bottom:1px dashed var(--line)}
+  .stage:last-child{border-bottom:none}
+  .stage .n{flex:0 0 30px;height:30px;border-radius:50%;background:var(--accent);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.85rem}
+  .stage .b{flex:1}
+  .stage .t{font-weight:650;margin-bottom:2px}
+  .stage .d{font-size:.94rem;color:var(--ink-2)}
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.75rem;font-weight:600}
+  .pill.g{background:var(--good-bg);color:var(--good)}
+  .pill.w{background:var(--warn-bg);color:var(--warn)}
+  .pill.r{background:var(--bad-bg);color:var(--bad)}
+  a{color:var(--accent)}
+</style>
+
+<div class="wrap">
+
+<div class="kicker">Frictionless · Technical explainer</div>
+<h1>Where the rules come from</h1>
+<p class="lede">How this system reads American Express's published regulations,
+how it cites them in a decision, and what the <b>Rulebook Review</b> button on
+the analyst dashboard actually does — including why it deliberately stops one
+step short of updating anything.</p>
+<p class="meta">Generated 24 August 2026 · every figure and quotation below taken
+from the running index</p>
+
+<h2>1. The problem it solves</h2>
+
+<p>A dispute engine makes two kinds of claim about the rules:</p>
+
+<ul>
+  <li><b>"This dispute requires these documents."</b> — the evidence matrix</li>
+  <li><b>"This is decided under this rule."</b> — the citation in the explanation</li>
+</ul>
+
+<p>Both were originally answered the same way: <em>somebody typed it</em>. Six
+lines of hand-written rule text and a hand-built requirements table. Nothing
+said where any of it came from, nobody could check it, and if Amex changed a
+rule tomorrow nothing in the system would notice.</p>
+
+<p>A merchant who loses ₹75,000 is entitled to ask <em>on what basis</em>. "Our
+config file says so" is not an answer a payments company can give.</p>
+
+<h2>2. How the corpus is built</h2>
+
+<div class="pipe">
+  <div class="stage"><div class="n">1</div><div class="b">
+    <div class="t">Fetch — <code>scripts/fetch_rules.py</code></div>
+    <div class="d">Downloads each published document listed in
+    <code>configuration/rule_sources.yaml</code>. Records the <b>SHA-256 of the
+    exact bytes</b> and the time of retrieval. The PDFs themselves are not kept:
+    they are publicly published but not ours to redistribute, and a hash plus a
+    URL is enough for anyone to reproduce and verify.</div></div></div>
+
+  <div class="stage"><div class="n">2</div><div class="b">
+    <div class="t">Extract</div>
+    <div class="d">Text is pulled out with its page numbers and section headings
+    intact. A citation without a page is not a citation.</div></div></div>
+
+  <div class="stage"><div class="n">3</div><div class="b">
+    <div class="t">Chunk and index — <code>scripts/build_rule_index.py</code></div>
+    <div class="d">Split into passages, each carrying its source id, section,
+    page, effective date and the document hash. Retrieval is <b>BM25</b> — term
+    matching, not embeddings.</div></div></div>
+
+  <div class="stage"><div class="n">4</div><div class="b">
+    <div class="t">Promote</div>
+    <div class="d">Everything lands as <code>status: staging</code>. A human
+    promotes a source before the decision path can quote it. Scraped text must
+    not flow straight into a money decision.</div></div></div>
+</div>
+
+<p>Currently in force: <b>403 active passages</b> across the Amex Merchant
+Regulations (International, April 2026), the Merchant Operating Guide, and the
+RBI Master Direction on cards.</p>
+
+<div class="note">
+<b>Why BM25 and not embeddings?</b> Regulations are keyword-dense and precise —
+"Chargeback Reversal", "ISO 4554", "Table 5-14". Term matching finds the right
+clause and, more importantly, <b>the reason it matched is visible</b>. A vector
+similarity score cannot be explained to a merchant. The retrieval is also
+filtered by jurisdiction and by the edition <em>in force on the transaction
+date</em>, so a case from March is not decided under an April rule.
+</div>
+
+<h2>3. What retrieval is used for at decision time</h2>
+
+<h3>a. Citing the governing rule</h3>
+<p>When the engine explains a decision it retrieves the passage that governs
+that dispute type and quotes it with section, page and hash. Real output from
+the running index:</p>
+
+<div class="tblwrap">
+<table>
+  <tr><th>Dispute</th><th>Retrieved passage</th><th>Page</th></tr>
+  <tr><td>QD-01 damaged</td><td>Table 5-14: Goods/Services damaged or defective (ISO 4553 / C32)</td><td>49</td></tr>
+  <tr><td>NR-01 not received</td><td>Table 5-10: Goods/Services not received or only partially received (ISO 4554 / C08)</td><td>47</td></tr>
+  <tr><td>BA-01 duplicate</td><td>Table 5-30: Multiple Processing (ISO 4512) / Duplicate Transaction (P08)</td><td>56</td></tr>
+  <tr><td>FR card-not-present</td><td>Table 5-20: Card Not Present (ISO 4540 / F29)</td><td>52</td></tr>
+  <tr><td>AR-03 no authorisation</td><td>Table 5-4: Invalid Authorisation (ISO 4521) / No valid authorisation (A02)</td><td>44</td></tr>
+</table>
+</div>
+
+<div class="good">
+<b>This is also how the reason-code audit was proved.</b> Notice that the
+retrieved text <em>states the ISO codes itself</em> — and they match the
+corrected mapping exactly. The shipped config had all five non-receipt types
+filed under 4553 "Not As Described"; the rulebook says non-receipt is <b>4554</b>,
+in its own words, on page 47. The rulebook is an independent witness against
+our own configuration, which is precisely what it is for.
+</div>
+
+<h3>b. Retrieving the merchant's deadline</h3>
+<p>The merchant's response window is a <em>rule</em>, not a product decision,
+and it is not one number. §5.5a says twenty days; §5.5c cuts it to <b>ten for
+India</b>; §5.5b five for Argentina. The code was hard-coding 20 — wrong by a
+factor of two for this deployment, and wrong in the direction that costs the
+card member their money. It is now retrieved per dispute, and the clause that
+set it travels with it.</p>
+
+<h2>4. What the Rulebook Review button does</h2>
+
+<p>Every AU reason code in the Merchant Regulations carries two published lists,
+under headings that map exactly onto the two parties in a dispute:</p>
+
+<pre><code>"Information provided with the Chargeback"           →  the card member's burden
+"Support required to request a Chargeback Reversal"  →  the merchant's burden</code></pre>
+
+<p>That is the same content <code>evidence_rules.yaml</code> encodes by hand.
+The button compares the two.</p>
+
+<div class="pipe">
+  <div class="stage"><div class="n">1</div><div class="b">
+    <div class="t">Check the rulebook — <code>POST /api/rules/refresh</code></div>
+    <div class="d">Re-reads the corpus and re-extracts both lists per code into
+    <code>evidence_rules_derived.yaml</code>. <b>Changes nothing in the running
+    system.</b> That file is never read at decision time.</div></div></div>
+
+  <div class="stage"><div class="n">2</div><div class="b">
+    <div class="t">Translate the codes</div>
+    <div class="d">The regulations print <b>US alphanumeric</b> codes (C32, C08);
+    this deployment emits <b>AU numeric</b> (4553, 4554). Without a translation
+    the two cannot be joined at all. The table is cross-checked against the ISO
+    code the document prints beside each US code — an independent witness.
+    <b>All 14 agree.</b></div></div></div>
+
+  <div class="stage"><div class="n">3</div><div class="b">
+    <div class="t">Align the wording to our items</div>
+    <div class="d">The rulebook says <em>"Proof that the Goods or Services were
+    delivered to the address specified by the Cardmember"</em>. Our config says
+    <code>delivery_confirmation</code>. Deciding those are the same thing is a
+    judgement about meaning, so a model makes it — over the <b>actual item
+    vocabulary read from the live config</b>. It may only pick a name that
+    already exists, or flag one as new.</div></div></div>
+
+  <div class="stage"><div class="n">4</div><div class="b">
+    <div class="t">Show the difference — <code>GET /api/rules/review</code></div>
+    <div class="d">Per dispute type: what the rulebook asks for that we do not,
+    what we already require, and what we require that this extraction did not
+    find. Every row carries its citation and a match confidence.</div></div></div>
+
+  <div class="stage"><div class="n">5</div><div class="b">
+    <div class="t">A human ticks the rows — <code>POST /api/rules/promote</code></div>
+    <div class="d">Only ticked rows are written, each stamped with
+    <code>derived_from</code>, <code>source_sha256</code> and
+    <code>promoted_by</code>. Every promotion is an audited governance action.</div></div></div>
+</div>
+
+<p>Across the taxonomy it currently finds <b>29 types</b> with a derived
+counterpart and <b>185 requirements the rulebook asks for that we do not</b> —
+including, on QD-01, <em>"Show that an attempt was made by the Merchant to
+repair or replace damaged or defective Goods"</em>, a real Amex requirement the
+matrix has never had.</p>
+
+<h2>5. Why it stops one step short</h2>
+
+<p>The obvious version of this button fetches the rulebook and updates
+<code>evidence_rules.yaml</code> in one click. It is not built that way, and the
+reason is in the current extraction:</p>
+
+<pre><code>code    cardmember  merchant   title
+C32              4         0   Goods/Services damaged or defective
+C31              3         7   Goods/Services not as described
+C08              3         7   Goods/Services not received</code></pre>
+
+<div class="warn">
+<b>C32 is damaged goods — the primary demo case — and the parser extracted
+ZERO merchant requirements for it.</b> Not "the rulebook asks for none". The
+parser lost the section.
+<p style="margin-bottom:0">Applied unreviewed, QD-01 would stop asking the
+merchant for a QC record. The merchant would be asked for nothing, would owe
+nothing, would discharge their burden <em>by default</em> — and every damage
+dispute would sail through to auto-approve. With a green test suite, because
+the tests check that config <em>loads</em>, not that it is <em>right</em>.</p>
+</div>
+
+<p>The same file also shows <code>"T ransaction"</code> 42 times — broken
+ligatures from PDF extraction. The parse is good. It is not perfect. Good enough
+to <b>propose</b>; not good enough to <b>decide</b> unattended.</p>
+
+<p>So two safeguards are built in:</p>
+<ul>
+  <li>An empty party list is reported as a <b>parser gap</b>, in those words.</li>
+  <li>Requirements in force but absent from the extraction are shown for a human
+  to look at and are <b>never proposed for removal</b>. Absence from an
+  incomplete parse is not evidence of absence.</li>
+</ul>
+
+<h2>6. The idea in one sentence</h2>
+
+<div class="good" style="font-size:1.06rem">
+<b>Retrieval derives; a human approves; the runtime reads static config.</b>
+<p style="margin-bottom:0">Requirements decide whether a dispute can
+auto-resolve, so they must not shift because a regex behaved differently on a
+re-run. What changes is that every requirement can now say <em>why</em> it
+exists — "we require this because Table 5-14, page 49" rather than "because
+someone typed it".</p>
+</div>
+
+<p>It is worth being blunt about the alternative framing. "Our requirements are
+fetched live by RAG" sounds stronger until someone who has worked in payments
+asks the obvious question: <em>what happens when the parser is wrong?</em> The
+answer here is a diff screen, a named human, an audit entry — and a real case
+where the parser dropped a requirement and the reviewer caught it.</p>
+
+<h3>Where the pieces live</h3>
+<div class="tblwrap">
+<table>
+  <tr><th>Concern</th><th>File</th></tr>
+  <tr><td>Which documents to fetch</td><td><code>configuration/rule_sources.yaml</code></td></tr>
+  <tr><td>Fetch + hash + stage</td><td><code>scripts/fetch_rules.py</code></td></tr>
+  <tr><td>Chunk + index</td><td><code>scripts/build_rule_index.py</code></td></tr>
+  <tr><td>Retrieval at decision time</td><td><code>backend/app/rag/</code>, <code>engines/reasoning.py</code></td></tr>
+  <tr><td>Deadline retrieval</td><td><code>backend/app/engines/deadlines.py</code></td></tr>
+  <tr><td>Derive requirements</td><td><code>scripts/derive_evidence_rules.py</code></td></tr>
+  <tr><td>US ↔ AU code translation</td><td><code>backend/app/rules/code_translation.py</code></td></tr>
+  <tr><td>Diff and promote</td><td><code>backend/app/rules/requirement_review.py</code></td></tr>
+  <tr><td>The screen</td><td><code>frontend/src/pages/RulesReview.tsx</code> → <code>/analyst/rules</code></td></tr>
+</table>
+</div>
+
+</div>

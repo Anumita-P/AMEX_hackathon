@@ -5,7 +5,7 @@ def test_qd_burden_on_merchant():
     b = burden.for_category("QD")
     assert b["bearer"] == "Merchant"
     assert "undamaged" in b["obligation"]
-    assert b["rule"] == "AMEX-C32"
+    assert b["rule"] == "AMEX-4553-R2"
 
 
 def test_nr_burden_delivery_proof():

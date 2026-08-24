@@ -74,7 +74,7 @@ def counterfactual(case_id: str, actor: Actor = Depends(resolve_actor)):
     rows = bundle["evidence"]
     for r in rows:
         r["ai"] = r.get("ai_analysis")
-    required = evidence_engine.required_for(d["internal_type"])
+    required = evidence_engine.required_for(d["internal_type"], as_of=d.get("filed_at"))
     collection = evidence_engine.collect(required, rows)
     scored = scoring.score_all(rows)
     integ = {"suspicion_score": d["integrity_score"] or 0.0, "flag": bool(d["integrity_flag"]),

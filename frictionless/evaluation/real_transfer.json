@@ -1,0 +1,126 @@
+{
+  "results": {
+    "knn": {
+      "tp": 408,
+      "n": 638
+    },
+    "zeroshot": {
+      "tp": 476,
+      "n": 638
+    },
+    "head": {
+      "tp": 560,
+      "n": 638
+    }
+  },
+  "knn_categories": {
+    "bent_lead": {
+      "missing_parts": 2
+    },
+    "crack": {
+      "damaged_phone_screen": 45,
+      "quality_issue": 3,
+      "damaged_electronics": 2
+    },
+    "cut_lead": {
+      "missing_parts": 2
+    },
+    "damaged_case": {
+      "missing_parts": 2
+    },
+    "dead_pixel": {
+      "damaged_phone_screen": 38,
+      "missing_parts": 2,
+      "wrong_item": 7,
+      "damaged_electronics": 2,
+      "quality_issue": 1
+    },
+    "good": {
+      "missing_parts": 71,
+      "damaged_product": 24,
+      "fragile_broken": 8,
+      "quality_issue": 1,
+      "package_damage": 1,
+      "damaged_electronics": 26
+    },
+    "laptop_crack": {
+      "damaged_phone_screen": 3,
+      "damaged_electronics": 13
+    },
+    "laptop_fade": {
+      "damaged_electronics": 24,
+      "quality_issue": 1,
+      "damaged_product": 1,
+      "damaged_phone_screen": 2
+    },
+    "laptop_lines": {
+      "damaged_electronics": 23,
+      "damaged_phone_screen": 3
+    },
+    "laptop_spot": {
+      "damaged_electronics": 15,
+      "damaged_phone_screen": 3
+    },
+    "line_defect": {
+      "damaged_phone_screen": 42,
+      "missing_parts": 3,
+      "damaged_electronics": 2,
+      "wrong_item": 3
+    },
+    "misplaced": {
+      "damaged_product": 2
+    },
+    "parcel_damaged": {
+      "package_damage": 52,
+      "damaged_product": 8,
+      "supplement_spill": 9,
+      "missing_parts": 15,
+      "damaged_phone_screen": 2,
+      "fragile_broken": 6,
+      "wrong_item": 3,
+      "skin_allergy": 1,
+      "quality_issue": 3,
+      "measurement_mismatch": 1
+    },
+    "parcel_intact": {
+      "fragile_broken": 16,
+      "missing_parts": 48,
+      "damaged_phone_screen": 2,
+      "package_damage": 18,
+      "wrong_item": 3,
+      "supplement_spill": 3,
+      "damaged_electronics": 1,
+      "measurement_mismatch": 2,
+      "quality_issue": 2,
+      "damaged_product": 3,
+      "fake_logistics_screenshot": 1
+    },
+    "scratch": {
+      "damaged_phone_screen": 44,
+      "missing_parts": 3,
+      "quality_issue": 2,
+      "damaged_electronics": 1
+    },
+    "wood_color": {
+      "quality_issue": 2
+    },
+    "wood_combined": {
+      "quality_issue": 1,
+      "package_damage": 1
+    },
+    "wood_hole": {
+      "damaged_product": 1,
+      "missing_parts": 1
+    },
+    "wood_liquid": {
+      "quality_issue": 1,
+      "fragile_broken": 1
+    },
+    "wood_scratch": {
+      "damaged_product": 3,
+      "quality_issue": 1
+    }
+  },
+  "total": 638,
+  "base_rate_damaged": 408
+}

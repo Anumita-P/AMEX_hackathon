@@ -1,0 +1,128 @@
+# ============================================================================
+# RULE SOURCE REGISTRY
+#
+# Every authority the reasoning layer may cite. Adding a jurisdiction is an
+# edit here, not a code change - the same claim the original architecture made
+# about network reason codes, now true for the governing rules as well.
+#
+# LICENSING / STORAGE POLICY
+#   These are publicly published documents, but they are not ours to
+#   redistribute. The fetcher therefore stores:
+#       - the source URL, the SHA-256 of the retrieved bytes, and the fetch time
+#       - extracted text CHUNKS with citation paths
+#   and NOT the original PDFs. `corpus/rules/` is git-ignored. Anyone can
+#   reproduce the corpus by re-running the fetcher against the same URLs.
+#
+# POINT-IN-TIME POLICY
+#   A dispute is judged under the rules in force on its TRANSACTION date, not
+#   today's. Every version carries effective_from / effective_to, and retrieval
+#   filters on the transaction timestamp. Amex publishes twice a year (April and
+#   October), which makes this concrete rather than theoretical.
+#
+# GOVERNANCE
+#   Fetched versions land as status: staging. Nothing influences a decision
+#   until a human promotes it to active. Scraped text must never flow straight
+#   into a money decision.
+# ============================================================================
+version: "1.0"
+
+defaults:
+  status: staging
+  refresh_days: 30
+
+sources:
+  # ---------------- NETWORK RULES (American Express) ---------------------
+  - id: amex-merchant-regs-intl-2026-04
+    publisher: American Express
+    title: "Merchant Regulations - International, April 2026"
+    url: https://www.americanexpress.com/content/dam/amex/us/merchant/new-merchant-regulations/Regs_EN.pdf
+    kind: network_rules
+    network: AMEX
+    jurisdiction: INTL
+    effective_from: "2026-04-01"
+    effective_to: null
+    cadence: "twice yearly (April / October)"
+    authority: primary
+
+  # VERIFIED BY FETCH, 2026-08-21: the .../new-merchant-regulations/Regs_EN_AU.pdf
+  # path returns byte-identical content to Regs_EN.pdf (sha256 9cbd0d84...).
+  # Amex serves the CURRENT edition at both paths; the AU suffix does not select
+  # an earlier one. The entry that claimed to be the October 2025 edition has
+  # been removed rather than left to look like a second version, and the
+  # genuinely older Merchant Reference Guide below is used instead.
+  # The fetcher de-duplicates by hash, so this was caught automatically.
+
+  - id: amex-merchant-ref-guide-2020-10
+    publisher: American Express
+    title: "Merchant Reference Guide - U.S., October 2020"
+    url: https://www.americanexpress.com/content/dam/amex/us/merchant/merchant-channel/USA_RefGuide_Oct2020-FINAL.pdf
+    kind: network_rules
+    network: AMEX
+    jurisdiction: US
+    effective_from: "2020-10-01"
+    effective_to: "2026-04-01"
+    authority: primary
+    note: >
+      A genuinely superseded edition, kept on purpose. A dispute on a 2021
+      transaction must be cited against the rules in force then, not against
+      today's. This is the pair that makes point-in-time retrieval testable.
+
+  - id: amex-merchant-operating-guide
+    publisher: American Express
+    title: "Merchant Operating Guide (OptBlue)"
+    url: https://icm.aexp-static.com/content/dam/gms/en_us/optblue/us-mog.pdf
+    kind: network_rules
+    network: AMEX
+    jurisdiction: US
+    effective_from: "2020-10-01"
+    effective_to: null
+    authority: primary
+
+  # ---------------- REGULATOR (India - matches the demo's INR cases) -----
+  - id: rbi-md-cards-2022
+    publisher: Reserve Bank of India
+    title: "Master Direction - Credit Card and Debit Card - Issuance and Conduct Directions, 2022"
+    reference: "RBI/2022-23/92 DoR.AUT.REC.No.27/24.01.041/2022-23"
+    url: https://www.phdcci.in/wp-content/uploads/2022/04/Master-Direction-%E2%80%93-Credit-Card-and-Debit-Card-%E2%80%93-Issuance-2022.pdf
+    canonical_url: https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12300
+    kind: regulation
+    jurisdiction: IN
+    effective_from: "2022-07-01"
+    effective_to: null
+    authority: primary
+    covers: [BA, AR]
+    note: >
+      rbi.org.in serves this through an ASPX viewer with no stable document API.
+      A mirrored PDF is used for extraction; canonical_url is always what gets
+      cited to the user. Verify the mirror hash against the RBI copy before
+      promoting this source to active.
+
+  # ---------------- MERCHANT (per-merchant, from our own records) --------
+  - id: merchant-policies
+    publisher: "merchant (via the policies table)"
+    title: "Merchant return, refund and warranty policies"
+    url: null
+    kind: merchant_policy
+    jurisdiction: ANY
+    effective_from: null
+    effective_to: null
+    authority: contractual
+    note: >
+      Not fetched. Read from the `policies` table at index time, one chunk per
+      merchant policy, so a decision can cite the specific clause the merchant
+      itself published rather than a hand-set supports_claim boolean.
+
+  # ---------------- INTERNAL (existing synthetic KB) ---------------------
+  - id: internal-rules-kb
+    publisher: Frictionless (synthetic)
+    title: "Internal rule knowledge base"
+    url: null
+    kind: internal
+    jurisdiction: ANY
+    effective_from: null
+    effective_to: null
+    authority: synthetic
+    note: >
+      configuration/rules_kb.yaml - eight hand-written demo rules. Kept as the
+      offline fallback so the system still cites something when no external
+      corpus is present, and clearly labelled synthetic wherever it is shown.

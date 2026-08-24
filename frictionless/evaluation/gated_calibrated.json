@@ -1,0 +1,476 @@
+{
+  "requested_mode": "real",
+  "effective": {
+    "requested_mode": "real",
+    "effective_mode": "real",
+    "classification_backend": "BART-large-MNLI (zero-shot)",
+    "vision_backend": "CLIP ViT-L/14 + BLIP-2",
+    "torch_installed": true,
+    "transformers_installed": true,
+    "gpu": {
+      "cuda_available": false,
+      "gpu_name": null,
+      "vram_gb": null,
+      "source": "none"
+    },
+    "offline_first": true,
+    "external_api_dependency": false
+  },
+  "classification_backend": {
+    "model": "deberta-v3-large-zeroshot-v2.0 (grounded prompt, margin-calibrated)",
+    "mode": "real"
+  },
+  "vision_backend": {
+    "product_verification": {
+      "model": "CLIP ViT-L/14",
+      "checkpoint": "openai/clip-vit-large-patch14",
+      "mode": "real"
+    },
+    "damage_assessment": {
+      "model": "CLIP damage head (trained, calibrated)",
+      "checkpoint": "damage_head.joblib",
+      "mode": "real"
+    },
+    "stages": {
+      "A": {
+        "name": "Product Verification",
+        "model": "CLIP ViT-L/14",
+        "checkpoint": "openai/clip-vit-large-patch14",
+        "mode": "real"
+      },
+      "B": {
+        "name": "Damage Assessment",
+        "model": "CLIP damage head (trained, calibrated)",
+        "checkpoint": "damage_head.joblib",
+        "mode": "real"
+      }
+    },
+    "product_verification_model": "CLIP ViT-L/14",
+    "damage_assessment_model": "CLIP damage head (trained, calibrated)",
+    "mode": "real"
+  },
+  "cases": [
+    {
+      "ground_truth_type": "QD-01",
+      "fair_outcome": "CARD_MEMBER",
+      "type_correct": false,
+      "outcome_correct": false,
+      "case_no": "D-2026-07821",
+      "demo_key": "rahul-damaged-laptop",
+      "internal_type": "QD-04",
+      "classification_confidence": 0.548,
+      "classification_mode": "real",
+      "score": 0.388,
+      "action": "REQUEST_MORE_EVIDENCE",
+      "raw_action": "REQUEST_MORE_EVIDENCE",
+      "confidence": 0.62,
+      "refund_amount": null,
+      "contributions": {
+        "product_condition": 0.2213,
+        "merchant_documentation": -0.09,
+        "delivery_proof": 0.02,
+        "return_policy": 0.12,
+        "customer_evidence": 0.1165
+      },
+      "signals": {
+        "product_condition": 0.738,
+        "merchant_documentation": -0.45,
+        "delivery_proof": 0.2,
+        "return_policy": 0.6,
+        "customer_evidence": 0.583
+      },
+      "completeness": 0.9,
+      "missing_critical": [],
+      "integrity_flag": false,
+      "images": [
+        {
+          "title": "Customer damage photograph",
+          "similarity": 0.493,
+          "image_similarity": 0.693,
+          "text_similarity": 0.194,
+          "threshold": 0.35,
+          "match": true,
+          "damaged": true,
+          "severity": "severe",
+          "severity_score": 0.9,
+          "damage_confidence": 0.85,
+          "stage_a": {
+            "model": "CLIP ViT-L/14",
+            "checkpoint": "openai/clip-vit-large-patch14",
+            "mode": "real"
+          },
+          "stage_b": {
+            "model": "CLIP damage head (trained, calibrated)",
+            "checkpoint": "damage_head.joblib",
+            "mode": "real"
+          }
+        },
+        {
+          "title": "Merchant packaging photograph",
+          "similarity": 0.47,
+          "image_similarity": 0.684,
+          "text_similarity": 0.15,
+          "threshold": 0.35,
+          "match": true,
+          "damaged": true,
+          "severity": "moderate",
+          "severity_score": 0.66,
+          "damage_confidence": 0.163,
+          "stage_a": {
+            "model": "CLIP ViT-L/14",
+            "checkpoint": "openai/clip-vit-large-patch14",
+            "mode": "real"
+          },
+          "stage_b": {
+            "model": "CLIP damage head (trained, calibrated)",
+            "checkpoint": "damage_head.joblib",
+            "mode": "real"
+          }
+        }
+      ]
+    },
+    {
+      "ground_truth_type": "NR-01",
+      "fair_outcome": "MERCHANT",
+      "type_correct": true,
+      "outcome_correct": true,
+      "case_no": "D-2026-07834",
+      "demo_key": "arjun-item-not-received",
+      "internal_type": "NR-01",
+      "classification_confidence": 0.822,
+      "classification_mode": "real",
+      "score": -0.751,
+      "action": "AUTO_DENY",
+      "raw_action": "AUTO_DENY",
+      "confidence": 0.886,
+      "refund_amount": null,
+      "contributions": {
+        "delivery_proof": -0.35,
+        "merchant_documentation": -0.18,
+        "customer_evidence": -0.081,
+        "transaction_context": -0.14
+      },
+      "signals": {
+        "delivery_proof": -1.0,
+        "merchant_documentation": -0.9,
+        "customer_evidence": -0.324,
+        "transaction_context": -0.7
+      },
+      "completeness": 1.0,
+      "missing_critical": [],
+      "integrity_flag": false,
+      "images": [
+        {
+          "title": "Geo-tagged delivery photograph",
+          "similarity": 0.043,
+          "image_similarity": 0.0,
+          "text_similarity": 0.107,
+          "threshold": 0.35,
+          "match": false,
+          "damaged": null,
+          "severity": "unknown",
+          "severity_score": 0.0,
+          "damage_confidence": 0.993,
+          "stage_a": {
+            "model": "CLIP ViT-L/14",
+            "checkpoint": "openai/clip-vit-large-patch14",
+            "mode": "real"
+          },
+          "stage_b": {
+            "model": "CLIP damage head (trained, calibrated)",
+            "checkpoint": "damage_head.joblib",
+            "mode": "real"
+          }
+        }
+      ]
+    },
+    {
+      "ground_truth_type": "BA-01",
+      "fair_outcome": "CARD_MEMBER",
+      "type_correct": true,
+      "outcome_correct": true,
+      "case_no": "D-2026-07840",
+      "demo_key": "priya-duplicate-charge",
+      "internal_type": "BA-01",
+      "classification_confidence": 0.894,
+      "classification_mode": "real",
+      "score": 0.77,
+      "action": "AUTO_APPROVE",
+      "raw_action": "AUTO_APPROVE",
+      "confidence": 0.881,
+      "refund_amount": 4999,
+      "contributions": {
+        "transaction_pattern": 0.38,
+        "merchant_documentation": 0.1,
+        "network_records": 0.2,
+        "customer_evidence": 0.09
+      },
+      "signals": {
+        "transaction_pattern": 0.95,
+        "merchant_documentation": 0.5,
+        "network_records": 0.8,
+        "customer_evidence": 0.6
+      },
+      "completeness": 0.92,
+      "missing_critical": [],
+      "integrity_flag": false,
+      "images": []
+    },
+    {
+      "ground_truth_type": "BA-04",
+      "fair_outcome": "CARD_MEMBER_AFTER_PROOF",
+      "type_correct": true,
+      "outcome_correct": true,
+      "case_no": "D-2026-07852",
+      "demo_key": "meera-refund-missing",
+      "internal_type": "BA-04",
+      "classification_confidence": 0.994,
+      "classification_mode": "real",
+      "score": 0.385,
+      "action": "REQUEST_MORE_EVIDENCE",
+      "raw_action": "REQUEST_MORE_EVIDENCE",
+      "confidence": 0.62,
+      "refund_amount": null,
+      "contributions": {
+        "transaction_pattern": 0.08,
+        "merchant_documentation": 0.14,
+        "network_records": 0.075,
+        "customer_evidence": 0.09
+      },
+      "signals": {
+        "transaction_pattern": 0.2,
+        "merchant_documentation": 0.7,
+        "network_records": 0.3,
+        "customer_evidence": 0.6
+      },
+      "completeness": 1.0,
+      "missing_critical": [],
+      "integrity_flag": false,
+      "images": []
+    },
+    {
+      "ground_truth_type": "FR-06",
+      "fair_outcome": "HUMAN_REVIEW",
+      "type_correct": true,
+      "outcome_correct": true,
+      "case_no": "D-2026-07860",
+      "demo_key": "kabir-unrecognized-transaction",
+      "internal_type": "FR-06",
+      "classification_confidence": 0.872,
+      "classification_mode": "real",
+      "score": 0.47,
+      "action": "ESCALATE_TO_ANALYST",
+      "raw_action": "AUTO_APPROVE",
+      "confidence": 0.595,
+      "refund_amount": null,
+      "contributions": {
+        "authentication_context": 0.245,
+        "device_location_context": 0.18,
+        "spending_pattern": 0.045,
+        "merchant_documentation": 0.0
+      },
+      "signals": {
+        "authentication_context": 0.7,
+        "device_location_context": 0.6,
+        "spending_pattern": 0.3,
+        "merchant_documentation": 0.0
+      },
+      "completeness": 0.933,
+      "missing_critical": [],
+      "integrity_flag": true,
+      "images": []
+    },
+    {
+      "ground_truth_type": "QD-03",
+      "fair_outcome": "CARD_MEMBER",
+      "type_correct": true,
+      "outcome_correct": true,
+      "case_no": "D-2026-07867",
+      "demo_key": "sara-wrong-product",
+      "internal_type": "QD-03",
+      "classification_confidence": 0.833,
+      "classification_mode": "real",
+      "score": 0.672,
+      "action": "AUTO_APPROVE",
+      "raw_action": "AUTO_APPROVE",
+      "confidence": 0.886,
+      "refund_amount": 21999,
+      "contributions": {
+        "product_condition": 0.255,
+        "merchant_documentation": 0.14,
+        "delivery_proof": 0.02,
+        "return_policy": 0.15,
+        "customer_evidence": 0.1065
+      },
+      "signals": {
+        "product_condition": 0.85,
+        "merchant_documentation": 0.7,
+        "delivery_proof": 0.2,
+        "return_policy": 0.75,
+        "customer_evidence": 0.532
+      },
+      "completeness": 1.0,
+      "missing_critical": [],
+      "integrity_flag": false,
+      "images": [
+        {
+          "title": "Photo of received headphones",
+          "similarity": 0.51,
+          "image_similarity": 0.713,
+          "text_similarity": 0.206,
+          "threshold": 0.35,
+          "match": true,
+          "damaged": true,
+          "severity": "moderate",
+          "severity_score": 0.66,
+          "damage_confidence": 0.24,
+          "stage_a": {
+            "model": "CLIP ViT-L/14",
+            "checkpoint": "openai/clip-vit-large-patch14",
+            "mode": "real"
+          },
+          "stage_b": {
+            "model": "CLIP damage head (trained, calibrated)",
+            "checkpoint": "damage_head.joblib",
+            "mode": "real"
+          }
+        },
+        {
+          "title": "Packaging SKU label close-up",
+          "similarity": 0.321,
+          "image_similarity": 0.462,
+          "text_similarity": 0.11,
+          "threshold": 0.35,
+          "match": true,
+          "damaged": null,
+          "severity": "unknown",
+          "severity_score": 0.0,
+          "damage_confidence": 0.991,
+          "stage_a": {
+            "model": "CLIP ViT-L/14",
+            "checkpoint": "openai/clip-vit-large-patch14",
+            "mode": "real"
+          },
+          "stage_b": {
+            "model": "CLIP damage head (trained, calibrated)",
+            "checkpoint": "damage_head.joblib",
+            "mode": "real"
+          }
+        }
+      ]
+    },
+    {
+      "ground_truth_type": "SP-01",
+      "fair_outcome": "HUMAN_REVIEW",
+      "type_correct": true,
+      "outcome_correct": true,
+      "case_no": "D-2026-07875",
+      "demo_key": "aditi-service-not-provided",
+      "internal_type": "SP-01",
+      "classification_confidence": 0.892,
+      "classification_mode": "real",
+      "score": 0.207,
+      "action": "REQUEST_MORE_EVIDENCE",
+      "raw_action": "REQUEST_MORE_EVIDENCE",
+      "confidence": 0.549,
+      "refund_amount": null,
+      "contributions": {
+        "service_delivery_proof": 0.1225,
+        "merchant_documentation": 0.025,
+        "customer_evidence": 0.08,
+        "communication_context": -0.02
+      },
+      "signals": {
+        "service_delivery_proof": 0.35,
+        "merchant_documentation": 0.1,
+        "customer_evidence": 0.4,
+        "communication_context": -0.1
+      },
+      "completeness": 0.783,
+      "missing_critical": [
+        "checkin_record"
+      ],
+      "integrity_flag": false,
+      "images": []
+    },
+    {
+      "ground_truth_type": "QD-01",
+      "fair_outcome": "HUMAN_REVIEW",
+      "type_correct": true,
+      "outcome_correct": true,
+      "case_no": "D-2026-07881",
+      "demo_key": "rohan-ambiguous-case",
+      "internal_type": "QD-01",
+      "classification_confidence": 0.898,
+      "classification_mode": "real",
+      "score": -0.086,
+      "action": "ESCALATE_TO_ANALYST",
+      "raw_action": "ESCALATE_TO_ANALYST",
+      "confidence": 0.473,
+      "refund_amount": null,
+      "contributions": {
+        "product_condition": -0.105,
+        "merchant_documentation": -0.02,
+        "delivery_proof": -0.02,
+        "return_policy": 0.0,
+        "customer_evidence": 0.0585
+      },
+      "signals": {
+        "product_condition": -0.35,
+        "merchant_documentation": -0.1,
+        "delivery_proof": -0.2,
+        "return_policy": 0.0,
+        "customer_evidence": 0.293
+      },
+      "completeness": 0.867,
+      "missing_critical": [],
+      "integrity_flag": false,
+      "images": [
+        {
+          "title": "Customer photo of desk surface",
+          "similarity": 0.478,
+          "image_similarity": 0.667,
+          "text_similarity": 0.194,
+          "threshold": 0.35,
+          "match": true,
+          "damaged": false,
+          "severity": "none",
+          "severity_score": 0.0,
+          "damage_confidence": 0.032,
+          "stage_a": {
+            "model": "CLIP ViT-L/14",
+            "checkpoint": "openai/clip-vit-large-patch14",
+            "mode": "real"
+          },
+          "stage_b": {
+            "model": "CLIP damage head (trained, calibrated)",
+            "checkpoint": "damage_head.joblib",
+            "mode": "real"
+          }
+        },
+        {
+          "title": "Pre-shipment QC photograph",
+          "similarity": 0.568,
+          "image_similarity": 0.786,
+          "text_similarity": 0.242,
+          "threshold": 0.35,
+          "match": true,
+          "damaged": null,
+          "severity": "unknown",
+          "severity_score": 0.0,
+          "damage_confidence": 0.772,
+          "stage_a": {
+            "model": "CLIP ViT-L/14",
+            "checkpoint": "openai/clip-vit-large-patch14",
+            "mode": "real"
+          },
+          "stage_b": {
+            "model": "CLIP damage head (trained, calibrated)",
+            "checkpoint": "damage_head.joblib",
+            "mode": "real"
+          }
+        }
+      ]
+    }
+  ]
+}

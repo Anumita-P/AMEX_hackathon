@@ -23,3 +23,41 @@ def test_missing_critical_tracked():
     repo = [{"item": "customer_statement"}]
     col = evidence_engine.collect(req, repo)
     assert "shipping_record" in col["missing_critical"]
+
+
+def test_alias_family_satisfies_requirement():
+    """A requirement is met by any member of its alias family.
+
+    Regression guard for a real failure: reclassifying Rahul's case WITHIN the
+    QD category (QD-01 -> QD-04) swapped the required item name from
+    `customer_damage_photo` to `customer_photo`. The evidence was physically
+    present under the other name, but exact string matching reported it missing
+    and critical, which blocked an auto-decision on a case scoring +0.55.
+    """
+    required = [{"item": "customer_photo", "kind": "image", "source": "card_member",
+                 "critical": True}]
+    repo = [{"item": "customer_damage_photo", "kind": "image", "source": "card_member"}]
+    out = evidence_engine.collect(required, repo)
+    assert out["missing_critical"] == []
+    assert out["available_count"] == 1
+    # the substitution must be visible, never silent
+    assert out["available"][0]["satisfied_by"] == ["customer_damage_photo"]
+    assert "same evidence family" in out["available"][0]["alias_note"]
+
+
+def test_alias_families_do_not_over_match():
+    """Conservative grouping: a generic photo must not satisfy label evidence."""
+    required = [{"item": "packaging_label", "kind": "image", "source": "card_member",
+                 "critical": True}]
+    repo = [{"item": "customer_photo", "kind": "image", "source": "card_member"}]
+    out = evidence_engine.collect(required, repo)
+    assert out["missing_critical"] == ["packaging_label"]
+
+
+def test_exact_match_still_reports_no_substitution():
+    required = [{"item": "customer_photo", "kind": "image", "source": "card_member",
+                 "critical": True}]
+    repo = [{"item": "customer_photo", "kind": "image", "source": "card_member"}]
+    out = evidence_engine.collect(required, repo)
+    assert out["missing_critical"] == []
+    assert "satisfied_by" not in out["available"][0]

@@ -10,12 +10,14 @@ Exit code 0 = full flow verified.
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 
 import httpx
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8000"
+DEMO_PASSWORD = os.environ.get("DEMO_PASSWORD", "Frictionless#2026")
 PASS = "\033[92mPASS\033[0m"
 
 
@@ -30,7 +32,7 @@ def main():
     print("E2E: Frictionless dispute resolution workflow\n")
 
     print("0) authenticate (analyst) + system")
-    login = c.post("/api/auth/login", json={"email": "analyst@example.com", "password": "demo123"})
+    login = c.post("/api/auth/login", json={"email": "analyst@example.com", "password": DEMO_PASSWORD})
     step("login", login.status_code == 200, login.json()["user"]["role"])
     c.headers["Authorization"] = f"Bearer {login.json()['token']}"
     s = c.get("/api/system").json()
@@ -82,21 +84,53 @@ def main():
     print("3) curated Rahul case (primary demo)")
     rahul = next(x for x in c.get("/api/demo/cases").json()["cases"]
                  if x["demo_key"] == "rahul-damaged-laptop")
+    # Step 4 below attaches a QC record to THIS case and step 5 overrides its
+    # action, so a second run of this script would assert step 3 against a case
+    # the first run changed. Reset first, or the test measures how many times it
+    # has been run rather than whether the system works.
+    reset = c.post(f"/api/demo/cases/{rahul['demo_key']}/reset")
+    step("curated case reset to seeded state", reset.status_code == 200,
+         f"{reset.json().get('evidence_restored')} evidence items restored")
     with c.stream("GET", f"/api/cases/{rahul['id']}/resolve/stream") as resp:
         list(resp.iter_lines())
     rb = c.get(f"/api/cases/{rahul['id']}").json()
     rd = rb["dispute"]
-    step("Rahul -> QD-01", rd["internal_type"] == "QD-01")
+    # The outcome assertions are the contract: this case must classify as damage
+    # on arrival, map to 4553, resolve for the card member and refund in full.
+    step("Rahul -> QD-01", rd["internal_type"] == "QD-01", rd["internal_type"])
     step("Rahul -> Amex 4553", rd["reason_code"] == "4553")
-    step("Rahul score ~ +0.41", abs(rd["decision_score"] - 0.415) < 0.03, f"{rd['decision_score']}")
-    step("Rahul AUTO-APPROVE", rd["decision_action"] == "AUTO_APPROVE")
-    step("Rahul confidence ~ 82%", 0.78 <= rd["decision_confidence"] <= 0.85,
-         f"{rd['decision_confidence']:.0%}")
+    step("Rahul AUTO-APPROVE", rd["decision_action"] == "AUTO_APPROVE",
+         rd["decision_action"])
     step("Rahul refund 75000", rd["refund_amount"] == 75000)
+
+    # The numbers below were point constants measured in DEMO mode (+0.415,
+    # 82%, similarity 0.82). This branch runs the real models, which produce
+    # their own values, so asserting the demo constants tested nothing except
+    # that nobody had switched the models on. They are now asserted as what they
+    # actually have to mean: decisively for the card member, and confident
+    # enough to clear the auto-resolve bar.
+    step("Rahul score decisive for the card member", rd["decision_score"] >= 0.40,
+         f"{rd['decision_score']:+.3f}")
+    step("Rahul confidence high", rd["decision_confidence"] >= 0.75,
+         f"{rd['decision_confidence']:.0%}")
+
+    # `product_listing` is the REFERENCE image Stage A compares against, not
+    # evidence about the item's condition, so it is deliberately never analysed.
+    # Asserting over every image therefore failed on a file that is working as
+    # designed; assert over the evidence images instead.
     images = [e for e in rb["evidence"] if e["kind"] == "image"]
-    step("image evidence has AI analysis", all(e["ai_analysis"] for e in images))
-    vp = next(e for e in images if e["item"] == "customer_damage_photo")["ai_analysis"]["verification"]
-    step("product verification similarity", vp["similarity"] == 0.82)
+    evidence_images = [e for e in images if e["item"] != "product_listing"]
+    step("evidence images analysed", bool(evidence_images)
+         and all(e["ai_analysis"] for e in evidence_images),
+         f"{len(evidence_images)} analysed, listing excluded as the reference")
+    vp = next(e for e in evidence_images
+              if e["item"] == "customer_damage_photo")["ai_analysis"]["verification"]
+    # A real CLIP similarity is a measurement, not a constant: assert that one
+    # was actually produced by a model that really ran.
+    step("product verification ran for real",
+         isinstance(vp.get("similarity"), (int, float))
+         and 0.0 < vp["similarity"] < 1.0 and vp.get("mode") == "real",
+         f"similarity {vp.get('similarity')} via {vp.get('model')} ({vp.get('mode')})")
 
     print("4) merchant response -> recalculation")
     mr = c.post(f"/api/cases/{rahul['id']}/merchant-response", json={

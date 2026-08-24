@@ -43,6 +43,50 @@ def evidence_detail(evidence_id: str, actor: Actor = Depends(resolve_actor)):
     return {**ev, "case": case}
 
 
+
+def _refuse_if_window_closed(conn, dispute: dict, actor: Actor) -> None:
+    """A closed window has to actually close.
+
+    Nothing checked this, so a party could watch their deadline pass, see the
+    outcome that followed from their silence, and then upload - and because
+    every upload calls `intake.advance`, the late file re-ran the assessment and
+    changed the decision. A merchant could miss the window, read the
+    AUTO_APPROVE, and upload their way out of it. That makes the deadline
+    advisory, and the deadline is the only thing stopping one party freezing a
+    dispute by saying nothing.
+
+    An ANALYST is never refused: they are not a party, they are on no clock, and
+    accepting late evidence on the record is exactly their job. What they may
+    not do is have it happen silently - `analyst_action` records the override.
+    """
+    from ..engines import deadlines
+
+    if actor.is_analyst:
+        return
+    party = ("card_member" if actor.is_card_member
+             else "merchant" if actor.is_merchant else None)
+    if party is None:
+        return
+
+    ctx = db.jloads(dispute.get("ctx_json")) or {}
+    ctx.setdefault("network", dispute.get("network") or "AMEX")
+    ctx.setdefault("jurisdiction", "IN")
+    clock = deadlines.for_dispute(dispute, ctx).get(party) or {}
+    if not clock.get("expired"):
+        return
+
+    raise HTTPException(409, {
+        "error": "response_window_closed",
+        "message": (f"Your response window closed on {clock.get('due_date')}. "
+                    "The case has been assessed on the evidence that arrived in "
+                    "time. An analyst can still accept late evidence and "
+                    "re-open the decision."),
+        "window": clock.get("window"),
+        "due": clock.get("due"),
+        "party": party,
+    })
+
+
 @router.post("/api/evidence/upload")
 def upload_receipt(body: UploadIn, actor: Actor = Depends(resolve_actor)):
     """Encrypt a receipt/document at rest and attach it as evidence.
@@ -53,6 +97,7 @@ def upload_receipt(body: UploadIn, actor: Actor = Depends(resolve_actor)):
     conn = db.get_db()
     dispute = db.q1(conn, "SELECT * FROM disputes WHERE id=?", (body.dispute_id,))
     access.ensure_can_view(dispute, actor)
+    _refuse_if_window_closed(conn, dispute, actor)
 
     if not crypto.is_configured():
         raise HTTPException(
@@ -82,12 +127,23 @@ def upload_receipt(body: UploadIn, actor: Actor = Depends(resolve_actor)):
         (eid, body.dispute_id, body.item, "upload", actor.role, body.title, None,
          db.jdumps(data), 0, db.now_iso()))
     conn.commit()
-    from ..services import audit
+    from ..services import audit, intake
     audit.log(conn, actor.role, "evidence_uploaded_encrypted", "dispute", body.dispute_id,
               after={"evidence_id": eid, "filename": body.filename,
                      "storage": "encrypted-at-rest"}, reason="Receipt upload")
+
+    # The request for this item has been answered - retire it, so the alert
+    # telling them to send it stops sitting in their feed after they have.
+    from ..services import notifications
+    notifications.resolve_for_item(conn, body.dispute_id, body.item)
+
+    # Every upload may be the one that completes the picture. Checking here is
+    # what makes the wait end by itself: nobody has to notice that the last
+    # photograph arrived and press something.
+    gate = intake.advance(conn, body.dispute_id)
     return {"id": eid, "stored": "encrypted-at-rest", "algorithm": crypto.ALGORITHM_LABEL,
-            "size_bytes": len(raw)}
+            "size_bytes": len(raw),
+            "assessment_started": gate["started"], "waiting_for": gate["reason"]}
 
 
 @router.get("/api/evidence/{evidence_id}/download")

@@ -2,6 +2,8 @@ import { useState } from "react";
 import { FileText, Image as ImageIcon, Table2, X, ZoomIn, ZoomOut, RotateCcw, ShieldCheck, ShieldAlert, Lock } from "lucide-react";
 import { BandBadge } from "./shared";
 import { api } from "../api";
+import { getSession } from "../auth";
+import { DocumentChecks, ReferenceMatches, RelevanceGate, RuleCitations } from "./intelligence";
 
 /* Friendly document-type labels (no raw internal keys like "product_listing"). */
 const KIND_LABEL: Record<string, string> = {
@@ -32,6 +34,9 @@ export function EvidenceViewer({ ev, onClose }: { ev: any; onClose: () => void }
   const [zoom, setZoom] = useState(1);
   if (!ev) return null;
   const ai = ev.ai_analysis || ev.ai;
+  // Presentation is scoped by role as well as data. All three parties can open
+  // the same evidence item; they need different things from it.
+  const role = (getSession()?.user.role || "analyst") as "analyst" | "merchant" | "card_member";
   const isImage = ev.kind === "image";
   const isDoc = ev.kind === "document";
   return (
@@ -44,6 +49,19 @@ export function EvidenceViewer({ ev, onClose }: { ev: any; onClose: () => void }
           {isDoc && ev.asset_path && (
             <img src={ev.asset_path} alt={ev.title} style={{ transform: `scale(${zoom})`, background: "#fff" }} />
           )}
+          {ai?.damage && role === "card_member" && ai.relevance?.usable !== false && (
+            <div className="ai-box">
+              <h4>What we found in your photo</h4>
+              <div className="small" style={{ lineHeight: 1.6 }}>
+                {ai.damage.damaged == null
+                  ? "We could not tell from this photo whether the item is damaged, so a person is reviewing it."
+                  : ai.damage.damaged
+                    ? `We can see damage in this photo, assessed as ${ai.damage.severity}.`
+                    : "We could not see damage in this photo."}
+              </div>
+            </div>
+          )}
+
           {!ev.asset_path && ev.kind !== "upload" && (
             <div style={{ color: "#8a90d8", textAlign: "center", padding: 30 }}>
               <Table2 size={34} style={{ marginBottom: 8 }} />
@@ -93,10 +111,15 @@ export function EvidenceViewer({ ev, onClose }: { ev: any; onClose: () => void }
             <div className="metric-row"><span className="m-k">Assessment</span><BandBadge band={ev.band} /></div>
           </div>
 
-          {ai && (
+          {ai?.relevance && <RelevanceGate rel={ai.relevance} role={role} />}
+          {ai?.document && <DocumentChecks doc={ai.document} role={role} />}
+          {ai?.grounding && <ReferenceMatches grounding={ai.grounding} role={role} />}
+          {ev.citations?.length > 0 && <RuleCitations citations={ev.citations} role={role} />}
+
+          {ai && ai.damage && role !== "card_member" && (
             <div className="ai-box">
               <h4>Image analysis</h4>
-              {ai.verification && (
+              {ai.verification && role === "analyst" && (
                 <>
                   <div className="section-label" style={{ marginTop: 2 }}>Product verification</div>
                   <div className="metric-row"><span className="m-k">Product match</span>
@@ -106,6 +129,12 @@ export function EvidenceViewer({ ev, onClose }: { ev: any; onClose: () => void }
                   <div className="metric-row"><span className="m-k">Similarity</span><span className="m-v mono">{ai.verification.similarity}</span></div>
                   <div className="metric-row"><span className="m-k">Threshold</span><span className="m-v mono">{ai.verification.threshold}</span></div>
                   <div className="tiny muted mt-8">{ai.verification.reason}</div>
+                  {ai.verification.instance_verified === null && (
+                    <div className="tiny mt-8" style={{ color: "var(--amber)" }}>
+                      Product <em>category</em> only. Model identity is not established from an
+                      image — SKU or serial evidence settles that.
+                    </div>
+                  )}
                 </>
               )}
               {ai.damage && (
@@ -119,6 +148,19 @@ export function EvidenceViewer({ ev, onClose }: { ev: any; onClose: () => void }
                   <div className="tiny muted mt-8">“{ai.damage.description}”</div>
                 </>
               )}
+            </div>
+          )}
+
+          {ai?.damage && role === "card_member" && ai.relevance?.usable !== false && (
+            <div className="ai-box">
+              <h4>What we found in your photo</h4>
+              <div className="small" style={{ lineHeight: 1.6 }}>
+                {ai.damage.damaged == null
+                  ? "We could not tell from this photo whether the item is damaged, so a person is reviewing it."
+                  : ai.damage.damaged
+                    ? `We can see damage in this photo, assessed as ${ai.damage.severity}.`
+                    : "We could not see damage in this photo."}
+              </div>
             </div>
           )}
 

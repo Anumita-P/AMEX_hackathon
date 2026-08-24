@@ -169,6 +169,11 @@ def main() -> None:
     n_ext = load_demo_extensions(conn)
     print(f"reference data + {n_curated} curated demo cases + {n_ext} extension "
           f"disputes loaded -> {config.DB_PATH}")
+    # Charges a card member can actually file against. Without these every
+    # transaction on every demo account is already disputed, so the filing
+    # screen has nothing to offer and falls back to reference-free intake.
+    from seed_purchases import seed
+    print(f"{seed(config.DB_PATH)} undisputed charges seeded for self-service filing")
     if args.synthetic > 0:
         from generate_synthetic import generate
         n_syn = generate(conn, args.synthetic)

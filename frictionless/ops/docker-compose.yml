@@ -1,0 +1,50 @@
+# Observability stack for the Frictionless prototype.
+#
+#   docker compose -f ops/docker-compose.yml up -d
+#   Grafana     http://localhost:3001   (admin / admin)
+#   Prometheus  http://localhost:9090
+#
+# The app itself is NOT containerised here - it runs on the host with your GPU,
+# which is the whole point of REAL mode. Prometheus reaches it through
+# host.docker.internal:8080; change the target in prometheus.yml if you run the
+# app on a different port.
+services:
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: frictionless-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=15d
+      - --web.enable-lifecycle
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "9090:9090"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # required on Linux
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: frictionless-grafana
+    depends_on: [prometheus]
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin      # prototype only
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"      # dashboards open without logging in
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/frictionless-overview.json
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3001:3000"   # host 3000 was taken; container port stays 3000
+    restart: unless-stopped
+
+volumes:
+  prometheus-data:
+  grafana-data:

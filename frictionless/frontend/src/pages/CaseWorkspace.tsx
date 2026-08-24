@@ -4,19 +4,36 @@ import {
   Zap, FileSearch, Scale, ShieldAlert, Image as ImageIcon, FileText, Table2,
   ScrollText, GitCompareArrows, History, Store, User, ClipboardList, BadgeCheck, Lock,
 } from "lucide-react";
-import { api, fmtINR, pct, responseDeadline, statusLabel } from "../api";
+import { ACTION_META, api, fmtINR, pct, responseDeadline, statusLabel } from "../api";
 import { ActionBadge, AuditTrail, BandBadge, ContributionRows, FactRow, IntegrityBadge, SectionLabel } from "../components/shared";
 import { PipelineOverlay, usePipeline } from "../components/pipeline";
 import { EvidenceViewer } from "../components/viewer";
+import { LiveResolution, EvidenceRequest, EvidenceWindows } from "../components/live";
 
-const MERCHANT_EVIDENCE_OPTIONS = [
-  { item: "merchant_qc_record", kind: "document", title: "Pre-shipment QC / inspection record", asset_path: "/assets/evidence_documents/doc_qc_checklist.svg" },
-  { item: "merchant_packaging_qc", kind: "document", title: "Packaging & QC checklist", asset_path: "/assets/evidence_documents/doc_qc_checklist.svg" },
-  { item: "checkin_record", kind: "structured", title: "Check-in / usage record" },
-  { item: "cancellation_record", kind: "structured", title: "Cancellation / change log" },
-  { item: "settlement_status", kind: "structured", title: "Settlement / ARN proof" },
-  { item: "invoice", kind: "document", title: "Invoice copy", asset_path: "/assets/evidence_documents/doc_invoice.svg" },
-];
+
+/** Turn an API failure into a sentence a person can act on.
+ *
+ * The transport error carried the raw body through to the screen, so a closed
+ * response window - an ordinary, expected state - appeared as
+ * `409: {"detail":{"error":"response_window_closed",...}}`. A deadline passing
+ * is not a malfunction and must not be presented as one.
+ */
+function friendlyError(e: any, fallback: string): string {
+  const raw = String(e?.message ?? "");
+  const m = raw.match(/\{[\s\S]*\}/);
+  if (m) {
+    try {
+      const body = JSON.parse(m[0]);
+      const detail = body.detail ?? body;
+      if (typeof detail === "object" && detail?.message) return detail.message;
+      if (typeof detail === "string") return detail;
+    } catch { /* fall through to the generic message */ }
+  }
+  if (/^40[13]/.test(raw)) return "You are not allowed to do that on this case.";
+  if (/^404/.test(raw)) return "That case could not be found.";
+  return fallback;
+}
+
 
 export default function CaseWorkspace({ portal, caseId: propId }: { portal: "analyst" | "merchant" | "cardmember"; caseId?: string }) {
   const params = useParams();
@@ -28,10 +45,7 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
   const [override, setOverride] = useState({ action: "accept", new_action: "AUTO_APPROVE", reason: "" });
   const [overrideMsg, setOverrideMsg] = useState("");
   const [respText, setRespText] = useState("");
-  const [respItems, setRespItems] = useState<string[]>([]);
   const [respMsg, setRespMsg] = useState("");
-  const [upFile, setUpFile] = useState<File | null>(null);
-  const [upMsg, setUpMsg] = useState("");
   const pipe = usePipeline();
 
   // Identity comes from the authenticated session (bearer token) attached by the
@@ -58,33 +72,28 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
   const submitResponse = async () => {
     setRespMsg("");
     try {
-      const evidence = MERCHANT_EVIDENCE_OPTIONS.filter(o => respItems.includes(o.item))
-        .map(o => ({ item: o.item, kind: o.kind, title: o.title, asset_path: o.asset_path || null, data: {} }));
-      const out = await api.post(`/api/cases/${d.id}/merchant-response`, { statement: respText, evidence });
-      setRespMsg(`Response received — evidence re-evaluated, decision recalculated: ${out.recalculation.action} (score ${out.recalculation.score})`);
-      setRespText(""); setRespItems([]);
+      // Evidence is uploaded against its requirement in EvidenceRequest; the
+      // response itself is the merchant's statement.
+      const out = await api.post(`/api/cases/${d.id}/merchant-response`, { statement: respText, evidence: [] });
+      // `recalculation` is null whenever the case is NOT yet ready to weigh -
+      // most often because the other party still owes evidence. That is the
+      // normal path for a merchant who answers first, and the page used to
+      // dereference it blindly: "can't access property action, q.recalculation
+      // is null". The response HAD been saved, so refreshing appeared to fix
+      // it, which is the worst version of a bug - it looks intermittent.
+      if (out.recalculation) {
+        const r = out.recalculation;
+        setRespMsg(`Response recorded. The case was re-assessed: ${
+          ACTION_META[r.action]?.label || r.action} (score ${
+          r.score > 0 ? "+" : ""}${Number(r.score).toFixed(2)}).`);
+      } else {
+        setRespMsg(`Response recorded.${out.waiting_for
+          ? ` The decision is not final yet — ${out.waiting_for}.`
+          : " It will be weighed when the case is ready."}`);
+      }
+      setRespText("");
       load();
-    } catch (e: any) { setRespMsg(`Error: ${e.message}`); }
-  };
-
-  // Encrypted-at-rest receipt upload. The backend encrypts the file (Fernet) and
-  // stores it privately; it is only served back through the authorized download
-  // endpoint. Requires EVIDENCE_ENCRYPTION_KEY to be configured server-side.
-  const submitUpload = async () => {
-    setUpMsg("");
-    if (!upFile) return;
-    try {
-      const buf = await upFile.arrayBuffer();
-      let bin = "";
-      new Uint8Array(buf).forEach(b => { bin += String.fromCharCode(b); });
-      const out = await api.post("/api/evidence/upload", {
-        dispute_id: d.id, filename: upFile.name, content_b64: btoa(bin),
-        title: `Receipt — ${upFile.name}`, item: "uploaded_receipt",
-      });
-      setUpMsg("Receipt stored securely — it is visible only to authorised reviewers.");
-      setUpFile(null);
-      load();
-    } catch (e: any) { setUpMsg(`Error: ${e.message}`); }
+    } catch (e: any) { setRespMsg(friendlyError(e, "Your response could not be saved.")); }
   };
 
   const submitOverride = async () => {
@@ -97,7 +106,7 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
       });
       setOverrideMsg(`Recorded: ${out.original_action} → ${out.final_action} (feedback loop updated)`);
       load();
-    } catch (e: any) { setOverrideMsg(`Error: ${e.message}`); }
+    } catch (e: any) { setOverrideMsg(friendlyError(e, "The override could not be recorded.")); }
   };
 
   const runCounterfactual = async () => {
@@ -108,7 +117,15 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
 
   /* ================= CARD MEMBER — simple, trust-first ================= */
   if (isMember) {
-    const why = explanationFacts ? explanationFacts.filter((f: any) => f.weight != null).slice(0, 4) : [];
+    /* Split by direction. `signal` is the engine's own -1..+1 lean; the note
+       text alone never says which way a factor pointed, which is how a factor
+       that counted AGAINST the claim ended up listed among the reasons it
+       succeeded. Anything contributing less than 0.005 is rounding noise. */
+    const scored = (explanationFacts || []).filter(
+      (f: any) => typeof f.signal === "number" && Math.abs(f.contribution ?? 0) >= 0.005);
+    const supported = scored.filter((f: any) => f.signal > 0);
+    const against = scored.filter((f: any) => f.signal < 0);
+    const sentence = (t: string) => (t ? t.charAt(0).toUpperCase() + t.slice(1) : t);
     return (
       <div className="page" style={{ maxWidth: 880 }}>
         <Link to="/cardmember" className="small muted">← My disputes</Link>
@@ -126,47 +143,124 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
             <div className="tl">
               <div className="tl-item done"><div className="tl-t">Filed</div><div className="tl-d">{(d.filed_at || "").slice(0, 10)} — we received your dispute</div></div>
               <div className={`tl-item ${decided ? "done" : "muted"}`}><div className="tl-t">Evidence gathered</div><div className="tl-d">Transaction, delivery and merchant records collected automatically</div></div>
-              <div className={`tl-item ${decided ? "done" : "muted"}`}><div className="tl-t">Reviewed</div><div className="tl-d">Every piece of evidence scored independently</div></div>
-              <div className={`tl-item ${decided ? "done" : "muted"}`}><div className="tl-t">Decided</div><div className="tl-d">{decided ? "Outcome issued with full reasoning" : "In progress"}</div></div>
+              <div className={`tl-item ${decided ? "done" : "muted"}`}><div className="tl-t">Reviewed</div><div className="tl-d">Every item scored against what the rules require</div></div>
+              <div className={`tl-item ${decided ? "done" : "muted"}`}><div className="tl-t">Decided</div><div className="tl-d">{decided ? "Outcome and the reasons behind it, below" : "In progress"}</div></div>
             </div>
           </div>
         </div>
 
+        {/* Resolution started when this dispute was filed. While it runs, the
+            customer watches it rather than waiting for a status email. */}
+        {!decided && <div className="mt"><LiveResolution disputeId={d.id} tone="customer" onDone={load} /></div>}
+        {!decided && <EvidenceWindows disputeId={d.id} viewer="card_member" onReady={load} />}
+
+        {/* What we still need from THEM, phrased as what each item answers.
+            Scoped server-side, so this shows the card member's items only. */}
+        <EvidenceRequest caseId={d.id} onUploaded={load} />
+
         {decided && (
           <div className="two-col mt">
-            <div className="panel"><div className="panel-body">
-              <SectionLabel icon={<BadgeCheck size={12} />}>Decision</SectionLabel>
-              <div style={{ fontSize: 14.5, fontWeight: 700 }}>
-                {d.decision_action === "AUTO_APPROVE" ? "Resolved in your favour" :
-                 d.decision_action === "AUTO_DENY" ? "Resolved in favour of the merchant" :
-                 d.decision_action === "REPRESENT" ? "Resolved in favour of the merchant" :
-                 d.decision_action === "REQUEST_MORE_EVIDENCE" ? "We need a little more evidence" :
-                 "Under human review"}
-              </div>
-              {d.refund_amount != null && (
-                <div className="notice good mt"><div><b>Refund: {fmtINR(d.refund_amount)}</b> will be credited to your card.</div></div>
-              )}
-              <div className="small muted mt">
-                {d.decision_action === "AUTO_APPROVE" ? "Next step: refund credited within 3–5 business days." :
-                 d.decision_action === "REQUEST_MORE_EVIDENCE" ? "Next step: we may ask for a little more information." :
-                 "Next step: a specialist will review your case."}
-              </div>
-            </div></div>
+            {/* The customer's own outcome was the plainest thing on the page,
+                while the analyst got the designed one. This is the moment the
+                whole product exists for - somebody finding out what happened to
+                their money - so it carries the same weight as the analyst view,
+                in their language rather than the engine's. */}
+            {(() => {
+              const tone = d.decision_action === "AUTO_APPROVE" ? "approve"
+                : (d.decision_action === "AUTO_DENY" || d.decision_action === "REPRESENT") ? "deny"
+                : d.decision_action === "REQUEST_MORE_EVIDENCE" ? "request" : "escalate";
+              const title =
+                d.decision_action === "AUTO_APPROVE" ? "Resolved in your favour" :
+                d.decision_action === "AUTO_DENY" ? "Resolved in favour of the merchant" :
+                d.decision_action === "REPRESENT" ? "Resolved in favour of the merchant" :
+                d.decision_action === "REQUEST_MORE_EVIDENCE" ? "We need a little more evidence" :
+                "Under human review";
+              const next =
+                d.decision_action === "AUTO_APPROVE" ? "Your refund is on its way - it reaches your card in 3–5 business days." :
+                d.decision_action === "REQUEST_MORE_EVIDENCE" ? "We may come back to you for a little more information." :
+                (d.decision_action === "AUTO_DENY" || d.decision_action === "REPRESENT")
+                  ? "The evidence supported the merchant's account on this occasion." :
+                "A specialist is reviewing your case and will be in touch.";
+              return (
+                <div className={`verdict ${tone}`} style={{ marginTop: 0 }}>
+                  <div className="verdict-head">
+                    <ActionBadge action={d.decision_action} />
+                    <div className="verdict-title">{title}</div>
+                  </div>
+                  <div className="verdict-sub">{next}</div>
+                  {d.refund_amount != null && (
+                    <div className="verdict-figures">
+                      <div className="vfig">
+                        <div className="k">Refund to your card</div>
+                        <div className="v">{fmtINR(d.refund_amount)}</div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
             <div className="panel"><div className="panel-body">
               <SectionLabel icon={<FileSearch size={12} />}>Why this decision</SectionLabel>
-              {why.map((f: any, i: number) => (
-                <div className="fact-chip" key={i}>
-                  <span className="f-dim">{f.dimension.replace(/_/g, " ")} ({Math.round(f.weight * 100)}%)</span>
-                  <span className="muted">{f.note}</span>
-                </div>
-              ))}
-              {!why.length && <div className="small muted">Your case is being prepared.</div>}
+              {/* Two corrections here, both about not misleading the card member.
+
+                  Direction was missing. Every factor was listed identically, so a
+                  factor that counted AGAINST the claim read as a reason it
+                  succeeded — on this very case, merchant documentation scored
+                  -0.45 and appeared alongside the reasons Rahul won.
+
+                  Weights were shown as percentages. "Product Condition (30%)" is
+                  the scoring machinery, not an explanation. It tells a customer
+                  nothing they can act on, and invites "why 30?" with no answer
+                  that helps them. The analyst view keeps the weights, because
+                  auditing the arithmetic is that role's job. */}
+              {supported.length > 0 && (
+                <>
+                  <div className="tiny muted" style={{ marginBottom: 6 }}>What supported your claim</div>
+                  {supported.map((f: any, i: number) => (
+                    <div className="fact-chip" key={`s${i}`}>
+                      <span style={{ color: "var(--green)", fontWeight: 700, marginRight: 8 }}>✓</span>
+                      <span>{sentence(f.note)}</span>
+                    </div>
+                  ))}
+                </>
+              )}
+              {against.length > 0 && (
+                <>
+                  <div className="tiny muted" style={{ margin: "12px 0 6px" }}>What counted against it</div>
+                  {against.map((f: any, i: number) => (
+                    <div className="fact-chip" key={`a${i}`}>
+                      <span style={{ color: "var(--amber)", fontWeight: 700, marginRight: 8 }}>–</span>
+                      <span>{sentence(f.note)}</span>
+                    </div>
+                  ))}
+                </>
+              )}
+              {!supported.length && !against.length && <div className="small muted">Your case is being prepared.</div>}
             </div></div>
           </div>
         )}
         <div className="panel mt"><div className="panel-body">
-          <SectionLabel icon={<ClipboardList size={12} />}>Evidence used ({bundle.evidence.length} items)</SectionLabel>
-          <div className="small muted">{bundle.evidence.map((e: any) => e.title).join(" · ")}</div>
+          <SectionLabel icon={<ClipboardList size={12} />}>Evidence we looked at ({bundle.evidence.length})</SectionLabel>
+          {/* A single dot-separated run of nine titles is unreadable, and it hid
+              the fact worth seeing: that both sides contributed. Grouped by who
+              supplied each item, which is the distinction a customer cares about. */}
+          <div className="evidence-groups">
+            {[["You provided", (e: any) => e.source === "card_member"],
+              ["The merchant provided", (e: any) => e.source === "merchant"],
+              ["Collected automatically", (e: any) => e.source !== "card_member" && e.source !== "merchant"]]
+              .map(([label, pred]: any) => {
+                const items = bundle.evidence.filter(pred);
+                if (!items.length) return null;
+                return (
+                  <div className="evidence-group" key={label}>
+                    <div className="tiny muted evidence-group-label">{label}</div>
+                    <ul className="evidence-list">
+                      {items.map((e: any) => <li key={e.id}>{e.title}</li>)}
+                    </ul>
+                  </div>
+                );
+              })}
+          </div>
           <div className="tiny muted mt-8">You and the merchant see the same reasoning.</div>
         </div></div>
       </div>
@@ -174,7 +268,7 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
   }
 
   /* ================= ANALYST + MERCHANT workspace ================= */
-  const dl = responseDeadline(d.filed_at);
+  const dl = responseDeadline(d);
   return (
     <div className="page">
       {/* ---------- case header ---------- */}
@@ -193,8 +287,11 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
             </div>
           </div>
           {isAnalyst && (
-            <button className="btn btn-run" onClick={runPipeline}>
-              <Zap size={14} /> {decided ? "Re-run AI Resolution" : "RUN AI RESOLUTION"}
+            <button className="btn btn-run" onClick={runPipeline}
+                    title={decided
+                      ? "Re-run the pipeline and watch each stage"
+                      : "Weigh the case now, without waiting for the response windows to close"}>
+              <Zap size={14} /> {decided ? "Replay the reasoning" : "Assess now (override)"}
             </button>
           )}
         </div>
@@ -207,6 +304,18 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
           <div className="m-item"><div className="m-k">Merchant dispute rate</div><div className="m-v">{bundle.merchant?.dispute_rate}%</div></div>
         </div>
       </div>
+
+      {/* Automatic resolution, for the two internal roles. An analyst should see
+          that the case arrived already reasoned; a merchant should see that a
+          decision is forming while their response window is open. */}
+      {!decided && <div className="mt"><LiveResolution disputeId={d.id} onDone={load} /></div>}
+      {!decided && <EvidenceWindows disputeId={d.id}
+                                    viewer={isMerchant ? "merchant" : "analyst"}
+                                    onReady={load} />}
+
+      {/* What the MERCHANT owes, with the question each item answers. Scoped
+          server-side; an analyst gets both sides here. */}
+      {(isMerchant || isAnalyst) && <EvidenceRequest caseId={d.id} onUploaded={load} />}
 
       {/* ---------- three-column workspace ---------- */}
       <div className="ws">
@@ -241,7 +350,7 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
             <>
               <FactRow k="Borne by" v={burden.bearer} />
               <div className="small mt-8" style={{ lineHeight: 1.5 }}>{burden.obligation}</div>
-              <div className="tiny muted mt-8">Satisfies with: {burden.satisfies_with?.join("; ")}</div>
+              <div className="tiny muted mt-8">This burden is met by any of: {burden.satisfies_with?.join("; ")}</div>
               <div className="tiny mt-8" style={{ color: "var(--amber-ink)" }}>If not met: {burden.default_if_not_met}</div>
               {isAnalyst && <div className="tiny muted mt-8 mono">Rule [{burden.rule}]</div>}
             </>
@@ -300,25 +409,19 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
                 <textarea rows={3} value={respText} onChange={e => setRespText(e.target.value)}
                           placeholder='e.g. "Pre-shipment QC confirms the screen was intact when packed."' />
               </div>
-              <div className="field mt">
-                <label>Attach supporting evidence</label>
-                {MERCHANT_EVIDENCE_OPTIONS.map(o => (
-                  <label key={o.item} className="small row" style={{ gap: 8, padding: "3px 0", cursor: "pointer" }}>
-                    <input type="checkbox" checked={respItems.includes(o.item)}
-                           onChange={e => setRespItems(cur => e.target.checked ? [...cur, o.item] : cur.filter(x => x !== o.item))} />
-                    {o.title}
-                  </label>
-                ))}
-              </div>
-              <div className="field mt">
-                <label>Attach a receipt / bill</label>
-                <input type="file" onChange={e => setUpFile(e.target.files?.[0] || null)}
-                       style={{ fontSize: 12 }} />
-                <div className="tiny muted mt-8">Uploaded files are protected and visible only to authorised reviewers.</div>
-                <button className="btn btn-ghost btn-sm mt" disabled={!upFile} onClick={submitUpload}>
-                  Upload receipt
-                </button>
-                {upMsg && <div className="notice good mt"><div>{upMsg}</div></div>}
+              {/* Documents go through "Evidence window" above, which lists the
+                  items THIS dispute type actually requires and uploads against
+                  them. What used to be here were two controls that could not
+                  help: a checkbox list of six fixed items that attached a canned
+                  demo document rather than anything the merchant owned, and a
+                  file picker hard-wired to the item name "uploaded_receipt",
+                  which no requirement asks for - so a real file went in and
+                  satisfied nothing. Both are gone; there is one evidence surface
+                  now, and it is the same one the card member gets. */}
+              <div className="notice info mt">
+                <div>Documents attach to the specific items listed under
+                <b> Evidence window</b> above, so each one answers the question it
+                was asked for. This box is for your written account.</div>
               </div>
               <button className="btn btn-primary mt" disabled={!respText.trim()} onClick={submitResponse}>Submit response</button>
               {respMsg && <div className="notice good mt"><div>{respMsg}</div></div>}
@@ -389,12 +492,81 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
             </div>
           ) : null}
 
-          {decided && (
-            <>
-              <SectionLabel style={{ marginTop: 14 }} icon={<ScrollText size={12} />}>Why this decision</SectionLabel>
-              <div className="expl-text">{d.explanation}</div>
-            </>
-          )}
+          {/* The most important thing on the page used to be one long
+              paragraph containing the outcome, every dimension, the burden of
+              proof and the citation. Split into a headline, one card per
+              factor, and the rule quoted separately - the same content, read
+              in the order a person actually asks for it. */}
+          {decided && (() => {
+            const tone = d.decision_action === "AUTO_APPROVE" ? "approve"
+              : d.decision_action === "AUTO_DENY" ? "deny"
+              : d.decision_action === "REQUEST_MORE_EVIDENCE" ? "request" : "escalate";
+            const factors = (explanationFacts || []).filter((f: any) => f.weight != null);
+            // The explanation is assembled sentence-per-clause upstream; the
+            // burden and the citation are the last two, and they belong in
+            // their own block rather than trailing a wall of prose.
+            const sentences = String(d.explanation || "")
+              .split(/(?<=\.)\s+(?=[A-Z])/);
+            const ruleBits = sentences.filter((x: string) =>
+              /^Governing rule|^Burden of proof/.test(x));
+            const headline = sentences.filter((x: string) => !ruleBits.includes(x))[0] || "";
+            return (
+              <>
+                <div className={`verdict ${tone}`}>
+                  <div className="verdict-head">
+                    <ActionBadge action={d.decision_action} />
+                    <div className="verdict-title">{ACTION_META[d.decision_action]?.label || d.decision_action}</div>
+                  </div>
+                  <div className="verdict-sub">{headline}</div>
+                  <div className="verdict-figures">
+                    <div className="vfig"><div className="k">Score</div>
+                      <div className="v">{d.decision_score > 0 ? "+" : ""}{Number(d.decision_score).toFixed(2)}</div></div>
+                    <div className="vfig"><div className="k">Confidence</div>
+                      <div className="v">{pct(d.decision_confidence)}</div></div>
+                    {d.refund_amount != null && (
+                      <div className="vfig"><div className="k">Refund</div>
+                        <div className="v">{fmtINR(d.refund_amount)}</div></div>)}
+                  </div>
+                </div>
+
+                {factors.length > 0 && (
+                  <>
+                    <SectionLabel icon={<ScrollText size={12} />}>What decided it</SectionLabel>
+                    <div className="factors">
+                      {factors
+                        .slice()
+                        .sort((a: any, b: any) => Math.abs(b.contribution) - Math.abs(a.contribution))
+                        .map((f: any) => {
+                          const pctW = Math.min(50, Math.abs(f.signal ?? 0) * 50);
+                          return (
+                            <div className="factor" key={f.dimension}>
+                              <div className="factor-head">
+                                <span className="factor-name">
+                                  {String(f.dimension).replace(/_/g, " ")}</span>
+                                <span className="factor-w">{Math.round((f.weight || 0) * 100)}%</span>
+                              </div>
+                              <div className="factor-bar">
+                                <i className={(f.signal ?? 0) >= 0 ? "pos" : "neg"}
+                                   style={{ width: `${pctW}%` }} />
+                              </div>
+                              <div className="factor-note">{f.note}</div>
+                            </div>
+                          );
+                        })}
+                    </div>
+                  </>
+                )}
+
+                {ruleBits.length > 0 && (
+                  <div className="rule-quote">
+                    {ruleBits.map((r: string, i: number) => <div key={i}>{r}</div>)}
+                    <span className="src">Retrieved from the rulebook in force on the
+                      transaction date.</span>
+                  </div>
+                )}
+              </>
+            );
+          })()}
 
           {isAnalyst && decided && (
             <>

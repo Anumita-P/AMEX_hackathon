@@ -42,15 +42,20 @@ export const fmtINR = (n: number | null | undefined) =>
 export const pct = (x: number | null | undefined, digits = 0) =>
   x == null ? "—" : `${(x * 100).toFixed(digits)}%`;
 
-export const RESPONSE_WINDOW_DAYS = 14;   // merchant response window per design doc
+/* The merchant's response window is a rule, not a UI constant.
 
-export function responseDeadline(filedAt: string | null): { date: string; daysLeft: number } | null {
-  if (!filedAt) return null;
-  const filed = new Date(filedAt);
-  if (isNaN(filed.getTime())) return null;
-  const deadline = new Date(filed.getTime() + RESPONSE_WINDOW_DAYS * 86400000);
-  const daysLeft = Math.ceil((deadline.getTime() - Date.now()) / 86400000);
-  return { date: deadline.toISOString().slice(0, 10), daysLeft };
+   This used to be `filed_at + 14 days`, computed here. Fourteen days appears
+   nowhere in the regulations: Amex Merchant Regulations 5.5 sets twenty
+   generally and ten where the merchant and the Card are both in India. The
+   backend now retrieves it per dispute and puts it on the row, so the UI
+   reports a deadline rather than inventing one. */
+export function responseDeadline(row: any): { date: string; daysLeft: number; overdue: boolean } | null {
+  if (!row?.response_due) return null;
+  return {
+    date: row.response_due,
+    daysLeft: row.response_days_left,
+    overdue: !!row.response_overdue,
+  };
 }
 
 /* Human-readable case status labels (the product surface never shows raw
@@ -59,6 +64,7 @@ export const STATUS_LABEL: Record<string, string> = {
   FILED: "Filed",
   CLASSIFIED: "Categorised",
   EVIDENCE_GATHERED: "Evidence gathered",
+  AWAITING_EVIDENCE: "Waiting for evidence",
   MERCHANT_WINDOW: "Response window open",
   REQUESTED_EVIDENCE: "Evidence requested",
   DECIDED: "Decided",

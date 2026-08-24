@@ -15,7 +15,20 @@ Point at: five outcome types in the donut, escalation rate, amount at risk.
 `/demo` → **Damaged Laptop**. Show: ₹75,000 · Laptop Pro X · description.
 > "The cardholder says the laptop arrived with a cracked screen."
 
-## 1:00–2:00 — RUN AI RESOLUTION
+> **Note.** Since the two-phase change, filing runs INTAKE only and the case waits
+> for evidence (see SESSION_HANDOVER §6c). The walkthrough below is the analyst's
+> **"Assess now (override)"** on a seeded case, which weighs it immediately. For
+> the self-service story — file → both parties asked, with their own clocks →
+> upload → assessment — start from the card member portal instead:
+>
+> 1. `rahul@example.com` → **File a dispute** → pick a charge → describe the damage
+> 2. Intake runs; the screen shows what YOU owe (24h) and what the merchant owes
+>    (10 days, cited to Amex Merchant Regulations 5.5c)
+> 3. Upload the photo → the case still waits, because the merchant has not answered
+> 4. Sign in as the merchant → submit the QC record → assessment runs on both sides
+> 5. Sign in as the analyst → the case is there, already reasoned
+
+## 1:00–2:00 — ASSESS NOW (analyst override)
 Click it. Walk the live stages as they stream (real backend execution):
 1. **Classification** — QD-01 (internal taxonomy, not a raw Amex code)
 2. **Network Mapping** — Amex reason code 4553

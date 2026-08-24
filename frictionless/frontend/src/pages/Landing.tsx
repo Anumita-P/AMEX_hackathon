@@ -22,7 +22,7 @@ export default function Landing() {
     <div>
       <section className="hero">
         <div className="hero-inner">
-          <h1>Resolve disputes in minutes, not weeks.</h1>
+          <h1>Frictionless Dispute System</h1>
           <p className="h-sub">
             A clear, evidence-first path from dispute to decision — for card members,
             merchants, and analysts.

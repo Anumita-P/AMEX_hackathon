@@ -8,6 +8,77 @@ version: "1.0"
 # kind: image | document | structured
 # source: who typically supplies it
 # critical: if missing, decision cannot auto-resolve in that party's favour
+# ---------------------------------------------------------------------------
+# ALIAS FAMILIES
+# Different rules name the same real-world artefact differently: a photo from
+# the card member is `customer_photo` under QD-02/03/04 but
+# `customer_damage_photo` under QD-01; the merchant's pre-shipment check is
+# `merchant_qc_record` in one rule and `merchant_packaging_qc` in another;
+# `authorization_record` and `authorization_records` are the same thing spelled
+# two ways.
+#
+# Collection matches on the FAMILY, not the exact string. Without this, a
+# reclassification WITHIN a category (QD-01 -> QD-04) makes evidence that is
+# physically present look "missing and critical", which blocks an auto-decision
+# on a case whose evidence score is comfortably above the approval threshold.
+#
+# Families are deliberately conservative: only genuinely interchangeable
+# artefacts are grouped. `packaging_label` (a photo of the SKU label) is NOT
+# grouped with `customer_photo`, because a generic photo must not satisfy a
+# requirement for label evidence. `delivery_scan` is NOT grouped with
+# `delivery_confirmation`, because the carrier scan is the stronger proof and
+# the distinction carries decision weight for non-receipt claims.
+# ---------------------------------------------------------------------------
+# EVIDENCE ROLES — what QUESTION each item can answer
+#
+# Items were previously identified only by name, so the engine could ask "do I
+# have something called `customer_damage_photo`?" but never "do I have anything
+# that establishes the condition it arrived in?". That is why a reclassification
+# inside one category could report physically-present evidence as missing.
+#
+# Roles make the real question explicit, and they make the explanation truthful:
+# "identity was established by the SKU record, not by the photograph" falls out
+# of the data instead of being hard-coded in the decision engine.
+#
+# `strength` orders the answers to the same question. A SKU record settles
+# identity exactly; a photograph cannot (measured: a different headphone model
+# scored 0.713 against the listing, higher than a genuine laptop at 0.693), so
+# the record outranks the image wherever both exist.
+item_roles:
+  condition_on_arrival:
+    strong:   [customer_damage_photo, customer_photo]
+    moderate: [customer_statement]
+  condition_pre_shipment:
+    strong:   [merchant_qc_record, merchant_packaging_qc, merchant_packaging_photo]
+  item_identity:
+    strong:   [sku_record, packaging_label]
+    moderate: [merchant_catalogue, product_listing]
+  delivery_occurred:
+    strong:   [delivery_scan, signature_proof, gps_metadata]
+    moderate: [delivery_confirmation, delivery_photo, shipping_record]
+  authorization:
+    strong:   [authorization_records, authorization_record, authentication_status]
+  settlement:
+    strong:   [settlement_status, refund_reference, merchant_refund_confirmation]
+  transaction_record:
+    strong:   [transaction_records, original_transaction, receipt_or_invoice, merchant_receipt]
+  policy_terms:
+    strong:   [return_policy, warranty_terms, refund_terms, trial_terms]
+  service_rendered:
+    strong:   [checkin_record, access_delivery_log, fulfilment_log]
+    moderate: [booking_record]
+  communication:
+    strong:   [communication_history, merchant_response, consent_log]
+  cardmember_account:
+    strong:   [customer_statement]
+
+item_alias_families:
+  - [customer_photo, customer_damage_photo]
+  - [merchant_qc_record, merchant_packaging_qc, merchant_packaging_photo]
+  - [authorization_record, authorization_records]
+  - [receipt_or_invoice, merchant_receipt]
+  - [cancellation_record, cancellation_proof]
+
 defaults:
   - item: customer_statement
     kind: structured
@@ -21,7 +92,7 @@ rules:
     - { item: customer_damage_photo,  kind: image,      source: card_member,  critical: true }
     - { item: delivery_confirmation,  kind: structured, source: merchant,     critical: false }
     # merchant QC is the burden-of-proof item; its ABSENCE defaults toward the
-    # card member (AMEX-C32), so it is influential but not blocking-critical.
+    # card member (AMEX-4553-R2), so it is influential but not blocking-critical.
     - { item: merchant_packaging_qc,  kind: document,   source: merchant,     critical: false }
     - { item: return_policy,          kind: document,   source: merchant,     critical: false }
   QD-02:
@@ -116,3 +187,49 @@ rules:
   SP-03:
     - { item: booking_record,         kind: document,   source: merchant,     critical: true }
     - { item: merchant_response,      kind: document,   source: merchant,     critical: true }
+
+  # ---- CANCELLATION, RETURN & RECURRING -----------------------------------
+  # Commenced 2026-08-24. Requirements resolve against the dispute's filing
+  # date, so a case filed before that is never asked for these.
+  # The family the supplied workbook defines. Requirements follow the burden
+  # stated in burden.py["CR"]: the card member evidences that they cancelled or
+  # returned; the merchant evidences that they did not, or that the credit was
+  # issued. Grounded in Merchant Regulations Tables 5-7, 5-8 and 5-12.
+  CR-01:   # goods returned, refund not received
+    # NOT critical: the essential fact is whether the CREDIT was issued, and
+    # the merchant is the party who can confirm the goods came back. Making
+    # proof of postage blocking failed `meera-refund-missing`, whose complaint
+    # is that an acknowledged refund never arrived - she has the refund
+    # confirmation and no reason to hold a courier receipt.
+    - { effective_from: 2026-08-24, item: return_shipment_proof, kind: document,   source: card_member, critical: false }
+    - { effective_from: 2026-08-24, item: return_policy,         kind: document,   source: merchant,    critical: false }
+    - { effective_from: 2026-08-24, item: merchant_refund_confirmation, kind: document, source: merchant, critical: false }
+    - { effective_from: 2026-08-24, item: settlement_status,     kind: structured, source: network,     critical: false }
+  CR-02:   # order cancelled, still charged
+    - { item: cancellation_proof,    kind: document,   source: card_member, critical: true  }
+    - { item: cancellation_record,   kind: structured, source: merchant,    critical: false }
+    - { item: merchant_refund_confirmation, kind: document, source: merchant, critical: false }
+    - { item: settlement_status,     kind: structured, source: network,     critical: false }
+  CR-03:   # recurring charge after cancellation
+    - { effective_from: 2026-08-24, item: cancellation_proof,    kind: document,   source: card_member, critical: true  }
+    - { effective_from: 2026-08-24, item: cancellation_record,   kind: structured, source: merchant,    critical: false }
+    - { effective_from: 2026-08-24, item: consent_log,           kind: structured, source: merchant,    critical: false }
+    - { effective_from: 2026-08-24, item: billing_history,       kind: structured, source: network,     critical: false }
+  CR-04:   # free trial converted without consent
+    - { item: trial_terms,           kind: document,   source: merchant,    critical: true  }
+    - { item: consent_log,           kind: structured, source: merchant,    critical: false }
+    - { item: communication_history, kind: structured, source: card_member, critical: false }
+    - { item: billing_history,       kind: structured, source: network,     critical: false }
+  CR-05:   # booking cancelled / no-show charge disputed
+    - { effective_from: 2026-08-24, item: cancellation_proof,    kind: document,   source: card_member, critical: true  }
+    - { effective_from: 2026-08-24, item: booking_record,        kind: structured, source: merchant,    critical: false }
+    - { effective_from: 2026-08-24, item: refund_terms,          kind: document,   source: merchant,    critical: false }
+    - { effective_from: 2026-08-24, item: merchant_refund_confirmation, kind: document, source: merchant, critical: false }
+  CR-06:   # delivery refused, not credited
+    # Goods refused at the door go back on the courier's manifest, which is
+    # the merchant's record and not the customer's.
+    - { item: return_shipment_proof, kind: document,   source: card_member, critical: false }
+    - { item: delivery_confirmation, kind: structured, source: merchant,    critical: false }
+    - { item: merchant_refund_confirmation, kind: document, source: merchant, critical: false }
+    - { item: settlement_status,     kind: structured, source: network,     critical: false }
+

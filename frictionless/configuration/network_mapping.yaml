@@ -1,144 +1,246 @@
 # ============================================================================
-# SUPPLIED NETWORK MAPPING  (authoritative for network-code mapping)
-# Maps INTERNAL dispute type -> network reason codes.
+# NETWORK MAPPING - internal dispute type -> American Express reason code.
 #
-# IMPORTANT (per technical reference): this supplied mapping contains known
-# discrepancies vs. the technical taxonomy document (format variants such as
-# "QD-1", a retired code "FR-07", and one unresolved code "XX-01").
-# They are PRESERVED here exactly as supplied and documented in
-# validation/taxonomy_validation_report.md. The runtime normalizer resolves
-# format variants; unresolved codes fall back to the category default.
+# CORRECTED against the two supplied sources of truth, which agree with each
+# other and both disagreed with the previously shipped config:
+#
+#   1. `Dispute codes.xlsx`, sheet "Amex Code mapping" - the Amex-supplied
+#      workbook this taxonomy was built from. Primary evidence.
+#   2. American Express, "Chargeback Codes: What They Mean" (AU market, 34pp).
+#      Matches the workbook word-for-word on 4507, 4521, 4553 and 4554.
+#
+# See REASON_CODE_CORRECTION_SPEC.md for the full audit. Summary of what
+# changed and why it mattered:
+#
+#   * EIGHT codes carried the wrong description. Five were labelled "Fraud"
+#     and none of the five is a fraud code (4507, 4512, 4513, 4515, 4517).
+#   * 4512 and 4534 were SWAPPED. 4512 "Multiple Processing" is the duplicate
+#     code; 4534 "Multiple ROCs" is a fraud-denial code.
+#   * THREE codes did not exist at all - 4541, 4555, 4557 - and 4555 was the
+#     `default_reason_code`, so every unmapped type emitted a fabricated code.
+#   * All five NR types were filed under 4553 "Not As Described". Non-receipt
+#     under a quality code is the kind of mismatch an issuer bounces. They now
+#     use 4554 "Goods And Services Not Received", which exists for exactly
+#     this and which covers services as well as goods.
+#   * Types mapped to 4553 drop from 17 to 8, so the code now means what Amex
+#     says it means.
+#
+# REGION: this file uses AU NUMERIC codes. `rules_kb.yaml` has been aligned to
+# the same scheme - it previously used US alphanumeric ids (C32, D11, F10),
+# and mixing two regions' code systems in one system was itself an error.
+# The US alphanumeric equivalents are in REASON_CODE_CORRECTION_SPEC.md section 6.
+#
+# THE CR FAMILY IS NOW IMPLEMENTED. The supplied workbook defines CR-01..CR-06
+# (cancellation / return / recurring) and this taxonomy had none of them, so a
+# return that was never refunded, a subscription still billing after
+# cancellation, a free trial that converted and a delivery refused at the door
+# had no classifier target at all. They are added below, each grounded in the
+# Merchant Regulations table the rule index retrieves for it (Tables 5-7, 5-8
+# and 5-12). The taxonomy is now 42 types: the workbook's 36 plus the FR family,
+# which this system defines and the workbook does not.
+# The three malformed supplied rows (QD-1, FR-07, XX-01) were artefacts of
+# mapping one scheme onto the other and have been removed; `_normalize_code`
+# still handles format variants at runtime.
 # ============================================================================
-version: "supplied-2026-07"
+version: "corrected-2026-08"
 authoritative: true
-default_reason_code: "4555"   # Dispute - Not Otherwise Classified
+source: "Dispute codes.xlsx (Amex Code mapping) + Amex 'Chargeback Codes: What They Mean' (AU)"
+# 4754 is a real code. The previous default, 4555, was not - so an unmapped
+# type produced a code that does not exist in any Amex guide.
+default_reason_code: "4754"   # Local Regulatory / Legal Dispute
 
 networks:
   AMEX:
     name: "American Express"
+    region: "AU"
+    code_system: "numeric"
     reason_codes:
       - code: "4507"
-        label: "Fraud - Card Member Denies Transaction"
-        description: "Card member states they did not make the transaction (simplified demo label)."
+        label: "Incorrect Transaction Amount Or Primary Account Number (PAN) Presented"
+        description: "Charge submitted for an amount different from the original transaction amount."
       - code: "4512"
-        label: "Fraud - Counterfeit Card"
-        description: "Counterfeit or skimmed card used (simplified demo label)."
+        label: "Multiple Processing"
+        description: "A single transaction for the same amount was sent for payment multiple times."
       - code: "4513"
-        label: "Fraud - Card Not Received"
-        description: "Card never received by member, used fraudulently (simplified demo label)."
+        label: "Credit Not Presented"
+        description: "Written acknowledgement of a credit exists but the credit has not been applied."
       - code: "4515"
-        label: "Fraud - Card Present"
-        description: "Fraudulent card-present transaction (simplified demo label)."
+        label: "Paid Through Other Means"
+        description: "The card member paid for the transaction by another method."
+      - code: "4516"
+        label: "Request For Support Not Fulfilled"
+        description: "Merchant did not respond to a request for support within the required window."
       - code: "4517"
-        label: "Fraud - No Card Member Authorization"
-        description: "Transaction without card member authorization (simplified demo label)."
+        label: "Request For Support Illegible / Incomplete"
+        description: "Merchant responded but the support provided was illegible or incomplete."
       - code: "4521"
-        label: "No Card Member Authorization"
-        description: "Non-fraud authorization dispute (simplified demo label)."
+        label: "Invalid Authorisation"
+        description: "No valid authorisation was obtained, or authorisation was declined."
+      - code: "4523"
+        label: "Unassigned Card Member Account Number"
+        description: "Submission validation failure - account number not assigned."
+      - code: "4527"
+        label: "Missing Imprint"
+        description: "Card member denies participation and the merchant failed to obtain an imprint."
       - code: "4530"
-        label: "Card Member Does Not Recognize Transaction"
-        description: "Member cannot recall or recognize charge (simplified demo label)."
+        label: "Currency Discrepancy"
+        description: "Transaction currency differs from the currency agreed with the card member."
       - code: "4534"
-        label: "Duplicate Processing"
-        description: "Same transaction processed more than once (simplified demo label)."
-      - code: "4541"
-        label: "Incorrect Amount"
-        description: "Charged amount differs from agreed amount (simplified demo label)."
+        label: "Multiple ROCs"
+        description: "Card member denies participation even though they have previously transacted with the merchant."
+      - code: "4536"
+        label: "Late Presentment"
+        description: "Charge submitted outside the agreed presentment window."
+      - code: "4540"
+        label: "Card Not Present"
+        description: "Card member denies participating in a mail, telephone or internet transaction."
       - code: "4544"
-        label: "Cancellation of Recurring Transaction"
-        description: "Recurring charge after cancellation (simplified demo label)."
+        label: "Cancellation Of Recurring Goods / Services"
+        description: "Recurring goods or services charged after cancellation, or without consent."
       - code: "4553"
-        label: "Card Member Dispute - Merchandise / Services"
-        description: "Quality, non-receipt and service disputes (simplified demo label)."
-      - code: "4555"
-        label: "Dispute - Not Otherwise Classified"
-        description: "Fallback reason code (simplified demo label)."
-      - code: "4557"
-        label: "Credit Not Processed"
-        description: "Merchant credit/refund not processed (simplified demo label)."
+        label: "Not As Described Or Defective Merchandise"
+        description: "Reason 1 - goods differ from the written description. Reason 2 - goods received damaged or defective."
+      - code: "4554"
+        label: "Goods And Services Not Received"
+        description: "Card member did not receive, or only partially received, the goods or services."
+      - code: "4750"
+        label: "Car Rental Charge Non Qualified Or Unsubstantiated"
+        description: "Vertical-specific: car rental capital damages."
+      - code: "4752"
+        label: "Credit / Debit Presentment Error"
+        description: "Charge submitted that should have been a credit, or vice versa."
+      - code: "4754"
+        label: "Local Regulatory / Legal Dispute"
+        description: "Dispute arising from local regulation or legal process."
+      - code: "4755"
+        label: "No Valid Authorisation"
+        description: "No valid authorisation was obtained for the charge."
+      - code: "4763"
+        label: "Fraud Full Recourse"
+        description: "Merchant enrolled in the Fraud Full Recourse Programme."
       - code: "4798"
-        label: "Fraud - Full Fraud Liability"
-        description: "Full fraud liability transfer (simplified demo label)."
+        label: "Fraud Liability Shift - Counterfeit"
+        description: "Counterfeit chip card accepted at a non-chip point of sale."
 
-# ---- SUPPLIED MAPPING (preserved verbatim, including discrepancies) --------
+# ---- CORRECTED MAPPING ----------------------------------------------------
+# 26 of 36 mappings changed. Inline comments record the previous value so the
+# correction is auditable rather than a silent rewrite.
 mappings:
   AMEX:
+    # ---- FR - fraud -------------------------------------------------------
     - internal: "FR-01"
-      reason_codes: ["4507", "4798"]      # one-to-many: context selects the code
-      selector: "full_liability_if_confirmed_fraud"
+      reason_codes: ["4527"]   # was 4507 (which is an amount code, not fraud)
     - internal: "FR-02"
-      reason_codes: ["4512"]
+      reason_codes: ["4798"]   # was 4512 (which is the DUPLICATE code)
     - internal: "FR-03"
-      reason_codes: ["4513"]
+      reason_codes: ["4763"]   # was 4513 (which is a credit code)
+    - internal: "FR-04"
+      reason_codes: ["4540"]   # was unmapped -> fabricated default 4555
     - internal: "FR-05"
-      reason_codes: ["4517"]
+      reason_codes: ["4540"]   # was 4517 (a request-for-support code)
     - internal: "FR-06"
-      reason_codes: ["4530"]
+      reason_codes: ["4534"]   # was 4530 (a currency code)
+    # ---- NR - non-receipt -------------------------------------------------
+    # All five were filed under 4553 "Not As Described". 4554 exists for
+    # precisely this and covers partial receipt and services too.
     - internal: "NR-01"
-      reason_codes: ["4553"]
+      reason_codes: ["4554"]   # was 4553
     - internal: "NR-02"
-      reason_codes: ["4553"]
+      reason_codes: ["4554"]   # was 4553
     - internal: "NR-03"
-      reason_codes: ["4553"]
+      reason_codes: ["4554"]   # was 4553
     - internal: "NR-04"
-      reason_codes: ["4553"]
+      reason_codes: ["4554"]   # was 4553
     - internal: "NR-05"
-      reason_codes: ["4553"]
+      reason_codes: ["4554"]   # was 4553
+    # ---- QD - quality / description ---------------------------------------
     - internal: "QD-01"
-      reason_codes: ["4553"]
+      reason_codes: ["4553"]   # 4553 Reason 2 - received damaged or defective
     - internal: "QD-02"
-      reason_codes: ["4553"]
+      reason_codes: ["4553"]   # 4553 Reason 1 - differs from written description
     - internal: "QD-03"
-      reason_codes: ["4553"]
+      reason_codes: ["4553"]   # 4553 Reason 1
     - internal: "QD-04"
-      reason_codes: ["4553"]
+      reason_codes: ["4553"]   # 4553 Reason 2
     - internal: "QD-05"
-      reason_codes: ["4553"]
+      reason_codes: ["4554"]   # was 4553 - missing parts is PARTIAL RECEIPT
     - internal: "QD-06"
-      reason_codes: ["4553"]
+      reason_codes: ["4553"]   # 4553 Reason 1
     - internal: "QD-07"
-      reason_codes: ["4553"]
+      reason_codes: ["4553"]   # 4553 Reason 1
+    - internal: "QD-08"
+      reason_codes: ["4553"]   # was unmapped -> fabricated default 4555
+    # ---- BA - billing / amount --------------------------------------------
     - internal: "BA-01"
-      reason_codes: ["4534"]
+      reason_codes: ["4512"]   # was 4534 - the two were swapped
     - internal: "BA-02"
-      reason_codes: ["4541"]
+      reason_codes: ["4507"]   # was 4541, which does not exist
     - internal: "BA-03"
-      reason_codes: ["4541"]
+      reason_codes: ["4530"]   # was 4541, which does not exist
     - internal: "BA-04"
-      reason_codes: ["4557"]
+      reason_codes: ["4513"]   # was 4557, which does not exist
     - internal: "BA-05"
-      reason_codes: ["4555"]
+      reason_codes: ["4515"]   # was 4555, which does not exist
     - internal: "BA-06"
       reason_codes: ["4544"]
     - internal: "BA-07"
-      reason_codes: ["4534"]
+      reason_codes: ["4752"]   # was 4534 (a fraud-denial code)
+    # ---- AR - authorisation / recognition ---------------------------------
     - internal: "AR-01"
-      reason_codes: ["4530"]
+      reason_codes: ["4521"]   # was 4530 (a currency code)
     - internal: "AR-02"
       reason_codes: ["4521"]
     - internal: "AR-03"
-      reason_codes: ["4521"]
+      reason_codes: ["4755"]   # was 4521; 4755 is the dedicated no-auth code
     - internal: "AR-04"
       reason_codes: ["4544"]
     - internal: "AR-05"
-      reason_codes: ["4555"]
+      reason_codes: ["4544"]   # was 4555, which does not exist
+    # ---- SP - services ----------------------------------------------------
+    # 4554 covers "goods and or services" throughout, so an unrendered service
+    # is non-receipt, not a description dispute.
     - internal: "SP-01"
-      reason_codes: ["4553"]
+      reason_codes: ["4554"]   # was 4553
     - internal: "SP-02"
-      reason_codes: ["4553"]
+      reason_codes: ["4554"]   # was 4553
     - internal: "SP-03"
-      reason_codes: ["4553"]
+      reason_codes: ["4554"]   # was 4553
     - internal: "SP-04"
-      reason_codes: ["4553"]
+      reason_codes: ["4553"]   # 4553 Reason 1 - delivered below written description
     - internal: "SP-05"
-      reason_codes: ["4555"]
-    # ---- known discrepancies, PRESERVED as supplied ----
-    - internal: "QD-1"                     # format variant of QD-01 (supplied as-is)
-      reason_codes: ["4553"]
-      note: "format variant of QD-01"
-    - internal: "FR-07"                    # retired in final taxonomy (supplied as-is)
-      reason_codes: ["4517"]
-      note: "retired code kept in supplied mapping"
-    - internal: "XX-01"                    # unresolved: no matching taxonomy code
-      reason_codes: ["4555"]
-      note: "unresolved supplied code"
+      reason_codes: ["4554"]   # was 4555, which does not exist
+    # ---- CR - cancellation / return / recurring ---------------------------
+    # The family the supplied workbook defines and this taxonomy did not have.
+    # Each mapping is grounded in the table the rule index retrieves for it,
+    # and the AU guide splits them across just two codes:
+    #   4513 Credit Not Presented            (returns, refusals, cancellations)
+    #   4544 Cancellation Of Recurring       (subscriptions, trials)
+    - internal: "CR-01"
+      reason_codes: ["4513"]   # Table 5-7  goods returned or refused (C04)
+    - internal: "CR-02"
+      reason_codes: ["4513"]   # Table 5-8  goods/services cancelled (C05)
+    - internal: "CR-03"
+      reason_codes: ["4544"]   # Table 5-12 cancelled recurring billing (C28)
+    - internal: "CR-04"
+      reason_codes: ["4544"]   # Table 5-12; a trial converting is recurring consent
+    - internal: "CR-05"
+      reason_codes: ["4513"]   # Table 5-8  a cancelled booking is a cancelled service
+    - internal: "CR-06"
+      reason_codes: ["4513"]   # Table 5-7  refused at delivery is a refusal
+
+# ---- Codes the DECISION ENGINE emits, never the classifier ----------------
+# These describe an outcome of the dispute process, not a card member's
+# complaint, so nothing should ever classify INTO them.
+process_outcome_codes:
+  - code: "4516"
+    label: "Request For Support Not Fulfilled"
+    emit_when: "merchant did not respond within the challenge window"
+  - code: "4517"
+    label: "Request For Support Illegible / Incomplete"
+    emit_when: "merchant responded but required evidence is still missing"
+  - code: "4536"
+    label: "Late Presentment"
+    emit_when: "charge submitted outside the agreed presentment window"
+  - code: "4523"
+    label: "Unassigned Card Member Account Number"
+    emit_when: "submission validation failure"

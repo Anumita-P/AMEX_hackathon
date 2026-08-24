@@ -1,14 +1,35 @@
+﻿.env
+.venv/
+venv/
 __pycache__/
 *.pyc
-.venv/
 node_modules/
-backend/static/
-data/*.db
-data/*.db-wal
-data/*.db-shm
-.pytest_cache/
-dist/
+*.db
+*.sqlite
+*.sqlite3
 
-# Secrets & encrypted-at-rest uploads - NEVER commit
-.env
+*.db-shm
+*.db-wal
+
+# rule corpus: fetched at build time, never committed (see configuration/rule_sources.yaml)
+corpus/rules/
+corpus/damage_reference/images/
+corpus/product_damage/
+evaluation/ocr_pressure/
+corpus/kaggle/
+corpus/hf_export/
+
+# Hosted-model reading cache: content-addressed, machine-local, regenerated on
+# demand. Committing it would ship one machine's model responses as if they
+# were source.
+data/ai_cache/
+
+# Uploaded evidence, Fernet-encrypted at rest. Real files from real people,
+# and undecryptable without that machine's key - never source.
 data/secure_evidence/
+
+# Local email outbox written by the demo mailer.
+data/outbox.jsonl
+
+# LibreOffice lock files, created when a doc is open for preview.
+.~lock.*#
