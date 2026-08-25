@@ -704,3 +704,62 @@ def test_the_newest_rejection_is_the_one_reported():
         [row("2026-08-25T07:00:00Z", "warranty_terms"),
          row("2026-08-25T09:00:00Z", "tax_invoice")])
     assert "tax_invoice" in out["missing"][0]["rejected"]["detail"]
+
+
+def test_the_party_is_told_what_to_send_not_what_they_got_wrong():
+    """One short sentence, the same whatever went wrong.
+
+    The reader's account of what the file actually is - "a photograph of a
+    damaged phone", "a Warranty and Policy Terms" - is useful to an analyst and
+    stays on the record, but reading it back to the person who uploaded it tells
+    them about their mistake instead of about the fix.
+    """
+    from app.engines import document_engine
+
+    class Reading:
+        confidence = 0.99
+        is_document = True
+        accepted = True
+        doc_type = "warranty_terms"
+        doc_type_label = "Warranty and Policy Terms"
+        accept_reason = "this is a warranty, not a delivery confirmation"
+        method = "gemini:test"
+
+    v = document_engine.misfiling_from_reading("delivery_confirmation", Reading())
+    assert v["detail"] == ("This is not the delivery confirmation we asked for. "
+                           "Please upload the correct file.")
+    # the description is kept for the analyst and the audit trail, not shown
+    assert v["technical"] == "reads as a Warranty and Policy Terms"
+    assert v["reads_as"] == "warranty_terms"
+    assert "warranty" not in v["detail"].lower()
+
+    Reading.is_document = False
+    v = document_engine.misfiling_from_reading("product_listing", Reading())
+    assert v["detail"] == ("This is not the product listing we asked for. "
+                           "Please upload the correct file.")
+    assert "photograph" not in v["detail"].lower()
+
+
+def test_the_portal_gate_sees_rejections(conn):
+    """The endpoint must hand `collect` rows in the shape `rejection` reads.
+
+    It set r["ai"] only, while evidence_engine.rejection reads r["ai_analysis"],
+    so the gate this endpoint called saw no rejections at all: every file
+    counted however wrong, and the stale verdicts surfaced against items the
+    panel had already declared received.
+    """
+    from app import db
+    from app.engines import evidence_engine
+
+    bad = {"item": "return_policy", "acquired_at": "2026-08-25T09:00:00Z",
+           "ai_analysis_json": db.jdumps({"document": {
+               "doc_type": "warranty_terms", "char_count": 300,
+               "misfiled": {"problem": "wrong_document", "detail": "not it"}}})}
+    prepared = dict(bad)
+    prepared["ai"] = prepared["ai_analysis"] = db.jloads(bad["ai_analysis_json"])
+    assert evidence_engine.rejection(prepared) is not None
+
+    only_ai = dict(bad)
+    only_ai["ai"] = db.jloads(bad["ai_analysis_json"])
+    assert evidence_engine.rejection(only_ai) is None, \
+        "documents the shape mismatch this test exists to prevent"
