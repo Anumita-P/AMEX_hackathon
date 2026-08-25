@@ -217,7 +217,12 @@ export function EvidenceRequest({ caseId, onUploaded, refreshToken = 0 }:
   const [msg, setMsg] = useState<string>("");
   // Once the window has closed, stop offering upload controls that
   // cannot succeed - an button that always fails is worse than none.
-  const [closed, setClosed] = useState(false);
+  // The server reports whether the window has expired, so the panel knows on
+  // LOAD rather than after a failed attempt. Offering an upload button that is
+  // certain to 409 is worse than showing none: the party tries, fails, and has
+  // no idea whether the file or the deadline was the problem.
+  const [uploadFailedClosed, setUploadFailedClosed] = useState(false);
+  const closed = uploadFailedClosed || !!req?.deadline?.overdue;
 
   const load = () => api.get(`/api/cases/${caseId}/evidence-request`)
     .then(setReq).catch(() => setReq(null));
@@ -278,7 +283,7 @@ export function EvidenceRequest({ caseId, onUploaded, refreshToken = 0 }:
         } catch { /* keep the generic message */ }
       }
       setMsg(friendly);
-      setClosed(/response_window_closed/.test(raw));
+      setUploadFailedClosed(/response_window_closed/.test(raw));
     } finally { setBusy(null); }
   };
 
@@ -315,11 +320,15 @@ export function EvidenceRequest({ caseId, onUploaded, refreshToken = 0 }:
                style={{ marginBottom: 10 }}>
             <Clock size={13} />
             <span>
+              {/* timeLeft() reads the window in whatever unit it is actually
+                  measured in. "0 of days left" was being shown to a card member
+                  who had most of a three-minute window in hand, and it reads as
+                  a closed door. */}
               {req.deadline.overdue
-                ? <>The response window closed on <b>{req.deadline.due}</b>.</>
-                : <>Please send these by <b>{req.deadline.due}</b>
-                    {req.deadline.days_left != null &&
-                      <> — {req.deadline.days_left} of {req.deadline.days_total} days left</>}.</>}
+                ? <>The window for this closed on <b>{req.deadline.due}</b>. Anything you
+                    send now is recorded, but the decision has already been taken on
+                    the evidence that arrived in time.</>
+                : <>Please send these by <b>{req.deadline.due}</b> — <b>{timeLeft(req.deadline)}</b>.</>}
             </span>
           </div>
         )}

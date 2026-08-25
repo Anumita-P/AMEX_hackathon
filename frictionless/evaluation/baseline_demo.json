@@ -26,8 +26,8 @@
       "requests_sent": {},
       "cache": {
         "enabled": true,
-        "entries": 174,
-        "bytes": 121364,
+        "entries": 176,
+        "bytes": 122372,
         "dir": "/home/hp/Downloads/amex_code_final/frictionless/data/ai_cache"
       },
       "fallback": "RapidOCR + local field parsing",

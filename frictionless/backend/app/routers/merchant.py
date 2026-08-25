@@ -195,6 +195,11 @@ def response_deadline_for(dispute: dict, audience: str | None = None) -> dict:
         "due_at": dl["due"],
         "days_left": dl["days_left"],
         "hours_left": dl["hours_left"],
+        # A window of minutes has to be reported in seconds or the portal can
+        # only render "0 of days left", which reads as expired when there is
+        # most of the window still to run.
+        "seconds_left": dl["seconds_left"],
+        "started": dl["started"],
         "overdue": dl["expired"],
         "basis": dl["basis"],
         "note": dl.get("note"),
