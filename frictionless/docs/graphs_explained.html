@@ -1,0 +1,550 @@
+<meta charset="utf-8">
+<title>Every Graph in the Deck, Explained</title>
+<style>
+  :root{
+    --ink:#0f172a; --ink-2:#334155; --ink-3:#64748b; --ink-4:#94a3b8;
+    --line:#e2e8f0; --bg:#ffffff; --bg-2:#f8fafc; --bg-3:#f1f5f9;
+    --cm:#0369a1; --cm-bg:#e0f2fe; --mr:#b45309; --mr-bg:#fef3c7;
+    --good:#047857; --good-bg:#d1fae5; --bad:#b91c1c; --bad-bg:#fee2e2;
+    --accent:#1d4ed8;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --ink:#e2e8f0; --ink-2:#cbd5e1; --ink-3:#94a3b8; --ink-4:#64748b;
+      --line:#1e293b; --bg:#0b1120; --bg-2:#0f172a; --bg-3:#1e293b;
+      --cm:#7dd3fc; --cm-bg:#0c4a6e; --mr:#fcd34d; --mr-bg:#78350f;
+      --good:#6ee7b7; --good-bg:#064e3b; --bad:#fca5a5; --bad-bg:#7f1d1d;
+      --accent:#93c5fd;
+    }
+  }
+  :root[data-theme="dark"]{
+    --ink:#e2e8f0; --ink-2:#cbd5e1; --ink-3:#94a3b8; --ink-4:#64748b;
+    --line:#1e293b; --bg:#0b1120; --bg-2:#0f172a; --bg-3:#1e293b;
+    --cm:#7dd3fc; --cm-bg:#0c4a6e; --mr:#fcd34d; --mr-bg:#78350f;
+    --good:#6ee7b7; --good-bg:#064e3b; --bad:#fca5a5; --bad-bg:#7f1d1d;
+    --accent:#93c5fd;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font:17px/1.72 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:920px; margin:0 auto; padding:48px 24px 96px}
+  h1{font-size:2.3rem; line-height:1.2; letter-spacing:-.02em; margin:0 0 12px}
+  h2{font-size:1.5rem; letter-spacing:-.01em; margin:64px 0 8px; padding-top:22px; border-top:2px solid var(--line)}
+  h3{font-size:1.14rem; margin:34px 0 8px}
+  h4{font-size:1rem; margin:22px 0 6px; color:var(--ink-2)}
+  p{margin:12px 0}
+  .lede{font-size:1.16rem; color:var(--ink-2); margin-bottom:6px}
+  .meta{color:var(--ink-3); font-size:.9rem; margin-bottom:8px}
+  code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.88em}
+  code{background:var(--bg-3); padding:1px 5px; border-radius:4px}
+  pre{background:var(--bg-2); border:1px solid var(--line); border-left:3px solid var(--accent);
+      border-radius:8px; padding:16px 18px; overflow-x:auto; font-size:.86rem; line-height:1.6}
+  pre code{background:none; padding:0}
+  .card{background:var(--bg-2); border:1px solid var(--line); border-radius:12px;
+        padding:22px 24px; margin:20px 0}
+  .card h3,.card h4{margin-top:0}
+  .note{border-left:3px solid var(--accent); background:var(--bg-2); padding:14px 18px;
+        border-radius:0 8px 8px 0; margin:20px 0}
+  .warn{border-left:3px solid var(--mr); background:var(--mr-bg); color:var(--ink);
+        padding:14px 18px; border-radius:0 8px 8px 0; margin:20px 0}
+  .good{border-left:3px solid var(--good); background:var(--good-bg); color:var(--ink);
+        padding:14px 18px; border-radius:0 8px 8px 0; margin:20px 0}
+  table{width:100%; border-collapse:collapse; margin:18px 0; font-size:.92rem}
+  th,td{text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top}
+  th{color:var(--ink-3); font-weight:600; font-size:.8rem; text-transform:uppercase; letter-spacing:.05em}
+  .tblwrap{overflow-x:auto}
+  .num{font-family:ui-monospace,monospace; text-align:right; white-space:nowrap}
+  .pill{display:inline-block; padding:2px 9px; border-radius:999px; font-size:.76rem;
+        font-weight:600; letter-spacing:.02em}
+  .pill.cm{background:var(--cm-bg); color:var(--cm)}
+  .pill.mr{background:var(--mr-bg); color:var(--mr)}
+  .pill.strong{background:var(--good-bg); color:var(--good)}
+  .pill.mod{background:var(--mr-bg); color:var(--mr)}
+  .pill.weak{background:var(--bad-bg); color:var(--bad)}
+  .scale{display:flex; height:34px; border-radius:8px; overflow:hidden; margin:16px 0 6px;
+         border:1px solid var(--line); font-size:.74rem; font-weight:600}
+  .scale div{display:flex; align-items:center; justify-content:center; color:#fff; text-align:center; padding:0 4px}
+  .ticks{display:flex; font-size:.72rem; color:var(--ink-3); font-family:ui-monospace,monospace}
+  .ticks div{text-align:center}
+  ul,ol{padding-left:22px} li{margin:7px 0}
+  .toc{background:var(--bg-2); border:1px solid var(--line); border-radius:12px; padding:18px 24px}
+  .toc ol{margin:6px 0; padding-left:20px} .toc li{margin:5px 0}
+  a{color:var(--accent)}
+  .kicker{font-size:.78rem; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-3);
+          font-weight:700; margin-bottom:4px}
+  .flow{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:18px 0; font-size:.86rem}
+  .flow .step{background:var(--bg-3); border:1px solid var(--line); border-radius:8px; padding:8px 12px}
+  .flow .arrow{color:var(--ink-4); font-weight:700}
+  .verdict{font-size:1.05rem; font-weight:600}
+</style>
+
+<div class="wrap">
+
+<div class="kicker">Frictionless · Presenter's reference</div>
+<h1>Every graph in the deck, explained</h1>
+<p class="lede">What each panel plots, where every number on it came from, what
+it actually proves — and the caveat to say out loud before anyone asks. Written
+to be read before presenting, and to be searched during questions.</p>
+<p class="meta">Covers both decks: <b>Frictionless_Delivery_Summary.pptx</b> (2
+slides) and <b>Frictionless_Technical_Review.pptx</b> (13 slides). Every figure
+is reproducible from the repository — the source for each is named.</p>
+
+<div class="toc">
+  <b>Contents</b>
+  <ol>
+    <li><a href="#labels">The four labels, and why they exist</a></li>
+    <li><a href="#worked">Summary slide 1 — the worked example (2 charts)</a></li>
+    <li><a href="#capability">Summary slide 2, row 1 — capability (4 panels)</a></li>
+    <li><a href="#ops">Summary slide 2, row 2 — operations (4 panels)</a></li>
+    <li><a href="#monitoring">Summary slide 2, row 3 — monitoring (3 panels)</a></li>
+    <li><a href="#review">Technical review — the same panels, larger</a></li>
+    <li><a href="#grafana">The live Grafana dashboard, panel by panel</a></li>
+    <li><a href="#questions">Questions to expect, and honest answers</a></li>
+  </ol>
+</div>
+
+<h2 id="labels">1 · The four labels, and why they exist</h2>
+
+<p>Every panel in both decks carries one of four chips. Say what they mean once,
+at the start, and the rest of the deck reads itself.</p>
+
+<div class="tblwrap"><table>
+<tr><th>Label</th><th>Means</th><th>Where the number comes from</th></tr>
+<tr><td><span class="pill strong">MEASURED</span></td>
+    <td>Counted from the system when the deck was built</td>
+    <td>An evaluation report in <code>evaluation/</code>, the SQLite database, or a Prometheus query</td></tr>
+<tr><td><span class="pill mod">PROJECTED</span></td>
+    <td>An estimate. The panel says what it rests on</td>
+    <td>Vendor-published latency, a published Amex window, or an extrapolation of a gain already observed</td></tr>
+<tr><td><span class="pill cm">EXAMPLE</span></td>
+    <td>One real case from the running system, shown end to end</td>
+    <td>Rows read out of the evidence table</td></tr>
+<tr><td><span class="pill strong">GROUND TRUTH</span></td>
+    <td>A case whose correct answer was written down <i>before</i> the engine ran</td>
+    <td><code>data/curated_cases.json</code> and the <code>ground_truth</code> table</td></tr>
+</table></div>
+
+<div class="note"><b>The sentence to open with.</b> “Nothing in this deck is
+ambiguous about its own provenance. Measured means counted. Projected means
+estimated, and the panel tells you from what. If a number is not on a panel with
+one of these four chips, we are not claiming it.”</div>
+
+<h2 id="worked">2 · Summary slide 1 — the worked example</h2>
+
+<p>Two charts on the right of slide 1, both <span class="pill strong">MEASURED</span>,
+both reconstructing <b>one real case exactly</b>: the curated
+<code>rahul-damaged-laptop</code> dispute, ₹75,000, a cracked laptop screen. This
+is the most valuable thing in either deck, because every number on it can be
+derived live in front of an audience.</p>
+
+<p class="meta">Source: <code>evaluation/baseline_demo.json</code>, regenerated by
+<code>scripts/baseline_compare.py run --mode demo</code>. Drawn by
+<code>scripts/make_deck_figures.py</code> → <code>fig_worked_example.png</code>.</p>
+
+<h3>Chart A — “Score: signal × weight”</h3>
+
+<p>Five horizontal bars, one per evidence dimension. Read any bar as: <i>the
+evidence in this dimension scored X out of 1; its weight for this dispute family
+is Y; so it contributes X×Y to the final score.</i></p>
+
+<div class="tblwrap"><table>
+<tr><th>Dimension</th><th class="num">Signal</th><th class="num">Weight</th><th class="num">Contribution</th><th>What produced the signal</th></tr>
+<tr><td>Product condition</td><td class="num">0.49</td><td class="num">0.30</td><td class="num"><b>0.146</b></td>
+    <td>The photograph, through the image formula below</td></tr>
+<tr><td>Return policy</td><td class="num">0.60</td><td class="num">0.20</td><td class="num"><b>0.120</b></td>
+    <td>Base reliability for the item, read cleanly</td></tr>
+<tr><td>Customer evidence</td><td class="num">0.51</td><td class="num">0.20</td><td class="num"><b>0.101</b></td>
+    <td>Base reliability plus the statement reading</td></tr>
+<tr><td>Merchant documentation</td><td class="num">0.17</td><td class="num">0.20</td><td class="num"><b>0.035</b></td>
+    <td>1 of 2 required items — <b>no pre-shipment QC record</b></td></tr>
+<tr><td>Delivery proof</td><td class="num">0.20</td><td class="num">0.10</td><td class="num"><b>0.020</b></td>
+    <td>Delivered, but says nothing about condition on arrival</td></tr>
+<tr><td colspan="3"><b>Total</b></td><td class="num"><b>+0.421</b></td>
+    <td>Over the +0.40 approve threshold → <b>AUTO_APPROVE</b></td></tr>
+</table></div>
+
+<h4>Where the weights come from</h4>
+<p><code>configuration/decision.yaml</code>, keyed by dispute family. Each family
+sums to 1.00. QD (quality/damage) weights product condition at 0.30; NR
+(non-receipt) weights delivery proof at 0.35; BA (billing) weights transaction
+pattern at 0.40. <b>The same evidence is worth different amounts depending on
+what is being disputed</b> — which is the entire reason there is a table rather
+than one formula.</p>
+
+<h4>Where the 0.49 comes from, if asked</h4>
+<pre><code>strength = 0.18 + 0.40 × similarity + 0.35 × severity × confidence</code></pre>
+<ul>
+<li><b>0.18</b> is a floor. A photograph that exists, is the right file type and
+passed the relevance gate is worth something even if every model output is zero.</li>
+<li><b>0.40 × similarity</b> — Stage A, “is this the thing you bought?”. Weighted
+highest because if it is not the product, nothing else matters.</li>
+<li><b>0.35 × severity × confidence</b> — Stage B. <b>Multiplied</b>, so
+severe-but-unsure and minor-but-certain both land low. A model 50% sure of severe
+damage must not score like one that is 99% sure.</li>
+<li>0.18 + 0.40 + 0.35 = 0.93, capped at 0.95. <b>No single photograph can be
+conclusive.</b></li>
+</ul>
+
+<div class="good"><b>The line that wins the room.</b> “The merchant loses on
+0.035 out of a possible 0.20 — they had no pre-shipment QC record. Notice the
+photograph does not need to be overwhelming. The merchant needs to fail their
+burden while the customer’s evidence holds up. That is what shifting the burden
+of proof actually looks like in arithmetic.”</div>
+
+<h3>Chart B — “Confidence: a separate blend”</h3>
+
+<p>Four horizontal bars. Same reading — value × weight — but answering a
+different question. <b>The score says which way. Confidence says whether we
+should be deciding at all.</b></p>
+
+<div class="tblwrap"><table>
+<tr><th>Component</th><th class="num">Value</th><th>Where that value comes from</th><th class="num">Weight</th><th class="num">=</th></tr>
+<tr><td>Evidence completeness</td><td class="num">1.00</td>
+    <td><code>collection.weighted_completeness</code> — every required item present <i>and accepted</i></td>
+    <td class="num">0.30</td><td class="num">0.300</td></tr>
+<tr><td>Score strength</td><td class="num">0.68</td>
+    <td><code>min(1, |score| / 0.62)</code> = 0.421 / 0.62. The 0.62 is <code>decisive_score</code></td>
+    <td class="num">0.26</td><td class="num">0.177</td></tr>
+<tr><td>Classification confidence</td><td class="num">0.95</td>
+    <td>The classifier said 0.97, capped by <code>classification_input_cap: 0.95</code></td>
+    <td class="num">0.24</td><td class="num">0.228</td></tr>
+<tr><td>Integrity</td><td class="num">0.91</td>
+    <td><code>1 − suspicion_score</code>, and suspicion was 0.09</td>
+    <td class="num">0.14</td><td class="num">0.127</td></tr>
+<tr><td colspan="4"><b>Total</b></td><td class="num"><b>0.832</b></td></tr>
+</table></div>
+
+<h4>And where the 0.09 suspicion itself comes from</h4>
+<p>The layer under the layer. <code>backend/app/engines/integrity.py</code>:</p>
+<pre><code>prior_disputes            0.00 × 0.28
+merchant_dispute_rate     0.21 × 0.18   ← 2.1% dispute rate at ElectroMart
+unusual_timing            0.00 × 0.17   ← 11am, not 3am
+device_location_anomaly   0.00 × 0.22   ← known device, matching location
+repeat_relationship       0.00 × 0.15
+                        weighted = 0.0378
+suspicion = 0.05 + 0.95 × 0.0378 = 0.0859 → 0.09</code></pre>
+<p>The <b>0.05 floor</b> is worth mentioning: nothing is ever scored perfectly
+clean. Only one signal fired at all, and weakly.</p>
+
+<div class="note"><b>Why classification is capped at 0.95.</b> A model reporting
+0.99 is not more trustworthy than one reporting 0.95. Letting it claim so would
+allow a single confident model to carry an entire case.</div>
+
+<div class="good"><b>The point of the second chart.</b> “Confidence never
+multiplies the refund. A 62%-confidence approval and a 95%-confidence approval
+both pay the full ₹75,000. Confidence only decides <i>routing</i> — whether this
+goes out automatically or in front of a human. Facts decide how much.”</div>
+<h2 id="capability">3 · Summary slide 2, row 1 — capability</h2>
+<p class="meta">All four <span class="pill strong">MEASURED</span>. Drawn from
+<code>evaluation/stage_a_eval.json</code>, <code>unified_head_report.json</code>,
+<code>ocr_pressure_report.json</code> and the evidence table.</p>
+
+<h3>Panel 1 — “Stage A · product verification”</h3>
+<p><b>n = 840 held-out images, four product classes.</b> Four bars:</p>
+<div class="tblwrap"><table>
+<tr><th>Bar</th><th class="num">Value</th><th>What it means</th></tr>
+<tr><td>argmax over classes</td><td class="num">96.7%</td><td>Ask which of the four classes fits best</td></tr>
+<tr><td>single threshold</td><td class="num">92.4%</td><td>Balanced accuracy of a fixed similarity cut</td></tr>
+<tr><td>true accept</td><td class="num">95.8%</td><td>Correct products accepted</td></tr>
+<tr><td>false accept</td><td class="num">8.8%</td><td>Wrong products let through</td></tr>
+</table></div>
+<div class="good"><b>What to say.</b> “Our original proposal said threshold the
+cosine similarity at 0.70. When we measured it, correct products score between
+0.13 and 0.30 — a 0.70 threshold would have rejected everything. And no single
+cut works at all, because the right-answer and wrong-answer distributions
+overlap. Asking which class fits <i>best</i>, instead of whether one clears a
+bar, took us from 92.4% to 96.7%. This is a case of measurement correcting our
+own design.”</div>
+
+<h3>Panel 2 — “Stage B · damage head, held-out”</h3>
+<p><b>n = 2,522 validation images</b>, out of 12,481 labelled (9,959 train).
+Grey is the previous head, green the current one.</p>
+<div class="tblwrap"><table>
+<tr><th>Metric</th><th class="num">Previous</th><th class="num">Current</th><th>What it measures</th></tr>
+<tr><td>damaged / intact</td><td class="num">90.5</td><td class="num">96.6</td><td>Binary accuracy</td></tr>
+<tr><td>severity 3-class</td><td class="num">80.1</td><td class="num">85.6</td><td>minor / moderate / severe</td></tr>
+<tr><td>Brier (lower better)</td><td class="num">7.1</td><td class="num">2.5</td><td>Whether the <i>probabilities</i> are honest</td></tr>
+</table></div>
+<p><b>Explain Brier once:</b> “it scores whether the confidence is truthful. A
+model that says 90% should be right 90% of the time. Ours got nearly three times
+better at that — which matters more than accuracy here, because the confidence
+is multiplied into the money.”</p>
+<div class="good"><b>What to say.</b> “We did not change the model — same
+architecture both times, a logistic head on frozen CLIP features. We fixed the
+<i>corpus</i>. The old one contained only damaged goods, so it could recognise
+damage but never its absence. The largest gains available here are data gains,
+not architecture gains.”</div>
+
+<h3>Panel 3 — “Document reading under degradation”</h3>
+<p><b>12 synthesised receipts with known field values</b>, degraded four ways to
+mimic a phone photograph: rotation, blur, JPEG quality, brightness, noise. Four
+lines — amount, auth_code, sku, any_text.</p>
+<div class="tblwrap"><table>
+<tr><th>Level</th><th class="num">amount</th><th class="num">auth code</th><th class="num">sku</th><th class="num">any text</th></tr>
+<tr><td>clean</td><td class="num">100%</td><td class="num">100%</td><td class="num">100%</td><td class="num">100%</td></tr>
+<tr><td>light</td><td class="num">100%</td><td class="num">100%</td><td class="num">100%</td><td class="num">100%</td></tr>
+<tr><td>moderate</td><td class="num">100%</td><td class="num">100%</td><td class="num">100%</td><td class="num">100%</td></tr>
+<tr><td>heavy</td><td class="num">42%</td><td class="num">67%</td><td class="num">33%</td><td class="num"><b>100%</b></td></tr>
+</table></div>
+<div class="warn"><b>The gap is the whole point.</b> At heavy degradation the
+fields collapse but <b>“any text” stays at 100%</b> — the reader still returns
+something when it can no longer read reliably. That is why there is an
+abstention gate at 0.93 confidence: below it the system asks for a clearer
+photograph instead of answering. <b>The reader is not what prevents a wrong
+answer. The gate is.</b></div>
+
+<h3>Panel 4 — “Verdicts on real uploaded files”</h3>
+<p>Five bars: Stage A identified / rejected, documents accepted / misfiled,
+photos unusable. <b>23 genuine CLIP runs and 28 document reads</b> on files
+actually uploaded through the portals.</p>
+<div class="warn"><b>Say the caveat first.</b> “This is small-n, deliberately.
+It is here because each of these is individually inspectable, not because it is
+a statistic. The statistics are in panels 1 and 2, on held-out data.”</div>
+<div class="note"><b>If asked about the big number in the database.</b> The
+evidence table holds 4,914 Stage A verification records — but <b>4,891 of them
+carry <code>mode=demo, model=precomputed</code></b>. They are constants written
+by <code>scripts/generate_synthetic.py</code> so the pipeline has something to
+run against. They are fixtures, not model output, and we do not quote them. It
+is in the slide-1 footnote for exactly this reason.</div>
+
+<h2 id="ops">4 · Summary slide 2, row 2 — operations</h2>
+
+<h3>Panel 5 — “Decision mix · scraped from /metrics”</h3>
+<p><span class="pill strong">MEASURED</span>. Real Prometheus counters
+(<code>frictionless_decisions_total</code>) from real pipeline runs: auto
+approve, auto deny, more evidence, escalate. <b>Say the n out loud</b> — it is
+a live counter over a handful of runs, not a population estimate.</p>
+
+<h3>Panel 6 — “Decision confidence · all scored disputes”</h3>
+<p><span class="pill strong">MEASURED</span>. A histogram of
+<code>decision_confidence</code> across <b>10,049 disputes, of which 10,000 are
+synthetic</b> — that proportion is printed on the panel. The dashed line at
+<b>0.62</b> is the auto-resolve bar.</p>
+<div class="good"><b>What to say.</b> Point at the mass sitting just <i>below</i>
+the line: “the system prefers to ask rather than guess. That shape is
+intentional, not a weakness.”</div>
+
+<h3>Panel 7 — “Resolution time · today vs trained”</h3>
+<p><span class="pill mod">PROJECTED</span>. Grey bars are today with cold hosted
+calls; cyan bars are a fine-tuned, batched, on-prem model. Per stage: classify
+3.2→0.4s, images 19.0→2.5s, documents 17.5→2.0s, score+decide 0.4→0.4s.</p>
+<div class="warn"><b>Be explicit.</b> “The grey bars are measured. The cyan ones
+are vendor-published latency for a fine-tuned small model. That is an estimate
+and the panel says so.”</div>
+
+<h3>Panel 8 — “Time to resolve a dispute”</h3>
+<p><span class="pill mod">PROJECTED</span>, log scale. 10–45 days manual, ~40
+seconds today, ~5 seconds trained. <b>The manual baseline is the published Amex
+dispute window</b>, not something we measured. Four orders of magnitude is the
+headline — but say “projected” out loud when you say it.</p>
+
+<h2 id="monitoring">5 · Summary slide 2, row 3 — monitoring</h2>
+
+<h3>Panels 9–11 — the Grafana strip</h3>
+<p><span class="pill mod">PROJECTED SHAPE</span> for decisions-per-minute and
+p95 stage latency; <span class="pill strong">MEASURED</span> for backend
+up/down.</p>
+<p>The panels, queries and alert rules genuinely ship in
+<code>ops/grafana/dashboards</code> and the series are real and exported. The
+<i>curves</i> are drawn because the Grafana image-renderer plugin is not
+installed on the build machine. The backend up/down panel is real: strict mode
+refuses to boot rather than serve a stand-in, and publishes each backend to
+Prometheus by name.</p>
+<div class="good"><b>Best move if a judge presses.</b> Open the live board at
+<code>localhost:3001</code>. The technical review deck (slide 12) carries a real
+screenshot of it.</div>
+
+<h3>Panel 12 — the model table</h3>
+<p>Not a graph, but the panel people ask about. Five rows: what each model does
+today and what would make it good enough to leave alone. <b>Do not read it
+out.</b> Pick one row:</p>
+<div class="good">“658 luggage images is our thinnest class. Roughly 50,000
+photographs with severity graded by real adjusters, rather than scraped from
+folder names, should take 3-class severity from 85.6% to somewhere around
+92–95%. That estimate extrapolates a gain we have already measured once — the
+80.1 to 85.6 jump on the panel above came from exactly that kind of corpus
+fix.”</div>
+<h2 id="review">6 · Technical review deck — the panels that differ</h2>
+
+<p>Slides 7 and 8 carry the same measurements at larger size, plus two panels
+that do not appear in the summary deck at all. Those two are the ones worth
+knowing.</p>
+
+<h3>Slide 7, panel 2 — “Stage A · why argmax, not a threshold”</h3>
+<p>Two overlapping histograms. <b>Pink is the best <i>wrong</i> class; purple is
+the <i>true</i> class</b>; the dashed vertical line is the fixed 0.18 threshold
+the pipeline used to use.</p>
+<p><b>The overlap is the argument.</b> No vertical line separates two
+overlapping distributions — whatever you set it to, you either reject correct
+products or accept wrong ones. Ranking the classes against each other sidesteps
+the problem entirely.</p>
+<div class="warn"><b>Volunteer this caveat.</b> The report stores only the first
+200 of its 840 rows, and all 200 are the laptop class. So this panel shows the
+<b>mechanism</b>, not the population — panel 1 carries the number. Saying it
+before you are asked is worth more than the panel itself.</div>
+
+<h3>Slide 8, panel 2 — “Classification · held-out probe”</h3>
+<p><b>18 hand-written cases.</b> Three checkpoints, two bars each — exact type
+(1 of 42) and family (1 of 7).</p>
+<div class="tblwrap"><table>
+<tr><th>Checkpoint</th><th class="num">Exact type</th><th class="num">Family</th></tr>
+<tr><td>deberta-v3-large-zeroshot-v2.0</td><td class="num"><b>16/18 (89%)</b></td><td class="num"><b>18/18 (100%)</b></td></tr>
+<tr><td>bart-large-mnli</td><td class="num">12/18 (67%)</td><td class="num">15/18 (83%)</td></tr>
+<tr><td>deberta-v3-base-zeroshot-v2.0</td><td class="num">10/18 (56%)</td><td class="num">14/18 (78%)</td></tr>
+</table></div>
+<p>Two things to say. <b>One:</b> the phrasing was deliberately written to differ
+from both the curated cases and the 36 synthetic templates, so this tests
+generalisation, not recall. <b>Two:</b> “our original proposal named BART. We
+measured it and it came third. The large deberta checkpoint is what is wired as
+the local fallback.” A proposal corrected by evidence is a good thing to be seen
+doing.</p>
+<div class="warn"><b>Caveat honestly:</b> 18 cases is a small probe. It is a
+generalisation check, not an accuracy claim.</div>
+
+<h3>Slide 8, panel 3 — “Does synthetic training transfer to real photographs?”</h3>
+<p><b>n = 638 real photographs.</b> This is the most useful negative result in
+the project, and it is worth telling as a story rather than reading as a chart.</p>
+<div class="tblwrap"><table>
+<tr><th>Approach</th><th class="num">Correct</th><th>Reading</th></tr>
+<tr><td>k-NN over the synthetic library</td><td class="num">63.9%</td><td><b>Exactly the base rate</b></td></tr>
+<tr><td>CLIP zero-shot prompting</td><td class="num">74.6%</td><td>Better than nothing</td></tr>
+<tr><td>Trained damage head</td><td class="num">87.8%</td><td>What ships</td></tr>
+<tr><td><i>dashed line: base rate</i></td><td class="num">63.9%</td><td>Guessing the majority class</td></tr>
+</table></div>
+<div class="good"><b>The story.</b> “We built a reference library of AI-generated
+damage images to explain vision decisions by showing similar labelled examples.
+Measured against 638 real photographs it scored <i>exactly the base rate</i> —
+it had learned nothing, because the library contained only problem categories
+and no intact goods. It could recognise damage but never its absence. We did not
+tune it. We demoted it to advisory context, displayed beside the evidence and
+never reaching the score, and rebuilt the corpus with intact classes for the head
+that <i>does</i> feed the score.”</div>
+<p>A panel that hears a team explain its own failure clearly will trust the other
+numbers more.</p>
+
+<h3>Slide 9, panel 1 — “Measured latency per stage”</h3>
+<p><span class="pill strong">MEASURED</span>, log scale. Prometheus histograms,
+mean of <code>sum/count</code>.</p>
+<div class="tblwrap"><table>
+<tr><th>Stage</th><th class="num">Mean</th><th>Why</th></tr>
+<tr><td>document_analysis</td><td class="num">18.6 s</td><td>Hosted vision call transcribing a full page — almost all network wait</td></tr>
+<tr><td>image_analysis</td><td class="num">1.6 s</td><td>CLIP and the damage head run locally</td></tr>
+<tr><td>classification</td><td class="num">0.41 s</td><td>One hosted call, often a cache hit</td></tr>
+<tr><td>decide / explain / act</td><td class="num">~10 ms</td><td>Arithmetic and templating</td></tr>
+</table></div>
+<div class="warn"><b>Read the caveat aloud.</b> Most hosted calls in those runs
+were content-addressed cache hits, and several documents carried a text layer
+that skipped the model entirely. <b>So this number is true and unrepresentative
+at the same time.</b> The 38-second bar on the next panel is the honest upper
+bound today.</div>
+<p>Documents are now read <b>concurrently</b>, so four cost roughly what one
+does — and reading them without naming the slot means the same file uploaded
+into four slots costs one hosted call instead of four.</p>
+
+<h2 id="grafana">7 · The live Grafana dashboard</h2>
+<p class="meta">Five rows, sixteen panels. <code>ops/grafana/dashboards</code>,
+served at <code>localhost:3001</code>. Prometheus scrapes the app every 10s.</p>
+
+<h3>Row 1 — “Is the system doing what it claims?”</h3>
+<ul>
+<li><b>Stage B grounding</b> — which backend actually answered: the trained head,
+the zero-shot fallback, or demo. <b>The card member sees this same field</b>, so
+this panel is what they are being shown.</li>
+<li><b>Backend availability</b> — six tiles, 1 = real backend loaded. <b>A deploy
+that silently lost its weights shows here before anyone notices in the UI.</b></li>
+<li><b>Model disagreement rate</b> — trained head vs the vision model on whether
+goods are damaged. Neither overrides the other; a disagreement shrinks the damage
+term and pushes the case toward a human. <b>Sustained disagreement means one has
+drifted or is seeing out-of-distribution images.</b></li>
+</ul>
+
+<h3>Row 2 — the business numbers</h3>
+<ul>
+<li><b>Decisions by action</b> — five outcomes. <b>Watch the ratio, not the
+counts.</b></li>
+<li><b>Auto-resolution vs escalation</b> — the most important panel on the board.
+Escalation is the system saying “I don’t know”. <b>A fall in this line looks like
+an improvement and usually means an upstream signal broke.</b></li>
+<li><b>Decision score distribution</b> (heatmap) — AUTO_APPROVE begins at +0.40.
+<b>Mass piling up near the threshold means small weight changes will flip real
+outcomes</b> — the moment to be careful.</li>
+<li><b>Decisions by dispute type</b> — which of the 42 types actually arrive.</li>
+</ul>
+
+<h3>Row 3 — pipeline performance</h3>
+<ul>
+<li><b>Stage duration p95</b> — documents dominate at ~18.6s; images ~1.6s.</li>
+<li><b>End-to-end resolution time</b> — p50 and p95 of the whole pipeline.</li>
+</ul>
+
+<h3>Row 4 — evidence &amp; rule retrieval</h3>
+<ul>
+<li><b>Evidence items by band</b> — strong / moderate / weak.</li>
+<li><b>Missing critical evidence</b> — <b>these can never auto-resolve</b>,
+enforced in the decision engine, not by convention.</li>
+<li><b>RAG retrieval latency p95</b> — BM25 over 403 active passages, in process,
+no network hop, so single-digit milliseconds. <b>No embedding model and no vector
+store are involved</b> — the dense half is written but its index was never built.</li>
+<li><b>Rules cited per explanation</b> — <b>0 means retrieval is unavailable</b>
+and explanations carry only the deterministic citation.</li>
+</ul>
+
+<h3>Row 5 — classification &amp; API</h3>
+<ul>
+<li><b>Classification confidence p50 by mode</b> — compare each mode against
+itself over time, never against the others; they are not on the same scale.</li>
+<li><b>Below confidence gate</b> — how many fell under the bar.</li>
+<li><b>API request rate</b> by endpoint.</li>
+</ul>
+
+<h2 id="questions">8 · Questions to expect</h2>
+
+<div class="card">
+<h4>“Isn’t 8 ground-truth cases far too few?”</h4>
+<p>Yes, and that is why we say 10,008 rather than 8 and immediately break it
+down. 8 are human-authored — a person wrote the expected type, the fair outcome
+and the reason, before the engine ran. 10,000 are synthetic, where the generator
+knew the answer it built in. <b>The 10,000 came from these same rules, so they
+check consistency, not correctness.</b> The 8 are the honest test, and they are
+re-run after every scoring change.</p>
+</div>
+
+<div class="card">
+<h4>“Your proposal claimed 82% auto-resolution. What did you get?”</h4>
+<p>About 50%, on both the curated set and the live sample. The 82% assumed 70%
+of disputes have sufficient structured evidence for automatic resolution, and we
+have not demonstrated that. <b>Saying so is better than defending it.</b></p>
+</div>
+
+<div class="card">
+<h4>“Why is the false-accept rate 8.8%? That sounds high.”</h4>
+<p>It is the false-accept rate <i>of the fixed threshold we replaced</i> — it is
+on the panel to show why we replaced it. The shipped path is argmax at 96.7%.</p>
+</div>
+
+<div class="card">
+<h4>“Are any of these numbers real-world accuracy?”</h4>
+<p>No, and no panel claims to be. Every figure is mechanism-level on synthetic
+disputes and held-out evaluation sets. <b>The prototype has never processed a
+real dispute.</b> What the numbers demonstrate is that the work is automatable
+and auditable — not yet that it is safe to automate unattended.</p>
+</div>
+
+<div class="card">
+<h4>“What is the single measure you would watch in production?”</h4>
+<p>Not the auto-resolution rate. <b>The rate at which the system says “I cannot
+tell” when it cannot tell.</b> A fall in escalation that is not matched by rising
+accuracy is a regression dressed as an improvement — and the Grafana board is
+built to catch exactly that.</p>
+</div>
+
+<p class="meta" style="margin-top:48px">Regenerate the figures with
+<code>python scripts/make_deck_figures.py</code> (summary) and
+<code>python scripts/make_review_figures.py</code> (technical review), then
+rebuild the decks and re-apply the speaker notes with
+<code>python scripts/add_speaker_notes.py</code>.</p>
+
+</div>

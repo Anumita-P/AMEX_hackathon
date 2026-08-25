@@ -213,3 +213,4 @@ frictionless/
 | [docs/SETUP_WINDOWS.md](docs/SETUP_WINDOWS.md) | ASUS TUF / Windows install, exact commands |
 | [docs/EVALUATION.md](docs/EVALUATION.md) | Metrics, ground-truth isolation, results |
 | [docs/LIMITATIONS.md](docs/LIMITATIONS.md) | What is real vs simulated, known limits |
+| [docs/graphs_explained.html](docs/graphs_explained.html) | Every graph in both decks: what it plots, where each number came from, and the caveat to state |
