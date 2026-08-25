@@ -61,7 +61,7 @@
         "defaults": {},
         "overrides": []
       },
-      "description": "GROUNDED_CALIBRATED = calibrated head + fine-tuned BLIP. ZERO_SHOT = the checkpoint is missing and answers come from generic pretraining. DEMO = no neural model ran. The UI reads this same field, so this panel is what the cardholder is being told."
+      "description": "Which backend actually answered Stage B. GROUNDED_CALIBRATED = the trained damage head (logistic regression on frozen CLIP features, 9,959 training photographs). ZERO_SHOT = the head is missing and answers come from generic CLIP prompting. DEMO = no neural model ran at all. The UI reads this same field, so this panel is what the card member is being shown."
     },
     {
       "id": 2,
@@ -147,7 +147,7 @@
         },
         "overrides": []
       },
-      "description": "Calibrated head vs BLIP describer. Sustained disagreement means one has drifted or is seeing out-of-distribution images."
+      "description": "The trained damage head against the independent vision-language model (gemini-3.1-flash-lite), on whether the goods are damaged. Neither is overridden - a disagreement is recorded and shrinks the damage term, which moves the case toward a human. Sustained disagreement means one of them has drifted or is seeing images unlike anything it was trained on."
     },
     {
       "id": 101,
@@ -360,7 +360,7 @@
         },
         "overrides": []
       },
-      "description": "In REAL mode image_analysis dominates \u2014 CLIP + BLIP on a laptop GPU."
+      "description": "Measured: document_analysis dominates at ~18.6s per file, because each is a hosted vision call transcribing a full page - almost all of it waiting on the network. image_analysis is ~1.6s: CLIP and the damage head run locally. Documents are read concurrently, so four cost roughly what one does."
     },
     {
       "id": 9,
@@ -507,7 +507,7 @@
         },
         "overrides": []
       },
-      "description": "MiniLM + FAISS on CPU. Should stay in the tens of milliseconds."
+      "description": "BM25Okapi (rank_bm25) over 403 active rulebook passages, in process, no network hop - so this should stay in single-digit milliseconds. The dense half is written and fuses by RRF, but the embedding index has never been built, so nothing here touches an embedding model or a vector store."
     },
     {
       "id": 13,
@@ -581,7 +581,7 @@
         "defaults": {},
         "overrides": []
       },
-      "description": "BART zero-shot sits far lower than the deterministic classifier \u2014 a 6-way softmax is not on the same scale as a rule-based score. Compare each mode against itself, not against the other."
+      "description": "gemini-flash-lite choosing one of 42 types over the whole taxonomy, with deberta-v3-large-zeroshot-v2.0 as the local fallback. The two are not on the same scale as the deterministic demo classifier, so compare each mode against itself over time rather than against the others."
     },
     {
       "id": 15,
