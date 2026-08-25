@@ -428,8 +428,8 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
             <div className="mt">
               <div className="row spread mb">
                 <SectionLabel style={{ margin: 0 }} icon={<Store size={12} />}>Your response window</SectionLabel>
-                {dl && !["RESOLVED", "DECIDED"].includes(d.status)
-                  ? <span className={`badge ${dl.daysLeft <= 3 ? "tone-red" : "tone-amber"}`}>deadline {dl.date} · {dl.daysLeft} days remaining</span>
+                {dl && !dl.overdue && !["RESOLVED", "DECIDED"].includes(d.status)
+                  ? <span className={`badge ${dl.daysLeft <= 3 ? "tone-red" : "tone-amber"}`}>deadline {dl.date} · {dl.left}</span>
                   : <span className="tag">window closed</span>}
               </div>
               <div className="notice info mb">

@@ -73,7 +73,7 @@ export default function MerchantPortal() {
                   <td>
                     {openCase && dl
                       ? <span className={`badge ${dl.daysLeft <= 3 ? "tone-red" : dl.daysLeft <= 7 ? "tone-amber" : "tone-gray"}`}>
-                          {dl.date} · {dl.daysLeft}d left
+                          {dl.date} · {dl.left}
                         </span>
                       : <span className="muted small">closed</span>}
                   </td>

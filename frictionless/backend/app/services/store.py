@@ -148,15 +148,23 @@ def _attach_response_window(rows: list[dict]) -> None:
     ctx.setdefault("network", first.get("network") or "AMEX")
     ctx.setdefault("jurisdiction", "IN")
     win = deadlines.merchant_window(ctx)
-    days, now = win["days"], datetime.now(timezone.utc)
+    days = win["days"]
+    # This used to compute filed_at + window_days itself, which ignored three
+    # things the clock service knows: that the merchant's window starts when
+    # there is something to answer rather than at filing, that a demo run uses
+    # short windows, and that a re-request opens a NEW window. A merchant asked
+    # for a document three minutes ago was shown "10 days remaining", because
+    # the number came from the filing date and nothing else.
     for r in rows:
-        try:
-            filed = datetime.fromisoformat((r.get("filed_at") or "").replace("Z", "+00:00"))
-        except Exception:
-            continue
-        due = filed + timedelta(days=days)
+        row_ctx = db.jloads(r.get("ctx_json")) or {}
+        row_ctx.setdefault("network", r.get("network") or "AMEX")
+        row_ctx.setdefault("jurisdiction", "IN")
+        block = deadlines.for_dispute(r, row_ctx, window=win)["merchant"]
         r["response_window_days"] = days
-        r["response_due"] = due.strftime("%Y-%m-%d")
-        r["response_days_left"] = (due.date() - now.date()).days
-        r["response_overdue"] = due < now
+        r["response_window"] = block["window"]
+        r["response_due"] = block["due_date"]
+        r["response_days_left"] = block["days_left"]
+        r["response_seconds_left"] = block["seconds_left"]
+        r["response_started"] = block["started"]
+        r["response_overdue"] = block["expired"]
         r["response_basis"] = win["basis"]

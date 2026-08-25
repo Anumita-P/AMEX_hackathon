@@ -113,7 +113,14 @@ def recalculate(conn, case_id: str, trigger: str = "manual") -> dict:
     for r in rows:
         r["data"] = db.jloads(r["data_json"])
         r["ai"] = db.jloads(r["ai_analysis_json"])
-    required = evidence_engine.required_for(dispute["internal_type"], as_of=dispute.get("filed_at"))
+    # Read whatever arrived since the first pass. Without this a replacement
+    # document, a second photograph and a written response were all stored,
+    # re-scored, and never looked at - so each fell back to the flat
+    # reliability of its item NAME. Six wrong product listings scored 0.55 and
+    # a response of random letters scored 0.74, because no model had seen them.
+    from . import enrich
+    enrich.analyse_pending(conn, dispute, rows)
+    required = evidence_engine.required_for_dispute(dispute)
     collection = evidence_engine.collect(required, rows)
     scored = scoring.score_all(rows)
     for s in scored:

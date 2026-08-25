@@ -89,6 +89,20 @@ EXPECTED_DOC_TYPE = {
     # at all, and a warranty document dropped into the slot scored the flat
     # reliability for "product_listing" with no analysis on the row whatsoever.
     "product_listing": {"catalogue", "product_listing", "photograph_of_goods"},
+    # The reader is no longer asked whether a file fits its slot - it is asked
+    # only what the file IS - so every item that can be checked needs an entry
+    # here. An item with no entry is not checked at all, which is the same
+    # position it was in before, but it should be a deliberate gap rather than
+    # an accidental one.
+    "signature_proof": {"delivery_record", "shipping_record", "proof_of_delivery"},
+    "proof_of_delivery": {"delivery_record", "shipping_record", "proof_of_delivery"},
+    "communication_history": {"screenshot_of_chat", "email_thread", "correspondence"},
+    "cancellation_proof": {"cancellation_record", "correspondence", "email_thread"},
+    "cancellation_record": {"cancellation_record", "correspondence", "email_thread"},
+    "authorization_record": {"authorization_record", "settlement_report"},
+    "authorization_records": {"authorization_record", "settlement_report"},
+    "checkin_record": {"booking_record", "checkin_record", "attendance_record"},
+    "warranty_terms": {"warranty_terms"},
 }
 
 
@@ -114,25 +128,17 @@ def misfiling_from_reading(item: str, reading) -> dict | None:
                                "it is not a " + item.replace("_", " "))),
                 "read_by": reading.method}
     label = reading.doc_type_label or (reading.doc_type or "").replace("_", " ")
-    if reading.accepted is False:
-        # The reader names the document it actually is, so the message can say
-        # what arrived as well as what was wanted.
-        return {"problem": "wrong_document",
-                "detail": (reading.accept_reason
-                           or (f"this file reads as a {label}, but it was submitted "
-                               f"as {item.replace('_', ' ')}")),
-                "reads_as": reading.doc_type,
-                "read_by": reading.method}
 
-    # Two questions, and only one of them is a judgement. "What kind of
-    # document is this?" is a fact about the page. "Is that acceptable here?"
-    # is a decision about a requirement, and decisions about requirements
-    # belong in a table someone can read and argue with - not in a model that
-    # has just been told which slot the file went into.
+    # Two questions, and only one of them is a judgement. What kind of document
+    # this is, is a fact about the page, and the reader answers it without being
+    # told which slot the file went into - because when it WAS told, the slot
+    # moved the answer. Whether that kind satisfies this requirement is a
+    # decision about a requirement, and it is made here, against a table a
+    # person can read and argue with.
     #
-    # So an accepted verdict still has to survive the type check. A warranty
-    # correctly typed warranty_terms cannot satisfy return_policy however
-    # agreeable the model is about it.
+    # `reading.accepted` is therefore not consulted for the slot: the reader was
+    # never asked about the slot. A warranty correctly typed warranty_terms
+    # cannot satisfy return_policy however agreeable the model is about it.
     expected = EXPECTED_DOC_TYPE.get(item)
     if expected and reading.doc_type and reading.doc_type not in expected:
         return {"problem": "wrong_document",

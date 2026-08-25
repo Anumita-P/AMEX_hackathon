@@ -23,18 +23,11 @@
         "vision": "gemini-3.1-flash-lite",
         "classification": "gemini-flash-lite-latest"
       },
-      "requests_sent": {
-        "gemini-3.5-flash-lite": {
-          "calls": 9,
-          "ok": 9,
-          "quota_exhausted": 0,
-          "failed": 0
-        }
-      },
+      "requests_sent": {},
       "cache": {
         "enabled": true,
-        "entries": 160,
-        "bytes": 105997,
+        "entries": 174,
+        "bytes": 121364,
         "dir": "/home/hp/Downloads/amex_code_final/frictionless/data/ai_cache"
       },
       "fallback": "RapidOCR + local field parsing",

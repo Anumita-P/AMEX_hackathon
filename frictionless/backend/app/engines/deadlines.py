@@ -194,7 +194,8 @@ def _parse(ts: str | None) -> datetime:
         return datetime.now(timezone.utc)
 
 
-def for_dispute(dispute: dict, ctx: dict | None = None) -> dict:
+def for_dispute(dispute: dict, ctx: dict | None = None,
+                window: dict | None = None) -> dict:
     """Both parties' evidence deadlines for one dispute.
 
     Each window runs from the event that starts it, not from filing:
@@ -211,7 +212,9 @@ def for_dispute(dispute: dict, ctx: dict | None = None) -> dict:
     filed = _parse(dispute.get("filed_at"))
     now = datetime.now(timezone.utc)
 
-    mw = merchant_window(ctx)
+    # A caller listing a whole portal retrieves the window once for the
+    # batch; it is the same clause for every case in one jurisdiction.
+    mw = window or merchant_window(ctx)
     cm_anchor_raw = clocks.get(dispute, clocks.EVIDENCE_REQUESTED)
     m_anchor_raw = clocks.get(dispute, clocks.CARD_MEMBER_COMPLETE)
 
@@ -249,6 +252,10 @@ def for_dispute(dispute: dict, ctx: dict | None = None) -> dict:
     # completed: they have been asked for something specific and the window
     # for THAT is running.
     m_started = bool(m_anchor_raw)
+    m_starts_on = ("the moment more evidence was requested" if m_round else
+                   "the moment the card member's evidence is complete")
+    cm_starts_on = ("the moment more evidence was requested" if cm_round else
+                    "the moment the evidence request was issued")
 
     def block(due: datetime, started: bool = True) -> dict:
         remaining = due - now
@@ -271,7 +278,7 @@ def for_dispute(dispute: dict, ctx: dict | None = None) -> dict:
             **block(cm_due, True),
             "window": cm_window,
             "starts_at": _iso(cm_from),
-            "starts_on": "the moment the evidence request was issued",
+            "starts_on": cm_starts_on,
             "basis": "service policy",
             # Said plainly: this one is ours, and it is not pretending otherwise.
             "note": ("Frictionless service policy, not an American Express "
@@ -283,7 +290,7 @@ def for_dispute(dispute: dict, ctx: dict | None = None) -> dict:
             **block(m_due, m_started),
             "window": m_window,
             "starts_at": _iso(m_from) if m_started else None,
-            "starts_on": "the moment the card member's evidence is complete",
+            "starts_on": m_starts_on,
             "basis": mw["basis"],
             "citation": mw.get("citation"),
             "quote": mw.get("quote"),
