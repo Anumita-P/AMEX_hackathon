@@ -125,3 +125,29 @@ def test_analyst_request_more_evidence_no_longer_resolves_the_case(conn, case):
     d = _dispute(conn, case)
     assert d["decision_action"] == "REQUEST_MORE_EVIDENCE"
     assert d["status"] == "AWAITING_EVIDENCE"
+
+
+def test_asking_again_for_a_supplied_item_makes_it_outstanding_again(conn, case):
+    """The ordinary re-request: the first upload arrived but was unreadable."""
+    from app import db
+    from app.engines import evidence_engine
+
+    rows = db.q(conn, "SELECT * FROM evidence WHERE dispute_id=?", (case,))
+    for r in rows:
+        r["data"] = db.jloads(r["data_json"])
+        r["ai_analysis"] = db.jloads(r["ai_analysis_json"])
+    supplied = {r["item"] for r in rows}
+    item = "delivery_confirmation"
+    assert item in supplied, "fixture should already carry this item"
+
+    d = _dispute(conn, case)
+    before = evidence_engine.collect(evidence_engine.required_for_dispute(d), rows)
+    assert item not in [m["item"] for m in before["missing"]]
+
+    evidence_requests.open_request(conn, case, {"merchant": [item]},
+                                   by="analyst:test", note="too blurred to read")
+
+    d = _dispute(conn, case)
+    after = evidence_engine.collect(evidence_engine.required_for_dispute(d), rows)
+    assert item in [m["item"] for m in after["missing"]], \
+        "an item asked for again is owed again until something newer arrives"

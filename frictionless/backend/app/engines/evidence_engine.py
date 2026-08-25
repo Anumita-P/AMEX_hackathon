@@ -116,6 +116,24 @@ def required_for_dispute(dispute: dict) -> list[dict]:
             have.add(item)
             required.append({"item": item, "kind": "document", "source": party,
                              "critical": False, "origin": "requested"})
+    # An item can be re-requested AFTER it was supplied - that is the ordinary
+    # case where the first upload was unreadable. Carry the time of the latest
+    # ask so `collect` can tell "you sent this" from "you sent this, and then
+    # were asked for it again".
+    # Spread the ask across the alias family. A merchant QC record is the same
+    # evidence whether the rule calls it merchant_qc_record or
+    # merchant_packaging_qc, so asking by one name must reopen the other.
+    aliases = _alias_index()
+    latest: dict[str, str] = {}
+    for rnd in clocks.rounds(dispute):
+        for item in rnd.get("items") or []:
+            for name in aliases.get(item, {item}):
+                if rnd.get("at", "") > latest.get(name, ""):
+                    latest[name] = rnd["at"]
+    for req in required:
+        when = latest.get(req["item"])
+        if when:
+            req["requested_at"] = when
     return required
 
 
@@ -266,6 +284,17 @@ def collect(required: list[dict], repository: list[dict]) -> dict:
     for req in required:
         names = aliases.get(req["item"], {req["item"]})
         matched = [n for n in names if n in repo_by_item]
+        # Asked for again after the last accepted upload? Then it is owed
+        # again. Without this an analyst asking for a clearer copy of a
+        # document the party had already sent showed the party nothing
+        # outstanding, so the one thing they were meant to do was the one
+        # thing the portal never listed.
+        asked_at = req.get("requested_at")
+        if matched and asked_at:
+            newest = max((row.get("acquired_at") or "")
+                         for n in matched for row in repo_by_item[n])
+            if newest < asked_at:
+                matched = []
         if matched:
             rows = [row for n in matched for row in repo_by_item[n]]
             entry = {**req, "evidence": rows}
