@@ -545,14 +545,49 @@ def run_pipeline_sync(conn, case_id: str, emit=None, phase: str = "all",
     # documents, not photographs. Until now those documents were stored and
     # never opened: scoring gave a refund confirmation the same reliability
     # whether its contents agreed with the transaction or contradicted it.
+    # Documents are read CONCURRENTLY. Measured: document analysis averaged
+    # 18.6s per file against 1.6s for a whole image analysis, because each
+    # document is a hosted vision call transcribing a full page - almost all of
+    # it waiting on the network. Four documents ran serially at ~75s, which is
+    # most of the two minutes a case appeared to take. The reads are pure:
+    # document_engine.analyse opens a file and calls a model, and every
+    # database write below happens afterwards, on this thread, in the original
+    # order - so the audit trail and the SSE events are unchanged.
     t0 = time.perf_counter()
+    doc_rows = [r for r in rows
+                if r["kind"] in ("document", "upload")
+                and not (is_image_evidence(r) and r["item"] != "product_listing")]
+    analyses: dict = {}
+    if doc_rows:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=min(4, len(doc_rows))) as pool:
+            futures = {r["id"]: pool.submit(document_engine.analyse, r, txn,
+                                            product, shipment)
+                       for r in doc_rows}
+        for eid, fut in futures.items():
+            try:
+                analyses[eid] = fut.result()
+            except Exception:
+                analyses[eid] = {"available": False}
+
     doc_results = []
     for r in rows:
         # Image uploads are handled by the vision pipeline above; sending a
         # photograph through OCR finds no text and tells us nothing.
-        if r["kind"] not in ("document", "upload") or is_image_evidence(r):
+        #
+        # product_listing is the exception, and it was a hole. It is declared
+        # kind:image so it routes to vision, and vision then skips it because
+        # it is the Stage A REFERENCE rather than evidence of condition - so
+        # nothing looked at it at all. A warranty document uploaded into the
+        # listing slot came back with no analysis on the row whatsoever and
+        # scored the flat reliability for the item name, 0.55 MODERATE.
+        # Reading it here does not damage-score it; it only asks whether the
+        # file is a product listing.
+        if r["kind"] not in ("document", "upload"):
             continue
-        da = document_engine.analyse(r, txn, product, shipment)
+        if is_image_evidence(r) and r["item"] != "product_listing":
+            continue
+        da = analyses.get(r["id"]) or {"available": False}
         if not da.get("available"):
             continue
         r["doc"] = da

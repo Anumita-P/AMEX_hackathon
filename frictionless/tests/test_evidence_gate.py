@@ -579,3 +579,60 @@ def test_a_closed_window_actually_closes(client, conn):
     r2 = client.post("/api/evidence/upload", json=body,
                      headers={"Authorization": f"Bearer {an}"})
     assert r2.status_code == 200
+
+
+def test_a_warranty_cannot_satisfy_the_return_policy_slot():
+    """The type is a fact; whether it fits the slot is a decision in a table.
+
+    The reader used to be told which slot the file went into before it was
+    asked what the file was, and answered accordingly: one warranty document
+    came back typed return_policy in the return-policy slot and sales_receipt
+    in the delivery-confirmation slot. An agreeable `accepted` flag must not be
+    able to put a warranty into the return-policy requirement.
+    """
+    from app.engines import document_engine
+
+    class Reading:
+        confidence = 0.99
+        is_document = True
+        accepted = True                     # the model was happy with it
+        doc_type = "warranty_terms"         # ...but named what it actually is
+        doc_type_label = "warranty terms"
+        accept_reason = ""
+        method = "gemini:test"
+
+    verdict = document_engine.misfiling_from_reading("return_policy", Reading())
+    assert verdict is not None
+    assert verdict["problem"] == "wrong_document"
+    assert verdict["reads_as"] == "warranty_terms"
+    assert "return policy" in verdict["detail"]
+
+
+def test_a_real_return_policy_still_passes():
+    from app.engines import document_engine
+
+    class Reading:
+        confidence = 0.99
+        is_document = True
+        accepted = True
+        doc_type = "return_policy"
+        doc_type_label = "return policy"
+        accept_reason = ""
+        method = "gemini:test"
+
+    assert document_engine.misfiling_from_reading("return_policy", Reading()) is None
+
+
+def test_the_listing_slot_expects_a_listing():
+    from app.engines import document_engine
+
+    class Reading:
+        confidence = 0.99
+        is_document = True
+        accepted = True
+        doc_type = "warranty_terms"
+        doc_type_label = "warranty terms"
+        accept_reason = ""
+        method = "gemini:test"
+
+    assert document_engine.misfiling_from_reading("product_listing", Reading()) is not None

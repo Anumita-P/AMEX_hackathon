@@ -84,6 +84,11 @@ EXPECTED_DOC_TYPE = {
     "merchant_catalogue": {"catalogue"},
     "merchant_refund_confirmation": {"refund_confirmation"},
     "settlement_status": {"settlement_report"},
+    # A listing is a catalogue page or a product photograph. It is the Stage A
+    # reference, so it is never damage-scored - which meant nothing checked it
+    # at all, and a warranty document dropped into the slot scored the flat
+    # reliability for "product_listing" with no analysis on the row whatsoever.
+    "product_listing": {"catalogue", "product_listing", "photograph_of_goods"},
 }
 
 
@@ -108,14 +113,32 @@ def misfiling_from_reading(item: str, reading) -> dict | None:
                            or ("this file is a photograph rather than a document, so "
                                "it is not a " + item.replace("_", " "))),
                 "read_by": reading.method}
+    label = reading.doc_type_label or (reading.doc_type or "").replace("_", " ")
     if reading.accepted is False:
         # The reader names the document it actually is, so the message can say
         # what arrived as well as what was wanted.
-        label = reading.doc_type_label or (reading.doc_type or "").replace("_", " ")
         return {"problem": "wrong_document",
                 "detail": (reading.accept_reason
                            or (f"this file reads as a {label}, but it was submitted "
                                f"as {item.replace('_', ' ')}")),
+                "reads_as": reading.doc_type,
+                "read_by": reading.method}
+
+    # Two questions, and only one of them is a judgement. "What kind of
+    # document is this?" is a fact about the page. "Is that acceptable here?"
+    # is a decision about a requirement, and decisions about requirements
+    # belong in a table someone can read and argue with - not in a model that
+    # has just been told which slot the file went into.
+    #
+    # So an accepted verdict still has to survive the type check. A warranty
+    # correctly typed warranty_terms cannot satisfy return_policy however
+    # agreeable the model is about it.
+    expected = EXPECTED_DOC_TYPE.get(item)
+    if expected and reading.doc_type and reading.doc_type not in expected:
+        return {"problem": "wrong_document",
+                "detail": (f"this file reads as a {label}, but "
+                           f"{item.replace('_', ' ')} requires "
+                           f"{' or '.join(sorted(e.replace('_', ' ') for e in expected))}"),
                 "reads_as": reading.doc_type,
                 "read_by": reading.method}
     return None

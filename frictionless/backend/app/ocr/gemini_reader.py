@@ -164,14 +164,31 @@ def available() -> bool:
 def _prompt(item: str, context: dict | None) -> str:
     """Ask about THIS item and THIS transaction, so the answer is checkable."""
     item_label = (item or "evidence").replace("_", " ")
+    # Order matters, and it used to be wrong. The prompt opened with "This file
+    # was submitted as: return policy" and THEN asked what kind of document it
+    # is - telling the model the answer before asking the question. Measured:
+    # one warranty document uploaded three times came back typed return_policy
+    # in the return-policy slot and sales_receipt in the delivery-confirmation
+    # slot. Same file, same model, different answer, because the slot was the
+    # loudest thing in the prompt.
+    #
+    # So the identity question is asked blind, and only then is the slot
+    # revealed for the fitness question. It is the same split the image path
+    # already uses: what IS this, before is this what we wanted.
     lines = [
-        f"This file was submitted as: **{item_label}**.",
+        "PART 1 - answer these WITHOUT knowing what the file was submitted as.",
         "",
-        "Do three things:",
         "1. Transcribe every word, in natural reading order. The file may be a "
         "photograph taken at an angle, curved, or unevenly lit - read it anyway.",
-        "2. Say what kind of document it is, judged from the whole page.",
-        "3. Say whether it is a reasonable instance of the requested item above.",
+        "2. Say what kind of document it is, judged only from what is on the "
+        "page: its title, its headings, its clauses, what it is FOR. A document "
+        "setting out warranty cover is warranty_terms even if it also mentions "
+        "returns; a document setting out how to return goods is return_policy.",
+        "",
+        f"PART 2 - only now: this file was submitted as **{item_label}**.",
+        "",
+        "3. Say whether the document you identified in part 1 is a reasonable "
+        "instance of that. Do not revise your part 1 answer to fit.",
         "",
         "Judge substance over wording. A merchant's internal quality-control "
         "checklist with inspection items ticked and an inspector sign-off is a "
