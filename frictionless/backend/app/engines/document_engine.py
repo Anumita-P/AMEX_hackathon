@@ -106,6 +106,36 @@ EXPECTED_DOC_TYPE = {
 }
 
 
+def expected_types(item: str) -> set[str]:
+    """Document types that satisfy this requirement.
+
+    Derived, not hand-listed. The table below carries genuine SYNONYMS - the
+    other words a document of this kind goes by - but the obvious ones have to
+    come from the item itself, or the check is only as good as somebody's
+    memory.
+
+    A merchant uploaded a real delivery confirmation. The reader typed it
+    `delivery_confirmation`, which is exactly right, and it was rejected -
+    because the hand-written set for that item held `delivery_record` and
+    `shipping_record` and nobody had thought to add the obvious one. A correct
+    file turned away because the model's word for it was not on a list is the
+    definition of a brittle check.
+
+    So the set is: the item's own name, every alias the evidence vocabulary
+    already records for it, and the curated synonyms. The alias families live in
+    evidence_rules.yaml, which an analyst maintains, so widening this does not
+    mean editing Python.
+    """
+    from .evidence_engine import _alias_index
+
+    names = set(EXPECTED_DOC_TYPE.get(item) or set())
+    if not names:
+        return set()          # unlisted items stay unchecked, deliberately
+    names.add(item)
+    names |= _alias_index().get(item, set())
+    return names
+
+
 def misfiling_from_reading(item: str, reading) -> dict | None:
     """The model-read equivalent of ``misfiling``.
 
@@ -139,7 +169,7 @@ def misfiling_from_reading(item: str, reading) -> dict | None:
     # `reading.accepted` is therefore not consulted for the slot: the reader was
     # never asked about the slot. A warranty correctly typed warranty_terms
     # cannot satisfy return_policy however agreeable the model is about it.
-    expected = EXPECTED_DOC_TYPE.get(item)
+    expected = expected_types(item)
     if expected and reading.doc_type and reading.doc_type not in expected:
         return {"problem": "wrong_document",
                 "detail": (f"this file reads as a {label}, but "
@@ -160,7 +190,7 @@ def misfiling(item: str, doc_type: str | None, readable: bool,
     sent it should not be accused of misfiling something the parser simply could
     not name.
     """
-    expected = EXPECTED_DOC_TYPE.get(item)
+    expected = expected_types(item)
     if not expected:
         return None
     # Nothing at all was read. A passport photograph uploaded into the

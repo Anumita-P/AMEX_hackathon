@@ -152,13 +152,44 @@ def rejection(row: dict) -> dict | None:
     if not isinstance(analysis, dict):
         return None
 
+    item = row.get("item") or ""
     doc = analysis.get("document")
     if isinstance(doc, dict):
         bad = doc.get("misfiled") or doc.get("contradicted")
         if isinstance(bad, dict):
-            return bad
+            # "wrong_document" is a decision about a slot, not a fact about the
+            # page, so it is re-evaluated here from the type the reader stored
+            # rather than trusted as frozen. A merchant uploaded a real delivery
+            # confirmation, the reader typed it correctly, and it stayed
+            # rejected after the rule that rejected it had been corrected -
+            # because the verdict, not the reading, was what had been saved.
+            #
+            # The reading is expensive and is kept. The decision is cheap and is
+            # made fresh, so correcting a requirement takes effect on evidence
+            # already on file instead of only on the next upload.
+            # Only re-decidable when the reader stored what it read. Without a
+            # doc_type there is nothing to re-evaluate against, so the recorded
+            # verdict is all there is and it stands.
+            if bad.get("problem") != "wrong_document" or not doc.get("doc_type"):
+                return bad
+            from . import document_engine
+            live = document_engine.misfiling(
+                item, doc.get("doc_type"), True,
+                char_count=doc.get("char_count") or 1)
+            if live:
+                return {**live, "reads_as": doc.get("doc_type"),
+                        "read_by": bad.get("read_by")}
+        elif doc.get("doc_type"):
+            # Equally, a requirement tightened after the fact must be able to
+            # turn away a file that was accepted under the looser rule.
+            from . import document_engine
+            live = document_engine.misfiling(
+                item, doc.get("doc_type"), True,
+                char_count=doc.get("char_count") or 1)
+            if live:
+                return {**live, "reads_as": doc.get("doc_type")}
 
-    return _image_rejection(analysis, row.get("item") or "")
+    return _image_rejection(analysis, item)
 
 
 # Items whose job is to evidence the CONDITION of the disputed goods. Only these
@@ -313,6 +344,12 @@ def collect(required: list[dict], repository: list[dict]) -> dict:
             # was not accepted". They need different sentences: the second one
             # has to say what arrived, what was wrong with it, and what to send.
             turned_away = [r for n in names for r in rejected_by_item.get(n, [])]
+            # Newest first. A party who has uploaded three times needs to be
+            # told what was wrong with the LAST one - showing the first
+            # rejection means they are still reading about a file they have
+            # already replaced.
+            turned_away.sort(key=lambda r: (r.get("row") or {}).get("acquired_at") or "",
+                             reverse=True)
             entry = dict(req)
             if turned_away:
                 first = turned_away[0]

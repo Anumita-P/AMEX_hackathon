@@ -636,3 +636,71 @@ def test_the_listing_slot_expects_a_listing():
         method = "gemini:test"
 
     assert document_engine.misfiling_from_reading("product_listing", Reading()) is not None
+
+
+def test_the_obvious_type_name_satisfies_its_own_requirement():
+    """A correct file must not be turned away because of a vocabulary mismatch.
+
+    A merchant uploaded a real delivery confirmation. The reader typed it
+    delivery_confirmation, which is exactly right, and the gate rejected it -
+    the hand-written set held delivery_record and shipping_record and nobody
+    had added the obvious one.
+    """
+    from app.engines import document_engine
+
+    expected = document_engine.expected_types("delivery_confirmation")
+    assert "delivery_confirmation" in expected      # the item's own name
+    assert "shipping_record" in expected            # and the curated synonym
+
+    class Reading:
+        confidence = 0.99
+        is_document = True
+        accepted = True
+        doc_type = "delivery_confirmation"
+        doc_type_label = "delivery confirmation"
+        accept_reason = ""
+        method = "gemini:test"
+
+    assert document_engine.misfiling_from_reading("delivery_confirmation", Reading()) is None
+    # ...and the check still has teeth
+    Reading.doc_type = "warranty_terms"
+    assert document_engine.misfiling_from_reading("delivery_confirmation", Reading()) is not None
+
+
+def test_a_corrected_requirement_takes_effect_on_evidence_already_on_file():
+    """The reading is saved; the slot decision is made fresh.
+
+    The verdict used to be frozen onto the row, so a file rejected under a rule
+    that was later corrected stayed rejected until it was uploaded again.
+    """
+    from app.engines import evidence_engine
+
+    row = {
+        "item": "delivery_confirmation",
+        "acquired_at": "2026-08-25T08:56:16Z",
+        "ai_analysis": {"document": {
+            "doc_type": "delivery_confirmation",     # what the reader saw
+            "char_count": 420,
+            "misfiled": {"problem": "wrong_document",  # a stale verdict
+                         "detail": "rejected under the old rule"},
+        }},
+    }
+    assert evidence_engine.rejection(row) is None
+
+
+def test_the_newest_rejection_is_the_one_reported():
+    """A party who has uploaded three times needs the reason for the last one."""
+    from app.engines import evidence_engine
+
+    def row(when, reads_as):
+        return {"item": "return_policy", "acquired_at": when,
+                "ai_analysis": {"document": {
+                    "doc_type": reads_as, "char_count": 100,
+                    "misfiled": {"problem": "not_a_document",
+                                 "detail": f"reads as {reads_as}"}}}}
+
+    out = evidence_engine.collect(
+        [{"item": "return_policy", "source": "merchant", "critical": False}],
+        [row("2026-08-25T07:00:00Z", "warranty_terms"),
+         row("2026-08-25T09:00:00Z", "tax_invoice")])
+    assert "tax_invoice" in out["missing"][0]["rejected"]["detail"]
