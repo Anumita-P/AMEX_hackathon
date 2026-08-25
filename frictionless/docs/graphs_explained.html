@@ -102,6 +102,7 @@ is reproducible from the repository — the source for each is named.</p>
     <li><a href="#monitoring">Summary slide 2, row 3 — monitoring (3 panels)</a></li>
     <li><a href="#review">Technical review — the same panels, larger</a></li>
     <li><a href="#grafana">The live Grafana dashboard, panel by panel</a></li>
+    <li><a href="#promql">The Grafana queries, line by line</a></li>
     <li><a href="#questions">Questions to expect, and honest answers</a></li>
   </ol>
 </div>
@@ -500,7 +501,228 @@ itself over time, never against the others; they are not on the same scale.</li>
 <li><b>API request rate</b> by endpoint.</li>
 </ul>
 
-<h2 id="questions">8 · Questions to expect</h2>
+<h2 id="promql">8 · The Grafana queries, line by line</h2>
+
+<p>Every panel on the board is a PromQL expression against metrics the app
+publishes at <code>/metrics</code>. This section explains the query language
+first — three constructs cover almost everything — and then walks every query on
+the dashboard.</p>
+
+<h3>8.1 · Three metric types, and why the query shape differs</h3>
+
+<div class="tblwrap"><table>
+<tr><th>Type</th><th>What it is</th><th>How you must query it</th></tr>
+<tr><td><b>Counter</b><br><span class="mono">…_total</span></td>
+    <td>A number that only ever goes up, and resets to zero when the process
+        restarts. <code>frictionless_decisions_total</code> is 47 because 47
+        decisions have been made since boot.</td>
+    <td><b>Never graph it raw</b> — you would be looking at uptime, not activity.
+        Wrap it in <code>rate()</code> or <code>increase()</code>, both of which
+        detect the restart and do not report it as a huge negative jump.</td></tr>
+<tr><td><b>Histogram</b><br><span class="mono">…_bucket / _sum / _count</span></td>
+    <td>Records a <i>distribution</i>. Prometheus stores it as a set of cumulative
+        buckets: <code>le="0.5"</code> counts every observation ≤ 0.5s,
+        <code>le="1"</code> everything ≤ 1s, and so on.</td>
+    <td><code>histogram_quantile()</code> to estimate a percentile, or
+        <code>_sum / _count</code> for a mean. The <code>le</code> label must
+        survive any aggregation, or there is no distribution left to read.</td></tr>
+<tr><td><b>Gauge</b></td>
+    <td>A value that goes up and down and means something right now.
+        <code>frictionless_backend_available</code> is 1 or 0.</td>
+    <td>Graph it directly. No rate, no increase.</td></tr>
+</table></div>
+
+<h3>8.2 · The vocabulary used on this board</h3>
+
+<div class="tblwrap"><table>
+<tr><th>Construct</th><th>What it does</th><th>Why it is there</th></tr>
+<tr><td><code>rate(x[5m])</code></td>
+    <td>Average <b>per-second</b> increase of counter <code>x</code>, over the
+        last 5 minutes</td>
+    <td>Turns "total ever" into "how busy right now". Restart-safe.</td></tr>
+<tr><td><code>increase(x[1h])</code></td>
+    <td><b>Total</b> increase over the window — literally <code>rate × seconds</code></td>
+    <td>Used where a count is more natural than a rate: "how many decisions in
+        the window I am looking at".</td></tr>
+<tr><td><code>sum by (action) (…)</code></td>
+    <td>Add up every series, keeping only the <code>action</code> label</td>
+    <td>The raw metric also carries <code>instance</code>, <code>job</code>,
+        <code>env</code>, <code>dispute_type</code>. Without <code>sum by</code>
+        you get one line per combination — dozens of them.</td></tr>
+<tr><td><code>clamp_min(x, 0.001)</code></td>
+    <td>Never let <code>x</code> fall below 0.001</td>
+    <td><b>Only ever used as a divisor.</b> When nothing has happened the
+        denominator is 0, and 0/0 is undefined — the line simply disappears,
+        which looks like an outage. Clamping makes a quiet period read as a
+        genuine zero.</td></tr>
+<tr><td><code>histogram_quantile(0.95, …)</code></td>
+    <td>Estimate the 95th percentile from the bucket counts</td>
+    <td>p95 answers "how slow is it for the unlucky one in twenty", which is the
+        number users actually feel. A mean hides the tail.</td></tr>
+<tr><td><code>{action=~"A|B"}</code></td>
+    <td>Regex label matcher</td>
+    <td>Selects several label values in one series selector.</td></tr>
+<tr><td><code>$__rate_interval</code></td>
+    <td>Grafana substitutes a window at least 4× the scrape interval</td>
+    <td>A <code>rate()</code> window shorter than two scrapes has nothing to
+        compute a slope from and returns nothing. This makes the panel correct at
+        any zoom level.</td></tr>
+<tr><td><code>$__range</code></td>
+    <td>The whole time range currently selected on the dashboard</td>
+    <td>Used for totals: "in the window I am looking at, how many?"</td></tr>
+</table></div>
+
+<h3>8.3 · Every query on the board</h3>
+
+<h4>Backend availability <span class="pill strong">gauge</span></h4>
+<pre><code>frictionless_backend_available</code></pre>
+<p>The only query with no function around it, because a gauge already means
+something at this instant. Legend <code>{{component}}</code> splits it into one
+tile per backend — database, deadline windows, document reader, evidence
+encryption, frontend build, rule retrieval. <b>1 = the real backend loaded,
+0 = degraded.</b> A deploy that silently lost its weights turns a tile red here
+before anybody notices in the UI.</p>
+
+<h4>Model disagreement rate</h4>
+<pre><code>sum(rate(frictionless_stage_b_model_disagreements_total[15m]))
+  / clamp_min(sum(rate(frictionless_stage_b_assessments_total[15m])), 0.001)</code></pre>
+<p>Two counters divided: <i>disagreements per second</i> over <i>assessments per
+second</i>, giving a <b>proportion</b>. Both use the same 15-minute window, or
+the ratio would compare different periods. <code>clamp_min</code> keeps the line
+at 0 through quiet periods instead of dropping out.</p>
+<p><b>Reading it:</b> this is the trained damage head disagreeing with the vision
+model about whether goods are damaged. Neither overrides the other — the
+disagreement is recorded and shrinks the damage term. A <b>sustained rise</b>
+means one of them has drifted, or is seeing images unlike anything it was
+trained on.</p>
+
+<h4>Decisions by action</h4>
+<pre><code>sum by (action) (increase(frictionless_decisions_total[$__rate_interval]))</code></pre>
+<p><code>increase</code> rather than <code>rate</code> because a count of
+decisions is more legible than a decisions-per-second figure at this volume.
+<code>sum by (action)</code> collapses the instance and dispute-type labels,
+leaving five lines — one per outcome.</p>
+<p><b>Reading it:</b> watch the <i>ratio</i>, not the absolute counts. The counts
+depend entirely on how many disputes happened to arrive.</p>
+
+<h4>Auto-resolution vs escalation <span class="pill mod">the important one</span></h4>
+<pre><code>sum(rate(frictionless_decisions_total{action=~"AUTO_APPROVE|AUTO_DENY|REPRESENT"}[30m]))
+  / clamp_min(sum(rate(frictionless_decisions_total[30m])), 0.001)</code></pre>
+<p>Three queries on one panel, all the same shape: <i>this subset of decisions</i>
+over <i>all decisions</i>. The first uses a regex matcher to select the three
+terminal actions. The others select <code>ESCALATE_TO_ANALYST</code> and
+<code>REQUEST_MORE_EVIDENCE</code>. The three lines sum to 1.</p>
+<p>A 30-minute window rather than 5, deliberately: a ratio over a short window
+swings wildly on small numbers, and this is a trend line, not an alarm.</p>
+<div class="warn"><b>Why this is the panel to watch.</b> Escalation is the system
+saying “I don’t know”. <b>A fall in this line looks like an improvement and
+usually means an upstream signal broke</b> — a model returning a default, a gate
+that stopped firing. Rising auto-resolution is only good news when accuracy on
+the held-out sets rose with it.</div>
+
+<h4>Decision score distribution <span class="pill cm">heatmap</span></h4>
+<pre><code>sum by (le) (increase(frictionless_decision_score_bucket[$__range]))</code></pre>
+<p>The <code>_bucket</code> series of a histogram, aggregated over the whole
+selected range. <b><code>le</code> is the one label kept</b> — it is the bucket's
+upper bound, and dropping it would destroy the distribution. Grafana renders the
+bucket counts as colour intensity, so you see the <i>shape</i> of the scores
+rather than one summary number.</p>
+<div class="warn"><b>What to look for.</b> AUTO_APPROVE begins at +0.40. <b>Mass
+piling up right at a threshold means small weight changes will flip real
+outcomes</b> — that is the moment to be careful about touching the weights.</div>
+
+<h4>Decisions by dispute type</h4>
+<pre><code>sum by (dispute_type) (increase(frictionless_decisions_total[$__range]))</code></pre>
+<p>Same counter as “decisions by action”, aggregated on a different label. One
+metric answers both questions because it carries both labels. Over
+<code>$__range</code>, so it totals whatever period is on screen.</p>
+
+<h4>Stage duration (p95)</h4>
+<pre><code>histogram_quantile(0.95,
+  sum by (le, stage) (rate(frictionless_pipeline_stage_duration_seconds_bucket[10m])))</code></pre>
+<p>The canonical percentile query, and the order matters. <b>Innermost:</b>
+<code>rate</code> over the bucket counters gives the per-second rate of
+observations falling into each bucket. <b>Then:</b> <code>sum by (le, stage)</code>
+aggregates across instances while keeping both the bucket bound and the stage.
+<b>Outermost:</b> <code>histogram_quantile</code> interpolates the 95th
+percentile from those buckets.</p>
+<p>Get the aggregation order wrong — quantile first, then sum — and you get the
+average of several percentiles, which is not a percentile of anything.</p>
+<p><b>Reading it:</b> <code>document_analysis</code> dominates at ~18.6s mean;
+<code>image_analysis</code> is ~1.6s. Documents are hosted vision calls
+transcribing a full page, almost all of it network wait.</p>
+
+<h4>End-to-end resolution time</h4>
+<pre><code>histogram_quantile(0.50, sum by (le) (rate(frictionless_pipeline_duration_seconds_bucket[10m])))
+histogram_quantile(0.95, sum by (le) (rate(frictionless_pipeline_duration_seconds_bucket[10m])))</code></pre>
+<p>Same construction on the whole-pipeline histogram, plotted twice. <b>The gap
+between p50 and p95 is the point</b> — a wide gap means some cases are far slower
+than typical, which is usually one stage occasionally missing its cache.</p>
+
+<h4>Evidence items by band</h4>
+<pre><code>sum by (band) (increase(frictionless_evidence_items_total[$__range]))</code></pre>
+<p>Counter labelled by scoring band — strong, moderate, weak. A pie chart is
+honest here because the three are exhaustive and mutually exclusive.</p>
+
+<h4>Missing critical evidence</h4>
+<pre><code>sum(increase(frictionless_missing_critical_evidence_total[$__range]))</code></pre>
+<p><code>sum</code> with no <code>by</code> — every label collapsed to a single
+number, because this is a stat tile.</p>
+<div class="note"><b>Why it earns a panel.</b> These cases <b>can never
+auto-resolve</b> — it is enforced in the decision engine, not by convention. The
+number is therefore a floor on human workload, and it is the one figure that
+tells you how much of the queue is structurally un-automatable today.</div>
+
+<h4>RAG retrieval latency (p95)</h4>
+<pre><code>histogram_quantile(0.95, sum by (le) (rate(frictionless_rag_retrieval_duration_seconds_bucket[10m])))</code></pre>
+<p>Should stay in <b>single-digit milliseconds</b>: BM25 over 403 active passages,
+in process, no network hop. If this climbs, retrieval has started doing something
+it should not — no embedding model and no vector store are involved.</p>
+
+<h4>Rules cited per explanation</h4>
+<pre><code>histogram_quantile(0.50, sum by (le) (rate(frictionless_rag_rules_cited_bucket[30m])))</code></pre>
+<p>A histogram of a <i>count</i> rather than a duration — how many rules each
+explanation cited — read at the median.</p>
+<div class="warn"><b>Zero is the alarm.</b> 0 means retrieval is unavailable and
+explanations are falling back to the deterministic citation alone. The system
+keeps working and says less, which is exactly the kind of silent capability loss
+that a latency chart would never show.</div>
+
+<h4>Classification confidence (p50)</h4>
+<pre><code>histogram_quantile(0.50, sum by (le, mode) (rate(frictionless_classification_confidence_bucket[30m])))</code></pre>
+<p>Keeps <code>mode</code> alongside <code>le</code>, so there is one line per
+backend — hosted, local fallback, deterministic demo.</p>
+<div class="note"><b>Do not compare the lines to each other.</b> A 42-way choice
+from a hosted model and a rule-based score are not on the same scale. Compare
+each line <b>against its own history</b>: a drop in one mode is a signal; one
+mode sitting below another is not.</div>
+
+<h4>Below confidence gate</h4>
+<pre><code>sum(increase(frictionless_classification_below_gate_total[$__range]))</code></pre>
+<p>How many classifications fell under the confidence bar and were routed to a
+human instead of proceeding. Read alongside the escalation ratio — both are
+counting the system declining to guess.</p>
+
+<h4>API request rate</h4>
+<pre><code>sum by (endpoint) (rate(frictionless_http_requests_total[5m]))</code></pre>
+<p>The most conventional query on the board: requests per second per endpoint,
+5-minute window. Table stakes rather than insight — it tells you the service is
+being used, not whether it is being useful.</p>
+
+<h3>8.4 · Reproducing any of these outside Grafana</h3>
+<p>Every query can be run directly against Prometheus, which is useful when a
+panel looks wrong and you want to see the raw series:</p>
+<pre><code>curl -sG http://localhost:9090/api/v1/query \
+  --data-urlencode 'query=sum by (action) (frictionless_decisions_total)'</code></pre>
+<p>One caveat worth knowing: an <b>instant query returns nothing once the app has
+been down for more than five minutes</b>, because Prometheus marks the series
+stale. To see counters that were recorded earlier, wrap them:</p>
+<pre><code>max_over_time(frictionless_decisions_total[7d])</code></pre>
+<p>That is exactly what <code>scripts/make_deck_figures.py</code> does when it
+builds the decision-mix panel for the deck, so the figure survives the app being
+restarted between runs.</p>
+
+<h2 id="questions">9 · Questions to expect</h2>
 
 <div class="card">
 <h4>“Isn’t 8 ground-truth cases far too few?”</h4>
