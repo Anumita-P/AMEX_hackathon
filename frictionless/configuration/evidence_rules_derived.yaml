@@ -94,6 +94,9 @@ reason_codes:
   - AR-04
   - SP-01
   - SP-02
+  - CR-02
+  - CR-03
+  - CR-05
 - reason_code: C31
   iso: '4553'
   title: Goods/Services not as described
@@ -397,4 +400,22 @@ proposed_internal_mapping:
   proposed_code: C14
   matched_words: 1
   code_title: Paid by other means
+  confidence: review
+- internal: CR-02
+  label: Order cancelled, still charged
+  proposed_code: C28
+  matched_words: 1
+  code_title: Cancelled recurring billing
+  confidence: review
+- internal: CR-03
+  label: Recurring charge after subscription cancelled
+  proposed_code: C28
+  matched_words: 3
+  code_title: Cancelled recurring billing
+  confidence: likely
+- internal: CR-05
+  label: Booking cancelled or no-show charge disputed
+  proposed_code: C28
+  matched_words: 1
+  code_title: Cancelled recurring billing
   confidence: review
