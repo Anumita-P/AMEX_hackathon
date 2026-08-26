@@ -49,12 +49,25 @@ export const pct = (x: number | null | undefined, digits = 0) =>
    generally and ten where the merchant and the Card are both in India. The
    backend now retrieves it per dispute and puts it on the row, so the UI
    reports a deadline rather than inventing one. */
-export function responseDeadline(row: any): { date: string; daysLeft: number; overdue: boolean } | null {
+export function responseDeadline(row: any):
+    { date: string; daysLeft: number; overdue: boolean; left: string } | null {
   if (!row?.response_due) return null;
+  /* "10 days remaining" was shown to a merchant who had three minutes, because
+     the number came from the filing date. The server now sends the real window
+     from the clock service; a window measured in minutes has to be READ in
+     minutes, or the countdown is decorative. */
+  const secs = row.response_seconds_left;
+  const left =
+    typeof secs !== "number" ? `${row.response_days_left} days remaining`
+    : secs <= 0 ? "window closed"
+    : secs < 3600 ? `${Math.max(1, Math.round(secs / 60))} min remaining`
+    : secs < 172800 ? `${Math.round(secs / 3600)} hours remaining`
+    : `${Math.round(secs / 86400)} days remaining`;
   return {
     date: row.response_due,
     daysLeft: row.response_days_left,
     overdue: !!row.response_overdue,
+    left,
   };
 }
 

@@ -113,7 +113,14 @@ def recalculate(conn, case_id: str, trigger: str = "manual") -> dict:
     for r in rows:
         r["data"] = db.jloads(r["data_json"])
         r["ai"] = db.jloads(r["ai_analysis_json"])
-    required = evidence_engine.required_for(dispute["internal_type"], as_of=dispute.get("filed_at"))
+    # Read whatever arrived since the first pass. Without this a replacement
+    # document, a second photograph and a written response were all stored,
+    # re-scored, and never looked at - so each fell back to the flat
+    # reliability of its item NAME. Six wrong product listings scored 0.55 and
+    # a response of random letters scored 0.74, because no model had seen them.
+    from . import enrich
+    enrich.analyse_pending(conn, dispute, rows)
+    required = evidence_engine.required_for_dispute(dispute)
     collection = evidence_engine.collect(required, rows)
     scored = scoring.score_all(rows)
     for s in scored:
@@ -181,7 +188,14 @@ def analyst_action(conn, case_id: str, analyst: str, action_taken: str,
                  "VALUES (?,?,?,?,?,?,?,?)",
                  (f"AA-{uuid.uuid4().hex[:10]}", case_id, analyst, action_taken, original, final,
                   reason, db.now_iso()))
-    conn.execute("UPDATE disputes SET decision_action=?, status='RESOLVED' WHERE id=?", (final, case_id))
+    # Asking for evidence is not a resolution. Marking the case RESOLVED here
+    # closed the upload panel on both portals, so the one path where a human
+    # had explicitly asked for something was the one path where nobody could
+    # send it. The named ask, its window and its notifications are handled by
+    # services/evidence_requests.open_request.
+    status = "AWAITING_EVIDENCE" if action_taken == "request_more_evidence" else "RESOLVED"
+    conn.execute("UPDATE disputes SET decision_action=?, status=? WHERE id=?",
+                 (final, status, case_id))
     conn.execute("INSERT INTO feedback (id, dispute_id, ai_action, analyst_action, agreement, created_at) "
                  "VALUES (?,?,?,?,?,?)",
                  (f"FB-{uuid.uuid4().hex[:10]}", case_id, original, final,

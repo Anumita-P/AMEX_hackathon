@@ -90,6 +90,53 @@ def required_for(internal_type: str, as_of=None) -> list[dict]:
     return effective.requirements_as_of(internal_type, as_of)
 
 
+def required_for_dispute(dispute: dict) -> list[dict]:
+    """What this dispute requires: the rules, plus anything since asked for.
+
+    An analyst (or the pipeline, on a second pass) can name an item the rules
+    for this type never listed - a chat transcript, a courier's proof-of-
+    delivery photograph. Those have to become part of what the case is waiting
+    on, or the ask is decorative: the portals would not list it, the gate would
+    call the party complete without it, and the window would close on evidence
+    nobody was tracking.
+
+    Added items are never critical. A requirement invented after the fact must
+    not be able to lose the case by default for the party who was asked - that
+    power belongs to the rulebook, which is versioned and citable.
+    """
+    from ..services import clocks
+
+    required = required_for(dispute.get("internal_type") or "",
+                            as_of=dispute.get("filed_at"))
+    have = {r.get("item") for r in required}
+    for party in ("card_member", "merchant"):
+        for item in clocks.outstanding_requests(dispute, party):
+            if item in have:
+                continue
+            have.add(item)
+            required.append({"item": item, "kind": "document", "source": party,
+                             "critical": False, "origin": "requested"})
+    # An item can be re-requested AFTER it was supplied - that is the ordinary
+    # case where the first upload was unreadable. Carry the time of the latest
+    # ask so `collect` can tell "you sent this" from "you sent this, and then
+    # were asked for it again".
+    # Spread the ask across the alias family. A merchant QC record is the same
+    # evidence whether the rule calls it merchant_qc_record or
+    # merchant_packaging_qc, so asking by one name must reopen the other.
+    aliases = _alias_index()
+    latest: dict[str, str] = {}
+    for rnd in clocks.rounds(dispute):
+        for item in rnd.get("items") or []:
+            for name in aliases.get(item, {item}):
+                if rnd.get("at", "") > latest.get(name, ""):
+                    latest[name] = rnd["at"]
+    for req in required:
+        when = latest.get(req["item"])
+        if when:
+            req["requested_at"] = when
+    return required
+
+
 def rejection(row: dict) -> dict | None:
     """Why this evidence row does not count, or None if it does.
 
@@ -105,13 +152,44 @@ def rejection(row: dict) -> dict | None:
     if not isinstance(analysis, dict):
         return None
 
+    item = row.get("item") or ""
     doc = analysis.get("document")
     if isinstance(doc, dict):
         bad = doc.get("misfiled") or doc.get("contradicted")
         if isinstance(bad, dict):
-            return bad
+            # "wrong_document" is a decision about a slot, not a fact about the
+            # page, so it is re-evaluated here from the type the reader stored
+            # rather than trusted as frozen. A merchant uploaded a real delivery
+            # confirmation, the reader typed it correctly, and it stayed
+            # rejected after the rule that rejected it had been corrected -
+            # because the verdict, not the reading, was what had been saved.
+            #
+            # The reading is expensive and is kept. The decision is cheap and is
+            # made fresh, so correcting a requirement takes effect on evidence
+            # already on file instead of only on the next upload.
+            # Only re-decidable when the reader stored what it read. Without a
+            # doc_type there is nothing to re-evaluate against, so the recorded
+            # verdict is all there is and it stands.
+            if bad.get("problem") != "wrong_document" or not doc.get("doc_type"):
+                return bad
+            from . import document_engine
+            live = document_engine.misfiling(
+                item, doc.get("doc_type"), True,
+                char_count=doc.get("char_count") or 1)
+            if live:
+                return {**live, "reads_as": doc.get("doc_type"),
+                        "read_by": bad.get("read_by")}
+        elif doc.get("doc_type"):
+            # Equally, a requirement tightened after the fact must be able to
+            # turn away a file that was accepted under the looser rule.
+            from . import document_engine
+            live = document_engine.misfiling(
+                item, doc.get("doc_type"), True,
+                char_count=doc.get("char_count") or 1)
+            if live:
+                return {**live, "reads_as": doc.get("doc_type")}
 
-    return _image_rejection(analysis, row.get("item") or "")
+    return _image_rejection(analysis, item)
 
 
 # Items whose job is to evidence the CONDITION of the disputed goods. Only these
@@ -237,6 +315,17 @@ def collect(required: list[dict], repository: list[dict]) -> dict:
     for req in required:
         names = aliases.get(req["item"], {req["item"]})
         matched = [n for n in names if n in repo_by_item]
+        # Asked for again after the last accepted upload? Then it is owed
+        # again. Without this an analyst asking for a clearer copy of a
+        # document the party had already sent showed the party nothing
+        # outstanding, so the one thing they were meant to do was the one
+        # thing the portal never listed.
+        asked_at = req.get("requested_at")
+        if matched and asked_at:
+            newest = max((row.get("acquired_at") or "")
+                         for n in matched for row in repo_by_item[n])
+            if newest < asked_at:
+                matched = []
         if matched:
             rows = [row for n in matched for row in repo_by_item[n]]
             entry = {**req, "evidence": rows}
@@ -255,6 +344,12 @@ def collect(required: list[dict], repository: list[dict]) -> dict:
             # was not accepted". They need different sentences: the second one
             # has to say what arrived, what was wrong with it, and what to send.
             turned_away = [r for n in names for r in rejected_by_item.get(n, [])]
+            # Newest first. A party who has uploaded three times needs to be
+            # told what was wrong with the LAST one - showing the first
+            # rejection means they are still reading about a file they have
+            # already replaced.
+            turned_away.sort(key=lambda r: (r.get("row") or {}).get("acquired_at") or "",
+                             reverse=True)
             entry = dict(req)
             if turned_away:
                 first = turned_away[0]

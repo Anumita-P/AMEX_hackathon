@@ -61,15 +61,22 @@ def evidence_request(case_id: str, actor: Actor = Depends(resolve_actor)):
     access.ensure_can_view(dispute, actor)
 
     from ..engines import evidence_engine
-    required = evidence_engine.required_for(dispute.get("internal_type") or "",
-                                           as_of=dispute.get("filed_at"))
+    required = evidence_engine.required_for_dispute(dispute)
     rows = db.q(conn, "SELECT * FROM evidence WHERE dispute_id=?", (case_id,))
     for r in rows:
         r["data"] = db.jloads(r["data_json"])
         # The stored analysis carries the misfiling verdict. Without parsing it
         # here the endpoint could not see that a document had been rejected, so
         # the one item worth asking for was the one item it never listed.
-        r["ai"] = db.jloads(r["ai_analysis_json"])
+        #
+        # Under BOTH keys, and that is not belt-and-braces. `scoring` reads
+        # `ai`; `evidence_engine.rejection` reads `ai_analysis`. This endpoint
+        # set only the first, so the gate it called saw no rejections at all -
+        # every file counted, however wrong - and the stale verdicts then
+        # surfaced against items the panel had already declared received. That
+        # is how one page came to say "everything we asked for has arrived" and
+        # "Not counted" about the same item.
+        r["ai"] = r["ai_analysis"] = db.jloads(r["ai_analysis_json"])
     collection = evidence_engine.collect(required, rows)
 
     def owed_by(entry: dict) -> str:
@@ -106,11 +113,22 @@ def evidence_request(case_id: str, actor: Actor = Depends(resolve_actor)):
     } for m in collection["missing"] if mine(m)]
 
     def _rejected(entry: dict) -> dict | None:
-        """Was what arrived actually the document it was filed as?"""
+        """Was what arrived actually the document it was filed as?
+
+        Asked through evidence_engine.rejection, the same function the gate
+        uses, rather than by reading the stored `misfiled` field directly. The
+        stored field is a verdict that may have been superseded - by a later
+        upload, or by a requirement being corrected - and reading it raw put
+        "Not counted" next to an item on the same panel that said "everything
+        we asked for has arrived". A party who has since sent the right file
+        should not still be reading the complaint about the wrong one.
+        """
+        from ..engines import evidence_engine as _ee
+
         for ev in entry.get("evidence") or []:
-            ai = db.jloads(ev.get("ai_analysis_json")) or {}
-            d = ai.get("document") or {}
-            bad = d.get("misfiled") or d.get("contradicted")
+            row = dict(ev)
+            row["ai_analysis"] = db.jloads(ev.get("ai_analysis_json"))
+            bad = _ee.rejection(row)
             if bad:
                 return bad
         return None
@@ -196,6 +214,11 @@ def response_deadline_for(dispute: dict, audience: str | None = None) -> dict:
         "due_at": dl["due"],
         "days_left": dl["days_left"],
         "hours_left": dl["hours_left"],
+        # A window of minutes has to be reported in seconds or the portal can
+        # only render "0 of days left", which reads as expired when there is
+        # most of the window still to run.
+        "seconds_left": dl["seconds_left"],
+        "started": dl["started"],
         "overdue": dl["expired"],
         "basis": dl["basis"],
         "note": dl.get("note"),

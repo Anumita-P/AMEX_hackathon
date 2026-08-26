@@ -124,6 +124,20 @@ export default function AnalystDashboard() {
         <div>
           <h1>Operations Command Center</h1>
           <div className="sub">Dispute activity, outcomes, and review workload.</div>
+          {/* Every figure on this page is a SQL aggregate over the disputes
+              table - none of it is illustrative and none of it is generated
+              for display. What it is not is production data, and the mix
+              matters when reading any rate: a percentage computed over 10,000
+              generated cases describes the generator as much as the engine.
+              Stating the population is the difference between a real number
+              and a trustworthy one. */}
+          {s?.population && (
+            <div className="sub" style={{ marginTop: 4, fontSize: 11, opacity: .8 }}>
+              <b>MEASURED</b> — computed live from {Number(s.total_disputes).toLocaleString()} disputes:{" "}
+              {Number(s.population.synthetic).toLocaleString()} generated · {Number(s.population.filed_in_app).toLocaleString()} filed
+              through this app · {s.population.curated} curated. No production data.
+            </div>
+          )}
         </div>
         <div className="row">
           <a className="btn btn-ghost" href={api.reportUrl("/api/reports/disputes.csv")}>

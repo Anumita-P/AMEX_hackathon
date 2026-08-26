@@ -447,4 +447,6 @@ def email_outbox(actor: Actor = Depends(resolve_actor)):
     """
     access.ensure_analyst(actor)
     from ..services import mailer
-    return {"smtp_configured": mailer.is_configured(), "messages": mailer.outbox()}
+    return {"smtp_configured": mailer.is_configured(),
+            "delivery": mailer.delivery_status(),
+            "messages": mailer.outbox()}

@@ -60,8 +60,43 @@ def _cfg() -> dict | None:
     }
 
 
+# Hosts that will not accept mail without credentials. Mailtrap is the one this
+# project ships pointing at, and an unauthenticated connection to it fails at
+# AUTH, after the outbox row has already been written.
+_NEEDS_CREDENTIALS = ("mailtrap.io", "sendgrid.net", "mailgun.org", "postmarkapp.com")
+
+
+def delivery_status() -> dict:
+    """Whether mail can actually be delivered, and if not, exactly what is missing.
+
+    ``is_configured`` used to be true as soon as SMTP_HOST was set, which said
+    "configured" about a server the app had no credentials for. Every message
+    was written to the outbox and every send failed at AUTH - silently, because
+    sending is best-effort on top of a record that already exists. The interface
+    reported smtp_configured: true while nothing had ever left the machine.
+    """
+    cfg = _cfg()
+    if cfg is None:
+        return {"configured": False, "can_send": False,
+                "reason": "SMTP_HOST is not set. Messages are recorded in the "
+                          "outbox and nothing is sent."}
+    host = (cfg.get("host") or "").lower()
+    needs_auth = any(h in host for h in _NEEDS_CREDENTIALS)
+    missing = [k.upper() for k in ("user", "password") if not cfg.get(k)]
+    if needs_auth and missing:
+        return {
+            "configured": True, "can_send": False, "host": cfg["host"],
+            "reason": (f"{cfg['host']} requires credentials and "
+                       f"SMTP_{' and SMTP_'.join(missing)} "
+                       f"{'is' if len(missing) == 1 else 'are'} empty. Messages "
+                       f"are recorded in the outbox; none are delivered."),
+        }
+    return {"configured": True, "can_send": True, "host": cfg["host"]}
+
+
 def is_configured() -> bool:
-    return _cfg() is not None
+    """True only when mail can actually be delivered, not merely addressed."""
+    return delivery_status()["can_send"]
 
 
 def _recipient(audience: str, dispute: dict) -> str | None:

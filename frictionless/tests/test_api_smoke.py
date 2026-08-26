@@ -161,3 +161,38 @@ def test_counterfactual_invariant(client):
     r = client.post(f"/api/cases/{demo['id']}/counterfactual")
     assert r.status_code == 200
     assert r.json()["invariant"] is True
+
+
+def test_mail_status_does_not_claim_it_can_send_without_credentials(monkeypatch):
+    """"Configured" used to mean SMTP_HOST is set, which is not the same thing.
+
+    Every message was written to the outbox and every send failed at AUTH,
+    silently, because sending is best-effort on top of a record that already
+    exists - so the interface reported smtp_configured: true while nothing had
+    ever left the machine.
+    """
+    from app.services import mailer
+
+    monkeypatch.setenv("SMTP_HOST", "sandbox.smtp.mailtrap.io")
+    monkeypatch.setenv("SMTP_USER", "")
+    monkeypatch.setenv("SMTP_PASSWORD", "")
+    status = mailer.delivery_status()
+    assert status["configured"] is True
+    assert status["can_send"] is False
+    assert "SMTP_USER" in status["reason"]
+    assert mailer.is_configured() is False
+
+    monkeypatch.setenv("SMTP_USER", "someuser")
+    monkeypatch.setenv("SMTP_PASSWORD", "somepass")
+    assert mailer.delivery_status()["can_send"] is True
+    assert mailer.is_configured() is True
+
+
+def test_no_smtp_host_at_all_is_reported_plainly(monkeypatch):
+    from app.services import mailer
+
+    monkeypatch.delenv("SMTP_HOST", raising=False)
+    status = mailer.delivery_status()
+    assert status == {"configured": False, "can_send": False,
+                      "reason": status["reason"]}
+    assert "outbox" in status["reason"]

@@ -78,8 +78,9 @@ def readiness(conn, dispute: dict) -> dict:
 
     internal_type = dispute.get("internal_type") or ""
     # Same ruleset the decision used: the one in force when it was filed.
-    required = (evidence_engine.required_for(internal_type,
-                                            as_of=dispute.get("filed_at"))
+    # Includes anything an analyst or a second pipeline pass has since asked
+    # for, so the gate waits on it too.
+    required = (evidence_engine.required_for_dispute(dispute)
                 if internal_type else [])
     rows = db.q(conn, "SELECT * FROM evidence WHERE dispute_id=?", (dispute["id"],))
     for r in rows:

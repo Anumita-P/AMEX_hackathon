@@ -44,6 +44,11 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
   const [cf, setCf] = useState<any>(null);
   const [override, setOverride] = useState({ action: "accept", new_action: "AUTO_APPROVE", reason: "" });
   const [overrideMsg, setOverrideMsg] = useState("");
+  const [vocab, setVocab] = useState<string[]>([]);
+  const [askCM, setAskCM] = useState<string[]>([]);
+  const [askM, setAskM] = useState<string[]>([]);
+  const [reqNote, setReqNote] = useState("");
+  const [reqMsg, setReqMsg] = useState("");
   const [respText, setRespText] = useState("");
   const [respMsg, setRespMsg] = useState("");
   const pipe = usePipeline();
@@ -107,6 +112,34 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
       setOverrideMsg(`Recorded: ${out.original_action} → ${out.final_action} (feedback loop updated)`);
       load();
     } catch (e: any) { setOverrideMsg(friendlyError(e, "The override could not be recorded.")); }
+  };
+
+  /* An evidence request has to name WHO and WHAT, or the party on the other
+     end cannot act on it. The API refuses free text for the same reason: an
+     item the vocabulary does not know is one the portals cannot list, the gate
+     cannot check and the scorer cannot consume. */
+  const loadVocabulary = async () => {
+    if (vocab.length) return;
+    try { setVocab((await api.get("/api/evidence-vocabulary")).items || []); }
+    catch { /* the select falls back to a free list; the API still validates */ }
+  };
+
+  const submitEvidenceRequest = async () => {
+    setReqMsg("");
+    if (!askCM.length && !askM.length) {
+      setReqMsg("Name at least one item for at least one party."); return;
+    }
+    try {
+      const out = await api.post(`/api/cases/${d.id}/request-evidence`, {
+        analyst: "analyst.demo", card_member: askCM, merchant: askM,
+        note: reqNote || null,
+      });
+      const said = Object.entries(out.parties).map(([who, p]: any) =>
+        `${who.replace("_", " ")}: ${p.items.join(", ")} — ${Math.round(p.seconds_left / 60)} min`);
+      setReqMsg(`Requested. ${said.join(" · ")}. Both portals now list it and the window is running.`);
+      setAskCM([]); setAskM([]); setReqNote("");
+      load();
+    } catch (e: any) { setReqMsg(friendlyError(e, "The request could not be sent.")); }
   };
 
   const runCounterfactual = async () => {
@@ -395,8 +428,8 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
             <div className="mt">
               <div className="row spread mb">
                 <SectionLabel style={{ margin: 0 }} icon={<Store size={12} />}>Your response window</SectionLabel>
-                {dl && !["RESOLVED", "DECIDED"].includes(d.status)
-                  ? <span className={`badge ${dl.daysLeft <= 3 ? "tone-red" : "tone-amber"}`}>deadline {dl.date} · {dl.daysLeft} days remaining</span>
+                {dl && !dl.overdue && !["RESOLVED", "DECIDED"].includes(d.status)
+                  ? <span className={`badge ${dl.daysLeft <= 3 ? "tone-red" : "tone-amber"}`}>deadline {dl.date} · {dl.left}</span>
                   : <span className="tag">window closed</span>}
               </div>
               <div className="notice info mb">
@@ -611,6 +644,36 @@ export default function CaseWorkspace({ portal, caseId: propId }: { portal: "ana
               </div>
               <button className="btn btn-primary mt" onClick={submitOverride}>Record decision</button>
               {overrideMsg && <div className="notice good mt"><div>{overrideMsg}</div></div>}
+
+              <SectionLabel style={{ marginTop: 16 }} icon={<User size={12} />}>Request evidence</SectionLabel>
+              <div className="muted" style={{ fontSize: 11, marginBottom: 6 }}>
+                Naming the party and the item is what makes the request answerable: each
+                party asked is notified, the item appears as outstanding in their portal
+                with an upload box, and a fresh window starts for them.
+              </div>
+              <div className="field">
+                <label>From the card member</label>
+                <select multiple size={4} value={askCM} onFocus={loadVocabulary}
+                        onChange={e => setAskCM(Array.from(e.target.selectedOptions, o => o.value))}>
+                  {vocab.map(v => <option key={`cm-${v}`} value={v}>{v.replace(/_/g, " ")}</option>)}
+                </select>
+              </div>
+              <div className="field mt">
+                <label>From the merchant</label>
+                <select multiple size={4} value={askM} onFocus={loadVocabulary}
+                        onChange={e => setAskM(Array.from(e.target.selectedOptions, o => o.value))}>
+                  {vocab.map(v => <option key={`m-${v}`} value={v}>{v.replace(/_/g, " ")}</option>)}
+                </select>
+              </div>
+              <div className="field mt">
+                <label>Note to the party (optional)</label>
+                <textarea rows={2} value={reqNote} onChange={e => setReqNote(e.target.value)}
+                          placeholder="e.g. The first upload was too blurred to read." />
+              </div>
+              <button className="btn btn-primary mt" onClick={submitEvidenceRequest}>
+                Send evidence request
+              </button>
+              {reqMsg && <div className="notice good mt"><div>{reqMsg}</div></div>}
               {bundle.analyst_overrides?.length > 0 && (
                 <div className="mt">
                   {bundle.analyst_overrides.map((o: any) => (

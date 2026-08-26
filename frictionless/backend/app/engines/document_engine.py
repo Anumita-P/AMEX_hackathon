@@ -84,7 +84,70 @@ EXPECTED_DOC_TYPE = {
     "merchant_catalogue": {"catalogue"},
     "merchant_refund_confirmation": {"refund_confirmation"},
     "settlement_status": {"settlement_report"},
+    # A listing is a catalogue page or a product photograph. It is the Stage A
+    # reference, so it is never damage-scored - which meant nothing checked it
+    # at all, and a warranty document dropped into the slot scored the flat
+    # reliability for "product_listing" with no analysis on the row whatsoever.
+    "product_listing": {"catalogue", "product_listing", "photograph_of_goods"},
+    # The reader is no longer asked whether a file fits its slot - it is asked
+    # only what the file IS - so every item that can be checked needs an entry
+    # here. An item with no entry is not checked at all, which is the same
+    # position it was in before, but it should be a deliberate gap rather than
+    # an accidental one.
+    "signature_proof": {"delivery_record", "shipping_record", "proof_of_delivery"},
+    "proof_of_delivery": {"delivery_record", "shipping_record", "proof_of_delivery"},
+    "communication_history": {"screenshot_of_chat", "email_thread", "correspondence"},
+    "cancellation_proof": {"cancellation_record", "correspondence", "email_thread"},
+    "cancellation_record": {"cancellation_record", "correspondence", "email_thread"},
+    "authorization_record": {"authorization_record", "settlement_report"},
+    "authorization_records": {"authorization_record", "settlement_report"},
+    "checkin_record": {"booking_record", "checkin_record", "attendance_record"},
+    "warranty_terms": {"warranty_terms"},
 }
+
+
+def _not_the_right_file(item: str) -> str:
+    """What the party is told when a file is not what was asked for.
+
+    Deliberately short and identical whatever went wrong. The reader's account
+    of what the file actually IS - "a photograph of a damaged phone", "a
+    Warranty and Policy Terms" - is useful to an analyst and is kept on the
+    record in `reads_as` and `technical`, but reading it back to the person who
+    uploaded it tells them about their mistake instead of about the fix. They
+    need one thing: this is not the document we asked for, send that one.
+    """
+    return (f"This is not the {item.replace('_', ' ')} we asked for. "
+            f"Please upload the correct file.")
+
+
+def expected_types(item: str) -> set[str]:
+    """Document types that satisfy this requirement.
+
+    Derived, not hand-listed. The table below carries genuine SYNONYMS - the
+    other words a document of this kind goes by - but the obvious ones have to
+    come from the item itself, or the check is only as good as somebody's
+    memory.
+
+    A merchant uploaded a real delivery confirmation. The reader typed it
+    `delivery_confirmation`, which is exactly right, and it was rejected -
+    because the hand-written set for that item held `delivery_record` and
+    `shipping_record` and nobody had thought to add the obvious one. A correct
+    file turned away because the model's word for it was not on a list is the
+    definition of a brittle check.
+
+    So the set is: the item's own name, every alias the evidence vocabulary
+    already records for it, and the curated synonyms. The alias families live in
+    evidence_rules.yaml, which an analyst maintains, so widening this does not
+    mean editing Python.
+    """
+    from .evidence_engine import _alias_index
+
+    names = set(EXPECTED_DOC_TYPE.get(item) or set())
+    if not names:
+        return set()          # unlisted items stay unchecked, deliberately
+    names.add(item)
+    names |= _alias_index().get(item, set())
+    return names
 
 
 def misfiling_from_reading(item: str, reading) -> dict | None:
@@ -98,24 +161,33 @@ def misfiling_from_reading(item: str, reading) -> dict | None:
     """
     if reading.confidence < GEMINI_MIN_CONFIDENCE:
         return {"problem": "unreadable",
-                "detail": ("the text in this file could not be read reliably "
-                           f"({reading.confidence:.0%} confidence), so it cannot be "
-                           "accepted as " + item.replace("_", " ")),
+                "detail": (f"This file could not be read clearly enough to accept as "
+                           f"{item.replace('_', ' ')}. Please upload a clearer copy."),
+                "technical": f"read at {reading.confidence:.0%} confidence",
                 "read_by": reading.method}
     if not reading.is_document:
         return {"problem": "not_a_document",
-                "detail": (reading.accept_reason
-                           or ("this file is a photograph rather than a document, so "
-                               "it is not a " + item.replace("_", " "))),
+                "detail": _not_the_right_file(item),
+                "technical": (reading.accept_reason
+                              or "the file is a photograph rather than a document"),
                 "read_by": reading.method}
-    if reading.accepted is False:
-        # The reader names the document it actually is, so the message can say
-        # what arrived as well as what was wanted.
-        label = reading.doc_type_label or (reading.doc_type or "").replace("_", " ")
+    label = reading.doc_type_label or (reading.doc_type or "").replace("_", " ")
+
+    # Two questions, and only one of them is a judgement. What kind of document
+    # this is, is a fact about the page, and the reader answers it without being
+    # told which slot the file went into - because when it WAS told, the slot
+    # moved the answer. Whether that kind satisfies this requirement is a
+    # decision about a requirement, and it is made here, against a table a
+    # person can read and argue with.
+    #
+    # `reading.accepted` is therefore not consulted for the slot: the reader was
+    # never asked about the slot. A warranty correctly typed warranty_terms
+    # cannot satisfy return_policy however agreeable the model is about it.
+    expected = expected_types(item)
+    if expected and reading.doc_type and reading.doc_type not in expected:
         return {"problem": "wrong_document",
-                "detail": (reading.accept_reason
-                           or (f"this file reads as a {label}, but it was submitted "
-                               f"as {item.replace('_', ' ')}")),
+                "detail": _not_the_right_file(item),
+                "technical": f"reads as a {label}",
                 "reads_as": reading.doc_type,
                 "read_by": reading.method}
     return None
@@ -131,7 +203,7 @@ def misfiling(item: str, doc_type: str | None, readable: bool,
     sent it should not be accused of misfiling something the parser simply could
     not name.
     """
-    expected = EXPECTED_DOC_TYPE.get(item)
+    expected = expected_types(item)
     if not expected:
         return None
     # Nothing at all was read. A passport photograph uploaded into the
@@ -142,20 +214,22 @@ def misfiling(item: str, doc_type: str | None, readable: bool,
     # consulted.
     if char_count == 0:
         return {"problem": "not_a_document",
-                "detail": ("no text could be found in this file at all, so it is not "
-                           "a " + item.replace("_", " ") + " - it may be a photograph")}
+                "detail": _not_the_right_file(item),
+                "technical": "no text could be found in the file at all"}
     if not readable:
         return {"problem": "unreadable",
-                "detail": ("the text in this file could not be read reliably, so it "
-                           "cannot be accepted as " + item.replace("_", " "))}
+                "detail": (f"This file could not be read clearly enough to accept as "
+                           f"{item.replace('_', ' ')}. Please upload a clearer copy."),
+                "technical": "the text could not be read reliably"}
     if doc_type is None:
         return {"problem": "unrecognised",
-                "detail": ("this file does not read as any recognised document type, "
-                           "so it cannot be accepted as " + item.replace("_", " "))}
+                "detail": _not_the_right_file(item),
+                "technical": "does not read as any recognised document type"}
     if doc_type not in expected:
         return {"problem": "wrong_document",
-                "detail": (f"this file reads as a {doc_type.replace('_', ' ')}, but it "
-                           f"was submitted as {item.replace('_', ' ')}")}
+                "detail": _not_the_right_file(item),
+                "technical": f"reads as a {doc_type.replace('_', ' ')}",
+                "reads_as": doc_type}
     return None
 
 

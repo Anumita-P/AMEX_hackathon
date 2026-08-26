@@ -3,18 +3,38 @@
   "effective": {
     "requested_mode": "demo",
     "effective_mode": "demo",
+    "strict": false,
     "classification_backend": "DeterministicClassifier (DEMO)",
     "vision_backend": "MockVisionModel (DEMO inference)",
     "torch_installed": true,
-    "transformers_installed": false,
+    "transformers_installed": true,
     "gpu": {
-      "cuda_available": false,
-      "gpu_name": null,
-      "vram_gb": null,
-      "source": "none"
+      "cuda_available": true,
+      "gpu_name": "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+      "vram_gb": 5.7,
+      "source": "torch"
     },
     "offline_first": true,
-    "external_api_dependency": false
+    "external_api_dependency": false,
+    "document_reader": {
+      "primary": "gemini-3.5-flash-lite (vision)",
+      "models_by_stage": {
+        "documents": "gemini-3.5-flash-lite",
+        "vision": "gemini-3.1-flash-lite",
+        "classification": "gemini-flash-lite-latest"
+      },
+      "requests_sent": {},
+      "cache": {
+        "enabled": true,
+        "entries": 217,
+        "bytes": 155035,
+        "dir": "/home/hp/Downloads/amex_code_final/frictionless/data/ai_cache"
+      },
+      "fallback": "RapidOCR + local field parsing",
+      "mode": "real",
+      "external": true,
+      "note": "Documents and photographs are read by a hosted vision model; if the key is absent or the call fails, the local OCR path runs instead and the stage is labelled accordingly."
+    }
   },
   "classification_backend": {
     "model": "DeterministicClassifier",
@@ -51,56 +71,38 @@
   },
   "cases": [
     {
+      "ground_truth_type": "QD-01",
+      "fair_outcome": "CARD_MEMBER",
+      "type_correct": true,
+      "outcome_correct": true,
       "case_no": "D-2026-07821",
       "demo_key": "rahul-damaged-laptop",
       "internal_type": "QD-01",
       "classification_confidence": 0.97,
       "classification_mode": "demo",
-      "score": 0.415,
+      "score": 0.421,
       "action": "AUTO_APPROVE",
       "raw_action": "AUTO_APPROVE",
-      "confidence": 0.809,
+      "confidence": 0.832,
       "refund_amount": 75000,
       "contributions": {
-        "product_condition": 0.2414,
-        "merchant_documentation": -0.09,
+        "product_condition": 0.1459,
+        "merchant_documentation": 0.0345,
         "delivery_proof": 0.02,
         "return_policy": 0.12,
-        "customer_evidence": 0.1235
+        "customer_evidence": 0.101
       },
       "signals": {
-        "product_condition": 0.805,
-        "merchant_documentation": -0.45,
+        "product_condition": 0.486,
+        "merchant_documentation": 0.173,
         "delivery_proof": 0.2,
         "return_policy": 0.6,
-        "customer_evidence": 0.618
+        "customer_evidence": 0.505
       },
-      "completeness": 0.933,
+      "completeness": 1.0,
       "missing_critical": [],
       "integrity_flag": false,
       "images": [
-        {
-          "title": "Product listing - Laptop Pro X",
-          "similarity": 0.485,
-          "image_similarity": 0.515,
-          "text_similarity": 0.445,
-          "threshold": 0.7,
-          "match": false,
-          "damaged": true,
-          "severity": "minor",
-          "severity_score": 0.3,
-          "damage_confidence": 0.4,
-          "stage_a": {
-            "model": "MockVisionModel",
-            "checkpoint": null,
-            "mode": "demo"
-          },
-          "stage_b": {
-            "model": "MockDamageAssessmentModel",
-            "checkpoint": null,
-            "mode": "demo"
-          }
-        },
         {
           "title": "Customer damage photograph",
           "similarity": 0.82,
@@ -148,27 +150,29 @@
       ]
     },
     {
+      "ground_truth_type": "NR-01",
+      "fair_outcome": "MERCHANT",
+      "type_correct": true,
+      "outcome_correct": true,
       "case_no": "D-2026-07834",
       "demo_key": "arjun-item-not-received",
       "internal_type": "NR-01",
       "classification_confidence": 0.82,
       "classification_mode": "demo",
-      "score": -0.751,
+      "score": -0.764,
       "action": "AUTO_DENY",
       "raw_action": "AUTO_DENY",
       "confidence": 0.886,
       "refund_amount": null,
       "contributions": {
-        "delivery_proof": -0.35,
-        "merchant_documentation": -0.18,
-        "customer_evidence": -0.081,
-        "transaction_context": -0.14
+        "delivery_proof": -0.4375,
+        "merchant_documentation": -0.225,
+        "customer_evidence": -0.1013
       },
       "signals": {
         "delivery_proof": -1.0,
         "merchant_documentation": -0.9,
-        "customer_evidence": -0.324,
-        "transaction_context": -0.7
+        "customer_evidence": -0.324
       },
       "completeness": 1.0,
       "missing_critical": [],
@@ -199,6 +203,10 @@
       ]
     },
     {
+      "ground_truth_type": "BA-01",
+      "fair_outcome": "CARD_MEMBER",
+      "type_correct": true,
+      "outcome_correct": true,
       "case_no": "D-2026-07840",
       "demo_key": "priya-duplicate-charge",
       "internal_type": "BA-01",
@@ -227,6 +235,10 @@
       "images": []
     },
     {
+      "ground_truth_type": "BA-04",
+      "fair_outcome": "CARD_MEMBER_AFTER_PROOF",
+      "type_correct": true,
+      "outcome_correct": true,
       "case_no": "D-2026-07852",
       "demo_key": "meera-refund-missing",
       "internal_type": "BA-04",
@@ -255,6 +267,10 @@
       "images": []
     },
     {
+      "ground_truth_type": "FR-06",
+      "fair_outcome": "HUMAN_REVIEW",
+      "type_correct": true,
+      "outcome_correct": true,
       "case_no": "D-2026-07860",
       "demo_key": "kabir-unrecognized-transaction",
       "internal_type": "FR-06",
@@ -283,56 +299,34 @@
       "images": []
     },
     {
+      "ground_truth_type": "QD-03",
+      "fair_outcome": "CARD_MEMBER",
+      "type_correct": true,
+      "outcome_correct": true,
       "case_no": "D-2026-07867",
       "demo_key": "sara-wrong-product",
       "internal_type": "QD-03",
       "classification_confidence": 0.97,
       "classification_mode": "demo",
-      "score": 0.674,
+      "score": 0.748,
       "action": "AUTO_APPROVE",
       "raw_action": "AUTO_APPROVE",
       "confidence": 0.914,
       "refund_amount": 21999,
       "contributions": {
-        "product_condition": 0.2658,
-        "merchant_documentation": 0.14,
-        "delivery_proof": 0.02,
-        "return_policy": 0.15,
-        "customer_evidence": 0.0985
+        "product_condition": 0.3643,
+        "merchant_documentation": 0.2428,
+        "customer_evidence": 0.1407
       },
       "signals": {
-        "product_condition": 0.886,
-        "merchant_documentation": 0.7,
-        "delivery_proof": 0.2,
-        "return_policy": 0.75,
+        "product_condition": 0.85,
+        "merchant_documentation": 0.85,
         "customer_evidence": 0.493
       },
       "completeness": 1.0,
       "missing_critical": [],
       "integrity_flag": false,
       "images": [
-        {
-          "title": "Product listing - SoundMax Pro ANC",
-          "similarity": 0.644,
-          "image_similarity": 0.674,
-          "text_similarity": 0.604,
-          "threshold": 0.7,
-          "match": false,
-          "damaged": true,
-          "severity": "minor",
-          "severity_score": 0.3,
-          "damage_confidence": 0.4,
-          "stage_a": {
-            "model": "MockVisionModel",
-            "checkpoint": null,
-            "mode": "demo"
-          },
-          "stage_b": {
-            "model": "MockDamageAssessmentModel",
-            "checkpoint": null,
-            "mode": "demo"
-          }
-        },
         {
           "title": "Photo of received headphones",
           "similarity": 0.41,
@@ -380,6 +374,10 @@
       ]
     },
     {
+      "ground_truth_type": "SP-01",
+      "fair_outcome": "HUMAN_REVIEW",
+      "type_correct": true,
+      "outcome_correct": true,
       "case_no": "D-2026-07875",
       "demo_key": "aditi-service-not-provided",
       "internal_type": "SP-01",
@@ -410,56 +408,38 @@
       "images": []
     },
     {
+      "ground_truth_type": "QD-01",
+      "fair_outcome": "HUMAN_REVIEW",
+      "type_correct": true,
+      "outcome_correct": true,
       "case_no": "D-2026-07881",
       "demo_key": "rohan-ambiguous-case",
       "internal_type": "QD-01",
       "classification_confidence": 0.97,
       "classification_mode": "demo",
-      "score": 0.12,
+      "score": -0.0,
       "action": "ESCALATE_TO_ANALYST",
       "raw_action": "ESCALATE_TO_ANALYST",
-      "confidence": 0.494,
+      "confidence": 0.454,
       "refund_amount": null,
       "contributions": {
-        "product_condition": 0.099,
-        "merchant_documentation": -0.02,
+        "product_condition": 0.045,
+        "merchant_documentation": -0.0826,
         "delivery_proof": -0.02,
         "return_policy": 0.0,
-        "customer_evidence": 0.0615
+        "customer_evidence": 0.0575
       },
       "signals": {
-        "product_condition": 0.33,
-        "merchant_documentation": -0.1,
+        "product_condition": 0.15,
+        "merchant_documentation": -0.413,
         "delivery_proof": -0.2,
         "return_policy": 0.0,
-        "customer_evidence": 0.307
+        "customer_evidence": 0.287
       },
       "completeness": 0.867,
       "missing_critical": [],
       "integrity_flag": false,
       "images": [
-        {
-          "title": "Product listing - Oak Writing Desk",
-          "similarity": 0.791,
-          "image_similarity": 0.821,
-          "text_similarity": 0.751,
-          "threshold": 0.7,
-          "match": true,
-          "damaged": false,
-          "severity": "none",
-          "severity_score": 0.0,
-          "damage_confidence": 0.4,
-          "stage_a": {
-            "model": "MockVisionModel",
-            "checkpoint": null,
-            "mode": "demo"
-          },
-          "stage_b": {
-            "model": "MockDamageAssessmentModel",
-            "checkpoint": null,
-            "mode": "demo"
-          }
-        },
         {
           "title": "Customer photo of desk surface",
           "similarity": 0.71,

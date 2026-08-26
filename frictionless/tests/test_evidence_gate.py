@@ -579,3 +579,187 @@ def test_a_closed_window_actually_closes(client, conn):
     r2 = client.post("/api/evidence/upload", json=body,
                      headers={"Authorization": f"Bearer {an}"})
     assert r2.status_code == 200
+
+
+def test_a_warranty_cannot_satisfy_the_return_policy_slot():
+    """The type is a fact; whether it fits the slot is a decision in a table.
+
+    The reader used to be told which slot the file went into before it was
+    asked what the file was, and answered accordingly: one warranty document
+    came back typed return_policy in the return-policy slot and sales_receipt
+    in the delivery-confirmation slot. An agreeable `accepted` flag must not be
+    able to put a warranty into the return-policy requirement.
+    """
+    from app.engines import document_engine
+
+    class Reading:
+        confidence = 0.99
+        is_document = True
+        accepted = True                     # the model was happy with it
+        doc_type = "warranty_terms"         # ...but named what it actually is
+        doc_type_label = "warranty terms"
+        accept_reason = ""
+        method = "gemini:test"
+
+    verdict = document_engine.misfiling_from_reading("return_policy", Reading())
+    assert verdict is not None
+    assert verdict["problem"] == "wrong_document"
+    assert verdict["reads_as"] == "warranty_terms"
+    assert "return policy" in verdict["detail"]
+
+
+def test_a_real_return_policy_still_passes():
+    from app.engines import document_engine
+
+    class Reading:
+        confidence = 0.99
+        is_document = True
+        accepted = True
+        doc_type = "return_policy"
+        doc_type_label = "return policy"
+        accept_reason = ""
+        method = "gemini:test"
+
+    assert document_engine.misfiling_from_reading("return_policy", Reading()) is None
+
+
+def test_the_listing_slot_expects_a_listing():
+    from app.engines import document_engine
+
+    class Reading:
+        confidence = 0.99
+        is_document = True
+        accepted = True
+        doc_type = "warranty_terms"
+        doc_type_label = "warranty terms"
+        accept_reason = ""
+        method = "gemini:test"
+
+    assert document_engine.misfiling_from_reading("product_listing", Reading()) is not None
+
+
+def test_the_obvious_type_name_satisfies_its_own_requirement():
+    """A correct file must not be turned away because of a vocabulary mismatch.
+
+    A merchant uploaded a real delivery confirmation. The reader typed it
+    delivery_confirmation, which is exactly right, and the gate rejected it -
+    the hand-written set held delivery_record and shipping_record and nobody
+    had added the obvious one.
+    """
+    from app.engines import document_engine
+
+    expected = document_engine.expected_types("delivery_confirmation")
+    assert "delivery_confirmation" in expected      # the item's own name
+    assert "shipping_record" in expected            # and the curated synonym
+
+    class Reading:
+        confidence = 0.99
+        is_document = True
+        accepted = True
+        doc_type = "delivery_confirmation"
+        doc_type_label = "delivery confirmation"
+        accept_reason = ""
+        method = "gemini:test"
+
+    assert document_engine.misfiling_from_reading("delivery_confirmation", Reading()) is None
+    # ...and the check still has teeth
+    Reading.doc_type = "warranty_terms"
+    assert document_engine.misfiling_from_reading("delivery_confirmation", Reading()) is not None
+
+
+def test_a_corrected_requirement_takes_effect_on_evidence_already_on_file():
+    """The reading is saved; the slot decision is made fresh.
+
+    The verdict used to be frozen onto the row, so a file rejected under a rule
+    that was later corrected stayed rejected until it was uploaded again.
+    """
+    from app.engines import evidence_engine
+
+    row = {
+        "item": "delivery_confirmation",
+        "acquired_at": "2026-08-25T08:56:16Z",
+        "ai_analysis": {"document": {
+            "doc_type": "delivery_confirmation",     # what the reader saw
+            "char_count": 420,
+            "misfiled": {"problem": "wrong_document",  # a stale verdict
+                         "detail": "rejected under the old rule"},
+        }},
+    }
+    assert evidence_engine.rejection(row) is None
+
+
+def test_the_newest_rejection_is_the_one_reported():
+    """A party who has uploaded three times needs the reason for the last one."""
+    from app.engines import evidence_engine
+
+    def row(when, reads_as):
+        return {"item": "return_policy", "acquired_at": when,
+                "ai_analysis": {"document": {
+                    "doc_type": reads_as, "char_count": 100,
+                    "misfiled": {"problem": "not_a_document",
+                                 "detail": f"reads as {reads_as}"}}}}
+
+    out = evidence_engine.collect(
+        [{"item": "return_policy", "source": "merchant", "critical": False}],
+        [row("2026-08-25T07:00:00Z", "warranty_terms"),
+         row("2026-08-25T09:00:00Z", "tax_invoice")])
+    assert "tax_invoice" in out["missing"][0]["rejected"]["detail"]
+
+
+def test_the_party_is_told_what_to_send_not_what_they_got_wrong():
+    """One short sentence, the same whatever went wrong.
+
+    The reader's account of what the file actually is - "a photograph of a
+    damaged phone", "a Warranty and Policy Terms" - is useful to an analyst and
+    stays on the record, but reading it back to the person who uploaded it tells
+    them about their mistake instead of about the fix.
+    """
+    from app.engines import document_engine
+
+    class Reading:
+        confidence = 0.99
+        is_document = True
+        accepted = True
+        doc_type = "warranty_terms"
+        doc_type_label = "Warranty and Policy Terms"
+        accept_reason = "this is a warranty, not a delivery confirmation"
+        method = "gemini:test"
+
+    v = document_engine.misfiling_from_reading("delivery_confirmation", Reading())
+    assert v["detail"] == ("This is not the delivery confirmation we asked for. "
+                           "Please upload the correct file.")
+    # the description is kept for the analyst and the audit trail, not shown
+    assert v["technical"] == "reads as a Warranty and Policy Terms"
+    assert v["reads_as"] == "warranty_terms"
+    assert "warranty" not in v["detail"].lower()
+
+    Reading.is_document = False
+    v = document_engine.misfiling_from_reading("product_listing", Reading())
+    assert v["detail"] == ("This is not the product listing we asked for. "
+                           "Please upload the correct file.")
+    assert "photograph" not in v["detail"].lower()
+
+
+def test_the_portal_gate_sees_rejections(conn):
+    """The endpoint must hand `collect` rows in the shape `rejection` reads.
+
+    It set r["ai"] only, while evidence_engine.rejection reads r["ai_analysis"],
+    so the gate this endpoint called saw no rejections at all: every file
+    counted however wrong, and the stale verdicts surfaced against items the
+    panel had already declared received.
+    """
+    from app import db
+    from app.engines import evidence_engine
+
+    bad = {"item": "return_policy", "acquired_at": "2026-08-25T09:00:00Z",
+           "ai_analysis_json": db.jdumps({"document": {
+               "doc_type": "warranty_terms", "char_count": 300,
+               "misfiled": {"problem": "wrong_document", "detail": "not it"}}})}
+    prepared = dict(bad)
+    prepared["ai"] = prepared["ai_analysis"] = db.jloads(bad["ai_analysis_json"])
+    assert evidence_engine.rejection(prepared) is not None
+
+    only_ai = dict(bad)
+    only_ai["ai"] = db.jloads(bad["ai_analysis_json"])
+    assert evidence_engine.rejection(only_ai) is None, \
+        "documents the shape mismatch this test exists to prevent"
