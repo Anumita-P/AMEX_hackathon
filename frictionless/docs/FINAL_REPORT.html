@@ -1,0 +1,724 @@
+<meta charset="utf-8">
+<title>Frictionless — Final Report</title>
+<style>
+  :root{
+    --ink:#0f172a; --ink-2:#334155; --ink-3:#64748b; --ink-4:#94a3b8;
+    --line:#e2e8f0; --bg:#ffffff; --bg-2:#f8fafc; --bg-3:#f1f5f9;
+    --cm:#0369a1; --cm-bg:#e0f2fe; --mr:#b45309; --mr-bg:#fef3c7;
+    --good:#047857; --good-bg:#d1fae5; --bad:#b91c1c; --bad-bg:#fee2e2;
+    --accent:#1d4ed8;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --ink:#e2e8f0; --ink-2:#cbd5e1; --ink-3:#94a3b8; --ink-4:#64748b;
+      --line:#1e293b; --bg:#0b1120; --bg-2:#0f172a; --bg-3:#1e293b;
+      --cm:#7dd3fc; --cm-bg:#0c4a6e; --mr:#fcd34d; --mr-bg:#78350f;
+      --good:#6ee7b7; --good-bg:#064e3b; --bad:#fca5a5; --bad-bg:#7f1d1d;
+      --accent:#93c5fd;
+    }
+  }
+  :root[data-theme="dark"]{
+    --ink:#e2e8f0; --ink-2:#cbd5e1; --ink-3:#94a3b8; --ink-4:#64748b;
+    --line:#1e293b; --bg:#0b1120; --bg-2:#0f172a; --bg-3:#1e293b;
+    --cm:#7dd3fc; --cm-bg:#0c4a6e; --mr:#fcd34d; --mr-bg:#78350f;
+    --good:#6ee7b7; --good-bg:#064e3b; --bad:#fca5a5; --bad-bg:#7f1d1d;
+    --accent:#93c5fd;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font:17px/1.72 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:920px; margin:0 auto; padding:48px 24px 96px}
+  h1{font-size:2.3rem; line-height:1.2; letter-spacing:-.02em; margin:0 0 12px}
+  h2{font-size:1.5rem; letter-spacing:-.01em; margin:64px 0 8px; padding-top:22px; border-top:2px solid var(--line)}
+  h3{font-size:1.14rem; margin:34px 0 8px}
+  h4{font-size:1rem; margin:22px 0 6px; color:var(--ink-2)}
+  p{margin:12px 0}
+  .lede{font-size:1.16rem; color:var(--ink-2); margin-bottom:6px}
+  .meta{color:var(--ink-3); font-size:.9rem; margin-bottom:8px}
+  code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.88em}
+  code{background:var(--bg-3); padding:1px 5px; border-radius:4px}
+  pre{background:var(--bg-2); border:1px solid var(--line); border-left:3px solid var(--accent);
+      border-radius:8px; padding:16px 18px; overflow-x:auto; font-size:.86rem; line-height:1.6}
+  pre code{background:none; padding:0}
+  .card{background:var(--bg-2); border:1px solid var(--line); border-radius:12px;
+        padding:22px 24px; margin:20px 0}
+  .card h3,.card h4{margin-top:0}
+  .note{border-left:3px solid var(--accent); background:var(--bg-2); padding:14px 18px;
+        border-radius:0 8px 8px 0; margin:20px 0}
+  .warn{border-left:3px solid var(--mr); background:var(--mr-bg); color:var(--ink);
+        padding:14px 18px; border-radius:0 8px 8px 0; margin:20px 0}
+  .good{border-left:3px solid var(--good); background:var(--good-bg); color:var(--ink);
+        padding:14px 18px; border-radius:0 8px 8px 0; margin:20px 0}
+  table{width:100%; border-collapse:collapse; margin:18px 0; font-size:.92rem}
+  th,td{text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top}
+  th{color:var(--ink-3); font-weight:600; font-size:.8rem; text-transform:uppercase; letter-spacing:.05em}
+  .tblwrap{overflow-x:auto}
+  .num{font-family:ui-monospace,monospace; text-align:right; white-space:nowrap}
+  .pill{display:inline-block; padding:2px 9px; border-radius:999px; font-size:.76rem;
+        font-weight:600; letter-spacing:.02em}
+  .pill.cm{background:var(--cm-bg); color:var(--cm)}
+  .pill.mr{background:var(--mr-bg); color:var(--mr)}
+  .pill.strong{background:var(--good-bg); color:var(--good)}
+  .pill.mod{background:var(--mr-bg); color:var(--mr)}
+  .pill.weak{background:var(--bad-bg); color:var(--bad)}
+  .scale{display:flex; height:34px; border-radius:8px; overflow:hidden; margin:16px 0 6px;
+         border:1px solid var(--line); font-size:.74rem; font-weight:600}
+  .scale div{display:flex; align-items:center; justify-content:center; color:#fff; text-align:center; padding:0 4px}
+  .ticks{display:flex; font-size:.72rem; color:var(--ink-3); font-family:ui-monospace,monospace}
+  .ticks div{text-align:center}
+  ul,ol{padding-left:22px} li{margin:7px 0}
+  .toc{background:var(--bg-2); border:1px solid var(--line); border-radius:12px; padding:18px 24px}
+  .toc ol{margin:6px 0; padding-left:20px} .toc li{margin:5px 0}
+  a{color:var(--accent)}
+  .kicker{font-size:.78rem; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-3);
+          font-weight:700; margin-bottom:4px}
+  .flow{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:18px 0; font-size:.86rem}
+  .flow .step{background:var(--bg-3); border:1px solid var(--line); border-radius:8px; padding:8px 12px}
+  .flow .arrow{color:var(--ink-4); font-weight:700}
+  .verdict{font-size:1.05rem; font-weight:600}
+</style>
+
+<div class="wrap">
+
+<div class="kicker">American Express Codestreet Hackathon · Team Fiery Sapphires</div>
+<h1>Frictionless — final report</h1>
+<p class="lede">An evidence-first dispute resolution prototype: machine learning
+to read and match, deterministic rules to decide, and a human whenever the
+evidence does not settle it. This document is the complete record — what was
+built, what was measured, what went wrong on the way, and what is not yet true.</p>
+<p class="meta">Every figure below was read from the repository when this
+document was written. Nothing is illustrative. Where a number is an estimate it
+is labelled <span class="pill mod">PROJECTED</span>.</p>
+
+<div class="toc">
+  <b>Contents</b>
+  <ol>
+    <li><a href="#problem">The problem, and the shape of the answer</a></li>
+    <li><a href="#run">Running it</a></li>
+    <li><a href="#pipeline">The twelve stages</a></li>
+    <li><a href="#models">Every model, by name</a></li>
+    <li><a href="#rules">The rule layer, and why it stays rules</a></li>
+    <li><a href="#measured">What was measured</a></li>
+    <li><a href="#data">Five data populations, and what each can prove</a></li>
+    <li><a href="#engineering">Engineering record: the bugs that mattered</a></li>
+    <li><a href="#tests">Testing</a></li>
+    <li><a href="#ops">Observability, security, privacy</a></li>
+    <li><a href="#limits">Limitations</a></li>
+    <li><a href="#production">Prototype to production</a></li>
+    <li><a href="#map">Repository map and document index</a></li>
+  </ol>
+</div>
+
+<h2 id="problem">1 · The problem, and the shape of the answer</h2>
+
+<p>A card dispute takes between ten and forty-five days. Almost none of that is
+judgement. A person has to read an unstructured claim, work out which rule
+governs it, decide what evidence would settle it, chase both parties for that
+evidence, and only then weigh it. <b>Four of those five steps are reading and
+matching.</b> Only the last is a decision about money.</p>
+
+<p>So the system splits along that line:</p>
+
+<div class="flow">
+  <span class="step"><b>Models</b> to understand</span><span class="arrow">→</span>
+  <span class="step"><b>Rules</b> to decide</span><span class="arrow">→</span>
+  <span class="step"><b>Humans</b> when it is close</span>
+</div>
+
+<p>Machine learning reads the claim, the photographs and the documents, and turns
+them into structured facts. A deterministic engine weighs those facts and
+produces an outcome. Anything the evidence does not settle goes to an analyst,
+and the system says so out loud rather than guessing.</p>
+
+<div class="note"><b>The design commitment that shapes everything else.</b> Every
+number that moves money must be readable by the person who loses. That rules out
+a learned end-to-end model for the decision itself — not because it would score
+worse, but because a merchant who is refused is entitled to an explanation that
+someone can check, and a fitted parameter is not an explanation.</div>
+
+<h3>What the prototype demonstrates</h3>
+<div class="tblwrap"><table>
+<tr><th>Claim</th><th class="num">Evidence</th><th>On what</th></tr>
+<tr><td>Photographs can be verified as the purchased product</td><td class="num">96.7%</td><td>840 held-out images</td></tr>
+<tr><td>Damage can be graded, and the grade is honest</td><td class="num">96.6% / 85.6%</td><td>2,522 validation images, Brier 0.025</td></tr>
+<tr><td>Free-text claims can be typed into 42 categories</td><td class="num">16/18</td><td>Hand-written held-out probe</td></tr>
+<tr><td>Documents can be read and checked against the record</td><td class="num">12/12 fields</td><td>To moderate degradation, 12 receipts</td></tr>
+<tr><td>The governing rule can be quoted, with provenance</td><td class="num">403</td><td>Active passages of 494 indexed, each with page and SHA-256</td></tr>
+<tr><td>The whole thing is exercised, not just written</td><td class="num">234</td><td>Automated tests, all passing</td></tr>
+</table></div>
+
+<div class="warn"><b>What it does not demonstrate.</b> None of this is real-world
+accuracy. Every figure is mechanism-level, on synthetic disputes and held-out
+evaluation sets. <b>The prototype has never processed a real dispute.</b> What
+it shows is that the work is automatable and auditable — not yet that it is safe
+to automate unattended.</div>
+
+<h2 id="run">2 · Running it</h2>
+
+<pre><code># Python 3.11 environment
+uv venv .venv311 --python 3.11
+uv pip install --python .venv311/bin/python fastapi uvicorn pyyaml cryptography \
+  pytest httpx spacy torch transformers pypdf rank_bm25 huggingface_hub \
+  joblib scikit-learn rapidocr-onnxruntime pillow numpy prometheus_client python-pptx
+
+# Build artefacts: weights, corpus, rule index, database  (git-ignored)
+./.venv311/bin/python scripts/prepare_models.py
+
+# Run. STRICT refuses to boot rather than silently serve a stand-in.
+cd backend && AI_MODE=strict ../../.venv311/bin/python -m uvicorn app.main:app \
+  --host 0.0.0.0 --port 8010</code></pre>
+
+<p>The app serves the built frontend at <code>http://localhost:8010</code>.
+Optional monitoring: <code>docker compose -f ops/docker-compose.yml up -d</code>
+brings up Prometheus on <code>:9090</code> and Grafana on <code>:3001</code>.</p>
+
+<div class="tblwrap"><table>
+<tr><th>Role</th><th>Login</th><th>Sees</th></tr>
+<tr><td>Card member</td><td><code>rahul@example.com</code></td><td>Own disputes only. Files, uploads, watches the resolution run.</td></tr>
+<tr><td>Merchant</td><td><code>electromart@example.com</code></td><td>Own disputes only. Responds, uploads, sees what was asked and why.</td></tr>
+<tr><td>Analyst</td><td><code>analyst@example.com</code></td><td>Everything. Overrides, requests evidence, promotes rules, runs counterfactuals.</td></tr>
+</table></div>
+<p class="meta">Password for all three: <code>Frictionless#2026</code>. Ownership
+failures return <b>404, not 403</b> — a 403 confirms the case exists.</p>
+
+<h3>Preflight</h3>
+<p><code>AI_MODE=strict</code> checks every backend at boot and refuses to start
+if one is missing, rather than falling back silently:</p>
+<pre><code>[ok] database            data/amex_disputes.db
+[ok] evidence encryption  Fernet (AES-128-CBC + HMAC-SHA256)
+[ok] rule retrieval       403 active passages from 3 sources
+[ok] classification       gemini-flash-lite-latest
+[ok] vision stage A       CLIP ViT-L/14
+[ok] vision stage B       CLIP damage head (unified, multi-product)
+[ok] document reader      gemini-3.5-flash-lite / gemini-3.1-flash-lite
+[ok] deadline windows     DEMO — card member 180s, merchant 180s</code></pre>
+<p>Each backend that loads is published to Prometheus by name, so a deploy that
+quietly lost its weights appears as a line on a graph rather than as a silent
+capability loss.</p>
+<h2 id="pipeline">3 · The twelve stages</h2>
+<p class="meta">Names and order are read from
+<code>backend/app/services/pipeline.py</code> <code>STAGE_TITLES</code>, so this
+table cannot drift from the running system. Five stages are model-driven, seven
+deterministic.</p>
+
+<div class="tblwrap"><table>
+<tr><th></th><th>Stage</th><th></th><th>In → out</th><th>What is new in it</th></tr>
+<tr><td class="num">01</td><td><b>Classification</b></td><td><span class="pill cm">model</span></td>
+    <td>free text + dropdown → 1 of 42 types + confidence</td>
+    <td>One pass over the <b>whole</b> taxonomy, margin-calibrated. Neighbouring types are ranked against each other rather than scored alone.</td></tr>
+<tr><td class="num">02</td><td><b>Network Mapping</b></td><td><span class="pill mr">rule</span></td>
+    <td>internal type → Amex reason code</td>
+    <td>Audited line by line against the published guide. 26 of 36 rows were corrected; three codes in the original config did not exist.</td></tr>
+<tr><td class="num">03</td><td><b>Evidence Mapping</b></td><td><span class="pill mr">rule</span></td>
+    <td>type + filing date → required items, per party</td>
+    <td>Only rules <b>in force on the filing date</b> are consulted. A rule added today cannot change a case decided last week.</td></tr>
+<tr><td class="num">04</td><td><b>Evidence Collection</b></td><td><span class="pill mr">rule</span></td>
+    <td>required items → held records + named requests</td>
+    <td>Records already held are materialised; the rest is requested <b>by name</b>, each with the question it answers.</td></tr>
+<tr><td class="num">05</td><td><b>Image Analysis</b></td><td><span class="pill cm">model</span></td>
+    <td>photograph → product match + damage severity</td>
+    <td>CLIP argmax over classes, then a trained head <b>and</b> an independent vision model. Where they disagree it is recorded, not resolved.</td></tr>
+<tr><td class="num">06</td><td><b>Evidence Quality</b></td><td><span class="pill cm">model</span></td>
+    <td>photograph → can this show condition at all?</td>
+    <td>A relevance gate that <b>removes the question</b> instead of tuning the answer. A barcode scored for damage returns a number that means nothing.</td></tr>
+<tr><td class="num">07</td><td><b>Document Analysis</b></td><td><span class="pill cm">model</span></td>
+    <td>pdf / image → transcript + type + misfiled flag</td>
+    <td>Cheapest exact path first: text layer, SVG text, vision model, then OCR. The type is read <b>without being told which slot</b> the file went into.</td></tr>
+<tr><td class="num">08</td><td><b>Evidence Scoring</b></td><td><span class="pill mr">rule</span></td>
+    <td>per-item signals → strength 0–1</td>
+    <td>Fixed formula. Confidence and severity <b>multiply</b>, so severe-but-unsure and minor-but-certain both land low.</td></tr>
+<tr><td class="num">09</td><td><b>Dispute Integrity</b></td><td><span class="pill mr">rule</span></td>
+    <td>behaviour signals → advisory flag</td>
+    <td>May force a case to a human. Has <b>no path to a denial</b> — behaviour is a reason to look harder, never a reason to refuse.</td></tr>
+<tr><td class="num">10</td><td><b>Fair-Weighted Decision</b></td><td><span class="pill mr">rule</span></td>
+    <td>strengths → score + action</td>
+    <td>Per-family weights; thresholds <b>+0.40 to approve, −0.70 to deny</b>. Deliberately asymmetric: denying a real victim is the worse error.</td></tr>
+<tr><td class="num">11</td><td><b>Explanation</b></td><td><span class="pill cm">model</span></td>
+    <td>facts + retrieved passage → cited prose</td>
+    <td>Generation on a leash. The model may only phrase facts earlier stages emitted, against a passage carrying page number and SHA-256.</td></tr>
+<tr><td class="num">12</td><td><b>Action</b></td><td><span class="pill mr">rule</span></td>
+    <td>action + clocks → refund / represent / escalate</td>
+    <td>Windows start on <b>events</b>, not on filing, and a missed window has a <b>direction</b>: silence from the card member denies, from the merchant approves.</td></tr>
+</table></div>
+
+<h3>The scoring formula, in full</h3>
+<pre><code>strength = 0.18 + 0.40 × similarity + 0.35 × severity × confidence</code></pre>
+<ul>
+<li><b>0.18</b> — a floor. A photograph that exists, is the right file type and passed the gate is worth something even if every model output is zero.</li>
+<li><b>0.40 × similarity</b> — Stage A. Weighted highest: if it is not the product, nothing else matters.</li>
+<li><b>0.35 × severity × confidence</b> — Stage B, <b>multiplied</b>. A model 50% sure of severe damage must not score like one 99% sure.</li>
+<li>Sum caps at 0.95. <b>No single photograph can be conclusive.</b></li>
+</ul>
+
+<h3>Confidence is a separate question</h3>
+<p>The score says <i>which way</i>. Confidence says <i>whether we should be
+deciding at all</i>. Four components:</p>
+<div class="tblwrap"><table>
+<tr><th>Component</th><th class="num">Weight</th><th>Meaning</th></tr>
+<tr><td>Evidence completeness</td><td class="num">0.30</td><td>Did everything asked for arrive, and was it accepted?</td></tr>
+<tr><td>Score strength</td><td class="num">0.26</td><td>How far from zero, capped at ±0.62</td></tr>
+<tr><td>Classification confidence</td><td class="num">0.24</td><td>Capped at 0.95 — a model reporting 0.99 is not more trustworthy than one reporting 0.95</td></tr>
+<tr><td>Integrity</td><td class="num">0.14</td><td>1 − suspicion score</td></tr>
+</table></div>
+<div class="good"><b>Confidence never multiplies the refund.</b> A 62%-confidence
+approval and a 95%-confidence approval both pay the full disputed amount.
+Confidence decides <i>routing</i> — automatic or human. Facts decide how much.</div>
+
+<h2 id="models">4 · Every model, by name</h2>
+<p class="meta">No stage in this system is described as “an LLM”. What is wired
+but not switched on is marked <span class="pill weak">not enabled</span>.</p>
+
+<div class="tblwrap"><table>
+<tr><th>Role</th><th>Exact model</th><th>Where</th><th>Status</th></tr>
+<tr><td>Classification</td><td><code>gemini-flash-lite-latest</code></td><td>hosted, Gemini REST v1beta</td><td><span class="pill strong">live</span></td></tr>
+<tr><td>Classification fallback</td><td><code>MoritzLaurer/deberta-v3-large-zeroshot-v2.0</code></td><td>local, transformers</td><td><span class="pill strong">live</span></td></tr>
+<tr><td>Document understanding</td><td><code>gemini-3.5-flash-lite</code></td><td>hosted, vision</td><td><span class="pill strong">live</span></td></tr>
+<tr><td>Document text layer</td><td><code>pypdf</code> · SVG text extraction</td><td>local, exact, free</td><td><span class="pill strong">tried first</span></td></tr>
+<tr><td>OCR fallback</td><td>RapidOCR (ONNX, Apache-2.0)</td><td>local</td><td><span class="pill strong">live</span></td></tr>
+<tr><td>Statement understanding</td><td><code>gemini-flash-lite-latest</code></td><td>hosted</td><td><span class="pill strong">live</span></td></tr>
+<tr><td>Image · Stage A</td><td><code>openai/clip-vit-large-patch14</code></td><td>local, frozen</td><td><span class="pill strong">live</span></td></tr>
+<tr><td>Image · Stage B</td><td>LogisticRegression on frozen CLIP features</td><td>local, <code>damage_head_unified.joblib</code></td><td><span class="pill strong">live</span></td></tr>
+<tr><td>Image · second opinion</td><td><code>gemini-3.1-flash-lite</code></td><td>hosted, vision</td><td><span class="pill strong">live</span></td></tr>
+<tr><td>Retrieval</td><td><code>BM25Okapi</code> (rank_bm25), 403 of 494 chunks active</td><td>local, in process</td><td><span class="pill strong">live</span></td></tr>
+<tr><td>Entity preprocessing</td><td>spaCy <code>en_core_web_sm</code></td><td>local</td><td><span class="pill strong">live</span></td></tr>
+<tr><td>Rules engine</td><td>YAML tables + Python predicates</td><td>local, effective-dated</td><td><span class="pill strong">live</span></td></tr>
+<tr><td>Embedding model</td><td><code>sentence-transformers/all-MiniLM-L6-v2</code></td><td>code present, index never built</td><td><span class="pill weak">not enabled</span></td></tr>
+<tr><td>Reranker</td><td>none — Reciprocal Rank Fusion only</td><td>—</td><td><span class="pill weak">not enabled</span></td></tr>
+<tr><td>Vector database</td><td>none — flat numpy, no ANN index</td><td>—</td><td><span class="pill weak">not enabled</span></td></tr>
+</table></div>
+
+<div class="note"><b>Why BM25 and not embeddings.</b> The queries that matter here
+are literal: <code>4553</code>, <code>s 5.4</code>, <code>30 days</code>. Term
+matching finds those and can show <i>which term</i> matched, which is what a
+merchant can be shown. The dense half is written and would fuse by RRF; it needs
+the index built and a reason to prefer paraphrase recall over exact citation.<br><br>
+<b>494 chunks are indexed; 403 are active.</b> The superseded 2020 merchant guide
+stays in the index but inactive, so a case filed under it can still be explained
+against the edition that governed it.</div>
+<h2 id="rules">5 · The rule layer, and why it stays rules</h2>
+
+<p>Seven of the twelve stages are deterministic. Underneath them sit <b>six
+policy tables</b>: the evidence matrix, the family weights, the decision
+thresholds, the burden direction, the deadline-outcome map, and the reason-code
+map. The stages are code; the tables are the policy that code applies.</p>
+
+<div class="tblwrap"><table>
+<tr><th>Stage</th><th>Why deterministic is better here</th><th>What it prevents</th><th>Automatable?</th></tr>
+<tr><td><b>02</b> Network mapping</td><td>The network is the authority. There is nothing to infer, only to get right.</td><td>A drifting code makes a filing the network rejects</td><td><b>No — and deliberately.</b> Automate the <i>audit</i>: diff against the guide on re-fetch and open a review when a row moves.</td></tr>
+<tr><td><b>03</b> Evidence mapping</td><td>Requirements are written down in regulations. Retrieval proposes; a human promotes.</td><td>Silent retroactive change</td><td>Half done. Derived from the rulebook with citations; the gap is confidence in the parse.</td></tr>
+<tr><td><b>04</b> Evidence collection</td><td>Bookkeeping over stage 03’s list, not a judgement.</td><td>Vague requests — a party who cannot tell what to send is effectively denied</td><td>Improves when the evidence vocabulary does.</td></tr>
+<tr><td><b>08</b> Evidence scoring</td><td>A fixed formula can be read line by line. A backwards sign in the merchant-documents term was caught exactly that way.</td><td>An unreadable score nobody can contest</td><td>Learnable — but only against outcomes these rules did not generate. That data does not exist.</td></tr>
+<tr><td><b>09</b> Dispute integrity</td><td>Behaviour is correlation. Letting it deny would punish people for resembling a pattern.</td><td>Profiling; a quiet unappealable denial</td><td><b>Should stay a rule permanently.</b> The ceiling is the point.</td></tr>
+<tr><td><b>10</b> Fair-weighted decision</td><td>The asymmetry is a policy choice about which error is worse. That belongs in a line someone signs.</td><td>Symmetric optimisation, trading false denials against false approvals as if they cost the same</td><td>Weights: later, same data caveat. Thresholds: keep as policy.</td></tr>
+<tr><td><b>12</b> Action</td><td>Time arithmetic must be exact and identical every run.</td><td>A stalled case — silence with no rule attached means nothing closes</td><td>Window <i>lengths</i> are policy inputs and can be tuned from observed response times.</td></tr>
+</table></div>
+
+<div class="warn"><b>The one genuinely open gap.</b> Document read-confidence is
+computed and displayed in the interface, then <b>dropped by the scorer</b>. A
+record read at 0.98 confidence and one read at 0.56 score identically. It is one
+term in one function, and it is the clearest remaining case where a confidence
+the model reports should move the number.</div>
+
+<h2 id="measured">6 · What was measured</h2>
+
+<h3>Stage A — is this the product? <span class="pill strong">MEASURED</span></h3>
+<p class="meta">n = 840 held-out images, four product classes.
+<code>evaluation/stage_a_eval.json</code></p>
+<div class="tblwrap"><table>
+<tr><th>Method</th><th class="num">Result</th><th>Reading</th></tr>
+<tr><td>Softmax argmax over classes</td><td class="num"><b>96.7%</b></td><td>What ships</td></tr>
+<tr><td>Fixed similarity threshold</td><td class="num">92.4%</td><td>Balanced accuracy of the approach it replaced</td></tr>
+<tr><td>True accept rate</td><td class="num">95.8%</td><td>Correct products accepted</td></tr>
+<tr><td>False accept rate</td><td class="num">8.8%</td><td>Wrong products let through <i>by the threshold method</i></td></tr>
+</table></div>
+<div class="good"><b>Measurement corrected the design.</b> The original proposal
+specified thresholding cosine similarity at 0.70. Measured, correct products
+score between <b>0.13 and 0.30</b> — a 0.70 threshold would have rejected
+everything. Worse, no single cut works at all: the true-class and best-wrong-class
+distributions overlap. Ranking the classes against each other sidesteps the
+problem and gained 4.3 points.</div>
+
+<h3>Stage B — how badly damaged? <span class="pill strong">MEASURED</span></h3>
+<p class="meta">n = 2,522 validation images of 12,481 labelled (9,959 train).
+<code>evaluation/unified_head_report.json</code></p>
+<div class="tblwrap"><table>
+<tr><th>Metric</th><th class="num">Previous head</th><th class="num">Current</th><th>What it measures</th></tr>
+<tr><td>Damaged / intact</td><td class="num">90.5%</td><td class="num"><b>96.6%</b></td><td>Binary accuracy</td></tr>
+<tr><td>Severity, 3-class</td><td class="num">80.1%</td><td class="num"><b>85.6%</b></td><td>minor / moderate / severe</td></tr>
+<tr><td>Brier score</td><td class="num">0.071</td><td class="num"><b>0.025</b></td><td>Whether the probabilities are <i>honest</i> — lower is better</td></tr>
+</table></div>
+<p>Corpus by product: laptop 4,638 · mixed 3,083 · phone 2,226 · shoe 1,876 ·
+<b>luggage 658</b>. Luggage is the thinnest class and the first place more data
+should go.</p>
+<div class="good"><b>The architecture did not change.</b> Both are a logistic
+head on frozen CLIP features. The corpus changed — the old one contained only
+damaged goods, so it could recognise damage but never its absence. <b>The largest
+gains available here are data gains.</b></div>
+<p><b>Why frozen features, deliberately:</b> a fine-tuned network would likely
+score higher and could not be interrogated. A fitted head over a fixed encoder
+can be probed feature by feature, retrains in seconds when labels change, and
+produces calibrated frequencies rather than a softmax over prompts somebody wrote.</p>
+
+<h3>Does synthetic training transfer to real photographs? <span class="pill strong">MEASURED</span></h3>
+<p class="meta">n = 638 real photographs. <code>evaluation/real_transfer.json</code></p>
+<div class="tblwrap"><table>
+<tr><th>Approach</th><th class="num">Correct</th><th>Reading</th></tr>
+<tr><td>k-NN over the AI-generated reference library</td><td class="num">63.9%</td><td><b>Exactly the base rate</b></td></tr>
+<tr><td>CLIP zero-shot prompting</td><td class="num">74.6%</td><td>Better than nothing</td></tr>
+<tr><td>Trained damage head</td><td class="num"><b>87.8%</b></td><td>What ships</td></tr>
+</table></div>
+<div class="warn"><b>The most useful negative result in the project.</b> A
+reference library of AI-generated damage images was built to explain vision
+decisions by showing similar labelled examples. Measured against real
+photographs it scored <i>exactly the base rate</i> — it had learned nothing,
+because the library held only problem categories and no intact goods. The
+response was not to tune it: the retriever was demoted to advisory context that
+is displayed beside the evidence and <b>never reaches the score</b>, and the
+corpus was rebuilt with intact classes for the head that does.</div>
+
+<h3>Document reading under degradation <span class="pill strong">MEASURED</span></h3>
+<p class="meta">12 synthesised receipts with known field values, degraded four
+ways. <code>evaluation/ocr_pressure_report.json</code></p>
+<div class="tblwrap"><table>
+<tr><th>Level</th><th class="num">amount</th><th class="num">auth code</th><th class="num">sku</th><th class="num">any text</th></tr>
+<tr><td>clean / light / moderate</td><td class="num">100%</td><td class="num">100%</td><td class="num">100%</td><td class="num">100%</td></tr>
+<tr><td><b>heavy</b></td><td class="num">42%</td><td class="num">67%</td><td class="num">33%</td><td class="num"><b>100%</b></td></tr>
+</table></div>
+<div class="note"><b>The gap is the point.</b> At heavy degradation the fields
+collapse but text is <i>still returned</i>. That is why an abstention gate exists
+at 0.93 confidence: below it the system asks for a clearer photograph instead of
+answering. <b>The reader is not what prevents a wrong answer. The gate is.</b></div>
+
+<h3>Classification <span class="pill strong">MEASURED</span></h3>
+<p class="meta">18 hand-written held-out cases, phrasing deliberately unlike both
+the curated cases and the 36 synthetic templates, so it tests generalisation
+rather than recall. <code>evaluation/classifier_bench.json</code></p>
+<div class="tblwrap"><table>
+<tr><th>Checkpoint</th><th class="num">Exact type (1 of 42)</th><th class="num">Family (1 of 7)</th></tr>
+<tr><td><b>deberta-v3-large-zeroshot-v2.0</b></td><td class="num"><b>16/18</b></td><td class="num"><b>18/18</b></td></tr>
+<tr><td>bart-large-mnli</td><td class="num">12/18</td><td class="num">15/18</td></tr>
+<tr><td>deberta-v3-base-zeroshot-v2.0</td><td class="num">10/18</td><td class="num">14/18</td></tr>
+</table></div>
+<p>The original proposal named BART. Measured, it came third, and the large
+deberta checkpoint is what is wired as the local fallback. <b>18 cases is a small
+probe</b> — a generalisation check, not an accuracy claim.</p>
+
+<h3>Latency <span class="pill strong">MEASURED</span></h3>
+<p class="meta">Prometheus histograms, mean of <code>sum/count</code>.</p>
+<div class="tblwrap"><table>
+<tr><th>Stage</th><th class="num">Mean</th><th>Why</th></tr>
+<tr><td>document_analysis</td><td class="num">18.6 s</td><td>Hosted vision call transcribing a full page — almost all network wait</td></tr>
+<tr><td>image_analysis</td><td class="num">1.6 s</td><td>CLIP and the head run locally</td></tr>
+<tr><td>classification</td><td class="num">0.41 s</td><td>One hosted call, often a cache hit</td></tr>
+<tr><td>decide / explain / act</td><td class="num">~10 ms</td><td>Arithmetic and templating</td></tr>
+</table></div>
+<p>Documents are now read <b>concurrently</b>, and reading them without naming
+the slot means the same file uploaded into four slots costs one hosted call
+instead of four.</p>
+<div class="warn"><b>True and unrepresentative at once.</b> Most hosted calls in
+those runs were content-addressed cache hits, and several documents carried a
+text layer that skipped the model entirely. With every hosted call cold the
+honest figure is <b>~38 s</b> <span class="pill mod">PROJECTED</span>; with a
+distilled classifier and an on-prem document model, batched, <b>~4 s</b>
+<span class="pill mod">PROJECTED</span>.</div>
+<h2 id="data">7 · Five data populations, and what each can prove</h2>
+
+<p>These are kept strictly apart, and never added together into one impressive
+number.</p>
+
+<div class="tblwrap"><table>
+<tr><th></th><th>Population</th><th class="num">n</th><th>What it can prove</th></tr>
+<tr><td><span class="pill strong">GROUND TRUTH</span></td><td>Labelled disputes</td><td class="num">10,008</td>
+    <td><b>8 curated</b> — a person wrote the expected type, the fair outcome and the reason. <b>10,000 synthetic</b> — the generator knew the answer it built in.</td></tr>
+<tr><td><span class="pill strong">MEASURED</span></td><td>Held-out model evaluations</td><td class="num">—</td>
+    <td>Stage A 840 images · Stage B 2,522 validation images · classification 18 probes · OCR 12 receipts × 4 levels · transfer 638 real photographs</td></tr>
+<tr><td><span class="pill cm">EXAMPLE</span></td><td>Disputes filed through the UI</td><td class="num">52</td>
+    <td>Produced genuine end-to-end model analyses. Individually inspectable; far too few to be a statistic.</td></tr>
+<tr><td><span class="pill weak">FIXTURE</span></td><td>Seeded evidence rows</td><td class="num">4,891</td>
+    <td><b>Nothing.</b> They carry <code>mode=demo, model=precomputed</code> constants so the pipeline has something to run against. Excluded from every accuracy figure.</td></tr>
+<tr><td><span class="pill weak">NONE</span></td><td>Production-derived cases</td><td class="num">0</td>
+    <td>The prototype has never processed a real dispute.</td></tr>
+</table></div>
+
+<div class="note"><b>Ground truth, defined.</b> A case for which the correct
+expected answer — its type, the evidence it needs, and its fair outcome — was
+written down <b>before the engine ran</b>, so the engine's output can be marked
+against it. The 8 curated cases are the honest test; the 10,000 synthetic ones
+came from these same rules, so they check <i>consistency</i>, not correctness.
+The 8 are re-run after every scoring change and currently hold <b>8/8 on both
+type and outcome</b>.</div>
+
+<h3>Training data, split rather than merged</h3>
+<div class="tblwrap"><table>
+<tr><th>Purpose</th><th class="num">Images</th><th>Note</th></tr>
+<tr><td>Stage B training</td><td class="num">9,959</td><td>Across 5 product families</td></tr>
+<tr><td>Stage B validation</td><td class="num">2,522</td><td><b>There is no separate test split.</b> The reported figures are validation figures.</td></tr>
+<tr><td>Total labelled</td><td class="num">12,481</td><td>Roboflow, Kaggle and HF sources with human labels</td></tr>
+<tr><td>Stage A training</td><td class="num">0</td><td><b>Zero-shot and frozen.</b> The 840 images are evaluation only.</td></tr>
+</table></div>
+
+<h2 id="engineering">8 · Engineering record: the bugs that mattered</h2>
+
+<p>Each of these was found by <b>running the prototype</b>, not by reading it,
+and each changed something structural. They are recorded because the fixes are
+the design.</p>
+
+<div class="card">
+<h4>Evidence arriving after the first pass was never read</h4>
+<p>The pipeline reads every file once. <code>recalculate</code> — the path every
+later upload and every merchant response takes — re-scored the evidence and
+never analysed it. <code>score_item</code> found no reading on the row and fell
+back to <b>the flat reliability of the item's name</b>, which is precisely what
+this project set out to stop doing.</p>
+<p><b>Symptoms:</b> six wrong product listings all scoring 0.55; a merchant
+response of random letters scoring 0.74; no rejection message on any re-upload.
+<b>Cause:</b> every row acquired after the first pass had
+<code>ai_analysis_json = NULL</code>. <b>Fix:</b>
+<code>services/enrich.analyse_pending</code> reads anything carrying no reading
+yet, and recalculate calls it before scoring. The statement reader scores
+<code>"cvghfyfvjkhvkb"</code> at 0.22 WEAK; it always would have, nothing had
+asked it.</p>
+</div>
+
+<div class="card">
+<h4>The document reader was told the answer before the question</h4>
+<p>The prompt opened with <i>“This file was submitted as: return policy”</i> and
+only then asked what kind of document it is. Measured on one warranty file, same
+model, four reads:</p>
+<div class="tblwrap"><table>
+<tr><th>Slot given</th><th>Type returned</th></tr>
+<tr><td><code>return_policy</code></td><td><b>return_policy</b> — anchored</td></tr>
+<tr><td><code>product_listing</code></td><td>warranty_terms</td></tr>
+<tr><td><code>delivery_confirmation</code></td><td>warranty_terms</td></tr>
+<tr><td><b>none</b></td><td><b>warranty_terms</b> — the truth</td></tr>
+</table></div>
+<p><b>Fix:</b> the identity question is asked with no slot in the prompt at all,
+and fitness is decided in code against a table. <i>What kind of document this is</i>
+is a fact about the page; <i>whether that satisfies the requirement</i> is a
+decision about a requirement, and decisions about requirements belong somewhere a
+person can read them. Reading blind also means the cache keys on the file alone.</p>
+</div>
+
+<div class="card">
+<h4>A correct file rejected because the model’s word for it was not on a list</h4>
+<p>A real delivery confirmation was read correctly as
+<code>delivery_confirmation</code> — and refused, because the hand-written
+accepted set held <code>delivery_record</code> and <code>shipping_record</code>
+and nobody had added the obvious one. <b>Fix:</b> the set is derived, not listed —
+the item's own name, plus every alias the evidence vocabulary already records,
+plus curated synonyms. The check keeps its teeth: a warranty is
+<code>warranty_terms</code>, which is none of those.</p>
+</div>
+
+<div class="card">
+<h4>A verdict frozen onto the row</h4>
+<p>“This type does not fit this slot” is a <i>decision</i>, not a fact about the
+page, and it was being saved next to the reading and trusted forever — so a file
+rejected under a rule that was later corrected stayed rejected until it was
+uploaded again. <b>Fix:</b> the reading is expensive and is still saved; the slot
+decision is cheap and is now made fresh from the stored type, so correcting a
+requirement takes effect on evidence already on file.</p>
+</div>
+
+<div class="card">
+<h4>One panel saying “everything has arrived” and “not counted” about the same item</h4>
+<p>The portal endpoint prepared its evidence rows under <code>r["ai"]</code>.
+<code>scoring</code> reads that key; <code>evidence_engine.rejection</code> reads
+<code>r["ai_analysis"]</code>. So the gate this endpoint called <b>saw no
+rejections at all</b> — every file counted, however wrong — and stale verdicts
+then surfaced separately against items the same panel had already declared
+received. A test now documents the mismatch.</p>
+</div>
+
+<div class="card">
+<h4>A number retracted from the deck</h4>
+<p>The evidence table holds 4,914 Stage A verification records, and the summary
+deck quoted “86% matched at mean similarity 0.78” from them. <b>4,891 of those
+rows carry <code>mode=demo, model=precomputed</code></b> — constants written by
+the synthetic generator. Only 23 are genuine CLIP runs. The figure described the
+generator, not the model. Stage A's real measurement is the held-out evaluation:
+<b>96.7% on 840 unseen images</b> — a considerably stronger result than the one
+it replaced.</p>
+</div>
+
+<div class="card">
+<h4>Mail reporting success while nothing had ever been delivered</h4>
+<p><code>is_configured()</code> was true as soon as <code>SMTP_HOST</code> was
+set. Credentials were empty, so every send failed at AUTH — silently, because
+sending is best-effort on top of an outbox record that already exists. The
+interface reported <code>smtp_configured: true</code> over 628 undelivered
+messages. <b>Fix:</b> <code>delivery_status()</code> separates <i>addressed</i>
+from <i>deliverable</i> and names the missing setting.</p>
+</div>
+
+<div class="note"><b>The pattern across all of them.</b> Every one was a case of
+the system reporting a capability it did not have — a fixture counted as a
+measurement, a verdict counted as a fact, a configured host counted as a working
+one. None was a modelling failure. <b>The models were fine; what was wrong was
+what the system believed about itself.</b></div>
+<h2 id="tests">9 · Testing</h2>
+<p class="meta">234 tests, all passing. Grouped by the capability they guard
+rather than by file.</p>
+
+<div class="tblwrap"><table>
+<tr><th>Capability</th><th class="num">Tests</th><th>Suites</th></tr>
+<tr><td>Evidence gate and mapping</td><td class="num">33</td><td>evidence gate 27 · evidence mapping 6</td></tr>
+<tr><td>Deadlines and outcomes</td><td class="num">28</td><td>deadline outcome 28</td></tr>
+<tr><td>Classification and taxonomy</td><td class="num">49</td><td>CR family 21 · taxonomy→code 17 · classification 7 · aliases 4</td></tr>
+<tr><td>Security and role isolation</td><td class="num">26</td><td>cross-party access 22 · state isolation 4</td></tr>
+<tr><td>Retrieval and rule governance</td><td class="num">23</td><td>rulebook review 14 · point-in-time dates 9</td></tr>
+<tr><td>Decision, scoring, burden, integrity</td><td class="num">22</td><td>decision 8 · scoring 5 · scoring signals 6 · integrity 3 · burden 3</td></tr>
+<tr><td>End-to-end API</td><td class="num">17</td><td>API smoke, idempotent</td></tr>
+<tr><td>Vision routing and fallback</td><td class="num">15</td><td>fallback 11 · path resolution 4</td></tr>
+<tr><td>Evidence requests</td><td class="num">9</td><td>request flow, windows, re-requests</td></tr>
+<tr><td>Fixtures and identities</td><td class="num">9</td><td>demo identities 5 · asset paths 4</td></tr>
+</table></div>
+
+<p>Beyond pytest: <code>scripts/baseline_compare.py run --mode demo</code>
+re-runs the 8 curated ground truths end to end after every scoring change
+(currently <b>8/8 on type and outcome</b>), and <code>scripts/run_e2e.py</code>
+drives the full API against a live server and is idempotent — a demo case can be
+reset and re-run without leaving the database in a state the next run trips over.</p>
+
+<h2 id="ops">10 · Observability, security, privacy</h2>
+
+<h3>What is monitored, and why those things</h3>
+<p>Request rate and latency are table stakes. Three things matter more, and the
+Grafana board is built around them:</p>
+<ul>
+<li><b>Silent degradation.</b> Every layer falls back gracefully — a missing
+damage head drops Stage B to zero-shot, a missing index drops citations to the
+hand-written KB. Each is correct behaviour <i>and</i> a capability loss invisible
+in a latency chart. Series are labelled by <b>which backend actually served</b>.</li>
+<li><b>Abstention rates.</b> The system's central claim is that it declines to
+answer when it cannot tell. So measure the declining: photographs rejected by the
+gate, documents too degraded to read, cases escalated. <b>A fall in these looks
+like an improvement and usually means an upstream signal broke.</b></li>
+<li><b>Model disagreement.</b> The trained head and the vision model answer the
+same question independently. Sustained disagreement means one has drifted or is
+seeing images unlike its training distribution.</li>
+</ul>
+<p>Sixteen panels across five rows, with every PromQL query explained in
+<a href="graphs_explained.html">graphs_explained.html §8</a>.</p>
+
+<h3>Security</h3>
+<div class="tblwrap"><table>
+<tr><th>Control</th><th>Implementation</th></tr>
+<tr><td>Passwords</td><td>scrypt (n=2¹⁴, r=8, p=1), constant-time verification. Only the digest is ever in memory.</td></tr>
+<tr><td>Evidence at rest</td><td>Fernet — AES-128-CBC + HMAC-SHA256. Decrypted to a temp file for analysis, removed immediately.</td></tr>
+<tr><td>Ownership</td><td>Failures return <b>404, not 403</b>, so a caller cannot probe for the existence of another party's case.</td></tr>
+<tr><td>Role isolation</td><td>Analyst sees all; card member and merchant see only their own. 26 tests guard this.</td></tr>
+<tr><td>Recipients</td><td>Resolved from the account table, never from caller input.</td></tr>
+<tr><td>Secrets</td><td><code>.env</code> only, git-ignored and untracked. No key has ever been committed.</td></tr>
+</table></div>
+
+<h3>Privacy</h3>
+<p>All data is synthetic. No real card numbers, no real personal data, no real
+disputes. Names, merchants, transactions and evidence are invented. Demo email
+addresses are non-routable by construction, and <code>MAIL_OVERRIDE_TO</code>
+funnels all parties to one inbox so a real-looking address can never cause mail
+to a real person.</p>
+
+<h2 id="limits">11 · Limitations</h2>
+<ul>
+<li><b>The models are early.</b> Stage A is zero-shot over four product classes.
+The classification probe is 18 cases.</li>
+<li><b>Ground truth is 8 human-authored cases.</b> The other 10,000 came from
+these same rules and cannot validate them.</li>
+<li><b>No production data, ever.</b> Every figure is mechanism-level on synthetic
+disputes.</li>
+<li><b>Document diversity is narrow</b> — generated layouts, not real merchant
+paperwork across geographies.</li>
+<li><b>Retrieval is lexical only.</b> The dense half is written; the index was
+never built.</li>
+<li><b>Edge cases are thin</b> — no adversarial set, no recycled stock photos, no
+pre-existing-damage cases at scale.</li>
+<li><b>Latency is untested at scale.</b> A live counter is not a load test.</li>
+<li><b>Read-confidence is measured, displayed, then discarded</b> by the scorer.</li>
+<li><b>Hosted models sit on a free-tier daily quota</b>, which shapes what can be
+demonstrated in one sitting.</li>
+<li><b>The work queue is in-process.</b> The API honestly reports
+<code>durable: false</code> — in-flight jobs are lost on restart.</li>
+</ul>
+
+<h2 id="production">12 · Prototype to production</h2>
+
+<div class="tblwrap"><table>
+<tr><th>Layer</th><th>Today</th><th>Production</th></tr>
+<tr><td>Compute</td><td>uvicorn on one host</td><td>FastAPI on managed Kubernetes, load-balanced, health-gated rollout</td></tr>
+<tr><td>Database</td><td>SQLite</td><td>Managed Postgres, read replicas, point-in-time restore</td></tr>
+<tr><td>Evidence</td><td>Local disk, Fernet</td><td>Object storage under customer-managed KMS keys</td></tr>
+<tr><td>Model serving</td><td>In-process CLIP + head; hosted Gemini</td><td>GPU inference tier; hosted models behind a gateway with quota</td></tr>
+<tr><td>Queue</td><td>In-process threads, <code>durable:false</code></td><td>Celery / SQS — the interface is already queue-shaped</td></tr>
+<tr><td>Identity</td><td>Demo accounts, scrypt</td><td>SSO with RBAC; the 404-not-403 rule preserved</td></tr>
+<tr><td>Observability</td><td>Prometheus + Grafana</td><td>Same, plus alerting on <b>abstention drift</b>, not only latency</td></tr>
+<tr><td>Residency</td><td>Single host</td><td>Regional data residency; on-prem document model removes the cross-border hop</td></tr>
+</table></div>
+
+<h3>Model roadmap, with defensible estimates</h3>
+<p class="meta">Every quantity below is an <span class="pill mod">ESTIMATE</span>.</p>
+<div class="tblwrap"><table>
+<tr><th>Component</th><th>Needs</th><th>Expected effect</th></tr>
+<tr><td>Stage A</td><td>Contrastive fine-tune on catalogue crops; est. 20–50k pairs across 20–30 classes. SigLIP-2 or EVA-CLIP with a learned metric head for instance identity.</td><td>Coverage 4 → 20–30 classes at similar accuracy</td></tr>
+<tr><td>Stage B</td><td>~50k images balanced across products, severity graded by real adjusters rather than folder names; low-light and blurred cases.</td><td>Severity 85.6% → 92–95%, extrapolating the 80.1 → 85.6 gain already observed from a corpus fix</td></tr>
+<tr><td>Documents</td><td>Layout fine-tune on invoices, air waybills, QC records; est. 5–10k annotated pages. On-prem Qwen2.5-VL or InternVL.</td><td>Removes the quota, the network hop and the residency problem</td></tr>
+<tr><td>Classification</td><td>Distil into deberta-v3-large on labelled intake text; est. 5–10k claims, oversampling confusable pairs (BA-06 vs CR-03).</td><td>Removes the quota; gives a probe large enough to trust</td></tr>
+<tr><td>Retrieval</td><td>Build the embedding index the code already expects; bge-m3 fused by RRF, then a cross-encoder re-rank.</td><td>Recall on paraphrase. Citation exactness must not regress.</td></tr>
+<tr><td>Evidence extraction</td><td>No new model — consume the read-confidence already computed, then calibrate against analyst overrides.</td><td>Closes the largest known gap between what is measured and what is used</td></tr>
+</table></div>
+
+<div class="note"><b>Where fine-tuning belongs, and where it does not.</b>
+Fine-tuning is for <i>perception</i> — what a photograph shows, what a document
+is, which of 42 types a claim belongs to. Those are stable judgements that should
+live in weights. Retrieval is for <i>authority</i> — which clause governs, in
+which edition, on which date. That must never live in weights: it has to be
+quotable, versioned, and correct for a case filed two years ago.</div>
+
+<h2 id="map">13 · Repository map and document index</h2>
+
+<pre><code>frictionless/
+├── backend/app/
+│   ├── ai/            gemini client, content-addressed cache, statement reader
+│   ├── engines/       classifier, network_mapping, evidence_engine, scoring,
+│   │                  integrity, decision, burden, reasoning, vision_engine,
+│   │                  document_engine, deadlines, deadline_outcome
+│   ├── models/        CLIP wrappers, damage head, nlp_preprocess
+│   ├── ocr/           extract, gemini_reader, fields, claims, verify
+│   ├── rag/           rule_index (BM25 + optional dense), legal_chunker, factory
+│   ├── routers/       cases, evidence, merchant, analyst, auth, demo
+│   ├── rules/         effective dates, requirement_review
+│   └── services/      pipeline, actions, enrich, clocks, crypto, mailer, audit
+├── frontend/src/      React + Vite; built into backend/static/
+├── configuration/     taxonomy · decision · evidence_rules · network_mapping (YAML)
+├── corpus/            rulebook sources, product damage images
+├── data/              SQLite, rule index, encrypted evidence  (git-ignored)
+├── evaluation/        every measurement report quoted in this document
+├── ops/               docker-compose, Prometheus, Grafana dashboards, alerts
+├── scripts/           build, evaluate, figure and deck generation
+└── tests/             234 tests</code></pre>
+<p class="meta">90 Python modules · 16 React components.</p>
+
+<h3>The other documents</h3>
+<div class="tblwrap"><table>
+<tr><th>Document</th><th>Covers</th></tr>
+<tr><td><a href="scoring_explained.html">scoring_explained.html</a></td><td>Every score, band and percentage, with worked examples per dispute family</td></tr>
+<tr><td><a href="rulebook_retrieval_explained.html">rulebook_retrieval_explained.html</a></td><td>How the rulebook is fetched, chunked, indexed, cited and versioned</td></tr>
+<tr><td><a href="graphs_explained.html">graphs_explained.html</a></td><td>Every graph in both decks, and every PromQL query on the Grafana board</td></tr>
+<tr><td><a href="technical_record.html">technical_record.html</a></td><td>Chronological record of what was built and why</td></tr>
+<tr><td><code>Frictionless_Delivery_Summary.pptx</code></td><td>Two-page summary deck, with speaker notes</td></tr>
+<tr><td><code>Frictionless_Technical_Review.pptx</code></td><td>Thirteen-slide technical review, with speaker notes</td></tr>
+<tr><td><a href="SECURITY.md">SECURITY.md</a> · <a href="LIMITATIONS.md">LIMITATIONS.md</a> · <a href="TAXONOMY.md">TAXONOMY.md</a></td><td>Threat model · known limits · the 42 types and mapping policy</td></tr>
+</table></div>
+
+<div class="good" style="margin-top:40px"><b>The one-sentence claim.</b> The
+reading and matching work in a dispute is automatable today, auditable by
+construction, and honest about what it cannot tell — and the judgement about
+money stays in rules a person can read, argue with, and overturn.</div>
+
+<p class="meta" style="margin-top:40px">American Express Codestreet Hackathon ·
+Team Fiery Sapphires · all figures reproducible from this repository.</p>
+
+</div>
